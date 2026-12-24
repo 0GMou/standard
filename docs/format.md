@@ -127,7 +127,7 @@ An application must save the generated values, together with the exact version o
 
 `minimum` is not negotiable: without that amount free, the application must not start the lab, and must say what is missing. `ideal` is the most it needs to give.
 
-Networks are private to the lab. Only those with `internet = true` reach the internet. An `interface` without `address` receives one from the application.
+Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. An `interface` without `address` receives one from the application.
 
 ### Images and environments
 
@@ -200,7 +200,7 @@ An application may record the programs used in a lab only when the certification
 
 ### Regular expressions
 
-They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
+They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
 
 ## Questions
 

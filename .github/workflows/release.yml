@@ -1,8 +1,10 @@
 name: Release
 
+# Publishing a release on GitHub adds the programs to it. Running it by hand only builds them.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,17 +50,18 @@ jobs:
 
   publish:
     needs: build
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: packages
       - run: cd packages && sha256sum * > SHA256SUMS
-      - run: gh release create "$TAG" packages/* --title "$TAG" --generate-notes --verify-tag
+      - run: gh release upload "$TAG" packages/*

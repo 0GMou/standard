@@ -233,3 +233,19 @@ pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
         .map_err(|_| Diagnostic::of_file(Code::MissingFile, path, &[path]))?;
     String::from_utf8(bytes).map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Windows cannot create these files, so no conformance case can have them.
+    #[test]
+    fn names_reserved_by_windows_are_not_portable() {
+        for name in ["con.txt", "nul", "aux.tar.gz", "com1.txt", "lpt9"] {
+            assert!(!is_portable(&format!("files/{name}"), name), "{name}");
+        }
+        for name in ["console.txt", "com.txt", "com10.txt", "null", "notes.txt"] {
+            assert!(is_portable(&format!("files/{name}"), name), "{name}");
+        }
+    }
+}

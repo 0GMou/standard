@@ -87,7 +87,12 @@ fn every_case_reports_exactly_the_expected_problems() {
                 case.name, report.diagnostics
             ));
         }
-        assert_eq!(report.certification.is_some(), errors.is_empty());
+        assert_eq!(
+            report.certification.is_some(),
+            errors.is_empty(),
+            "{}",
+            case.name
+        );
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

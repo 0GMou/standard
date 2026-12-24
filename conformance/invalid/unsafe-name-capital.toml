@@ -1,9 +1,9 @@
-description = 'Capital letters, which some systems do not distinguish.'
+description = 'A capital letter, which some systems do not distinguish.'
 
 [[changes]]
-file = "assets/Card.svg"
+file = "assets/Cover.svg"
 content = "<svg/>\n"
 
 [[expected]]
 code = "unsafe-path"
-file = "assets/Card.svg"
+file = "assets/Cover.svg"

@@ -1,0 +1,11 @@
+description = 'A machine connected to a network that does not exist.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'interfaces = [{ network = "lan" }]'
+replace = 'interfaces = [{ network = "wan" }]'
+
+[[expected]]
+code = "unknown-reference"
+file = "labs/office.toml"
+line = 42

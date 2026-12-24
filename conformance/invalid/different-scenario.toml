@@ -1,0 +1,13 @@
+description = 'A dependency on an exercise of another scenario.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'variables = ["people"]'
+replace = '''
+variables = ["people"]
+requires = ["create-user"]'''
+
+[[expected]]
+code = "different-scenario"
+file = "exercises/publish-service.toml"
+line = 5

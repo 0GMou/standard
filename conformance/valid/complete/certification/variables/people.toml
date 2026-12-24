@@ -1,0 +1,26 @@
+[team]
+type = "choice"
+values = ["sales", "support"]
+
+[number]
+type = "integer"
+minimum = 2000
+maximum = 2999
+
+[suffix]
+type = "string"
+length = 4
+characters = "hexadecimal"
+
+[user]
+type = "text"
+value = "{{var.team}}-{{var.suffix}}"
+
+[home]
+type = "text"
+value = "/home/{{var.user}}"
+
+[other-team]
+type = "choice"
+values = ["sales", "support"]
+distinct-from = ["team"]

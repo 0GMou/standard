@@ -1,0 +1,304 @@
+//! Problems found in a certification, with their messages in every supported language.
+
+use std::fmt;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+impl Severity {
+    pub fn name(self) -> &'static str {
+        match self {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Language {
+    #[default]
+    English,
+    Spanish,
+}
+
+impl Language {
+    pub fn from_tag(tag: &str) -> Option<Self> {
+        match tag {
+            "en" => Some(Language::English),
+            "es" => Some(Language::Spanish),
+            _ => None,
+        }
+    }
+}
+
+macro_rules! codes {
+    ($($severity:ident $variant:ident $name:literal $english:literal $spanish:literal)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+        pub enum Code { $($variant),* }
+
+        impl Code {
+            pub const ALL: &[Code] = &[$(Code::$variant),*];
+
+            /// Stable name, part of the standard.
+            pub fn name(self) -> &'static str {
+                match self { $(Code::$variant => $name),* }
+            }
+
+            pub fn severity(self) -> Severity {
+                match self { $(Code::$variant => Severity::$severity),* }
+            }
+
+            /// Message with `{}` where each argument goes.
+            pub fn template(self, language: Language) -> &'static str {
+                match (self, language) {
+                    $((Code::$variant, Language::English) => $english,
+                      (Code::$variant, Language::Spanish) => $spanish,)*
+                }
+            }
+        }
+    };
+}
+
+codes! {
+    // First phase: files and structure.
+    Error MissingFile "missing-file"
+        "The file {} is missing."
+        "Falta el archivo {}."
+    Error UnexpectedFile "unexpected-file"
+        "This file has no place in a certification. Check its folder, name and extension."
+        "Este archivo no tiene sitio en una certificación. Revisa su carpeta, nombre y extensión."
+    Error UnsafePath "unsafe-path"
+        "Links and names that do not work on every system are not allowed. Use lower case letters, digits, hyphens and dots."
+        "No se admiten enlaces ni nombres que no funcionen en todos los sistemas. Usa minúsculas, números, guiones y puntos."
+    Error FileTooLarge "file-too-large"
+        "The file is larger than {} MiB."
+        "El archivo supera los {} MiB."
+    Error UnreadableText "unreadable-text"
+        "The file is not text in UTF-8."
+        "El archivo no es texto en UTF-8."
+    Error UnsupportedStandard "unsupported-standard"
+        "It is written for version {} of the standard, and this validator understands {}."
+        "Está escrita para la versión {} del estándar, y este validador entiende la {}."
+    Error TomlSyntax "toml-syntax"
+        "The file is not valid TOML: {}."
+        "El archivo no es TOML válido: {}."
+    Error MissingKey "missing-key"
+        "`{}` is missing."
+        "Falta `{}`."
+    Error UnknownKey "unknown-key"
+        "`{}` does not exist here."
+        "`{}` no existe aquí."
+    Error MissingChoice "missing-choice"
+        "One of these is missing: {}."
+        "Falta uno de estos: {}."
+    Error ConflictingKeys "conflicting-keys"
+        "These cannot go together: {}."
+        "Estos no pueden ir juntos: {}."
+    Error WrongType "wrong-type"
+        "The value must be: {}."
+        "El valor debe ser: {}."
+    Error InvalidValue "invalid-value"
+        "{} is not one of the allowed values: {}."
+        "{} no es uno de los valores admitidos: {}."
+    Error InvalidFormat "invalid-format"
+        "{} does not have the expected form: {}"
+        "{} no tiene la forma esperada: {}"
+    Error OutOfRange "out-of-range"
+        "The value is outside its limit: {}."
+        "El valor está fuera de su límite: {}."
+    Error DuplicateValue "duplicate-value"
+        "The list has repeated values."
+        "La lista tiene valores repetidos."
+
+    // Second phase: meaning.
+    Error DuplicateId "duplicate-id"
+        "The id `{}` is already used in this list."
+        "El id `{}` ya se usa en esta lista."
+    Error UnknownReference "unknown-reference"
+        "`{}` does not exist. Expected: {}."
+        "`{}` no existe. Se esperaba: {}."
+    Error InvalidRegex "invalid-regex"
+        "The regular expression is not valid."
+        "La expresión regular no es válida."
+    Error HtmlNotAllowed "html-not-allowed"
+        "HTML is not allowed in texts. To show {} literally, write it between backticks."
+        "No se admite HTML en los textos. Para mostrar {} tal cual, escríbelo entre acentos graves."
+    Error InvalidLink "invalid-link"
+        "The link or image `{}` is not allowed. Images go in assets/, and links lead to https://, http://, # or lessons/."
+        "El enlace o imagen `{}` no se admite. Las imágenes van en assets/, y los enlaces llevan a https://, http://, # o lessons/."
+    Error MalformedVariable "malformed-variable"
+        "`{}` is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces."
+        "`{}` está mal escrito. Usa {{var.nombre}}, {{param.nombre}} o {{machine.id.address}}, sin espacios."
+    Error MisplacedVariable "misplaced-variable"
+        "`{}` cannot be used here."
+        "`{}` no se puede usar aquí."
+    Error UnknownVariable "unknown-variable"
+        "`{}` is not in any of the declared groups of variables."
+        "`{}` no está en ninguno de los grupos de variables declarados."
+    Error VariableConflict "variable-conflict"
+        "The variable `{}` comes from two groups: {}."
+        "La variable `{}` viene de dos grupos: {}."
+    Error VariableCycle "variable-cycle"
+        "The variable `{}` depends on itself."
+        "La variable `{}` depende de sí misma."
+    Error ImpossibleRange "impossible-range"
+        "No value can meet these limits."
+        "Ningún valor puede cumplir estos límites."
+    Error InvalidNetwork "invalid-network"
+        "`{}` is not a network, such as 10.20.30.0/24."
+        "`{}` no es una red, como 10.20.30.0/24."
+    Error InvalidAddress "invalid-address"
+        "`{}` is not an address of the network {}."
+        "`{}` no es una dirección de la red {}."
+    Error DuplicateAddress "duplicate-address"
+        "Another machine already has the address `{}`."
+        "Otra máquina ya tiene la dirección `{}`."
+    Error ParameterMismatch "parameter-mismatch"
+        "The parameters do not match those of the reused check: {}."
+        "Los parámetros no coinciden con los de la comprobación reutilizada: {}."
+    Error IdealBelowMinimum "ideal-below-minimum"
+        "The ideal amount is lower than the minimum."
+        "La cantidad ideal es menor que la mínima."
+    Error NoCommonProvider "no-common-provider"
+        "No environment can run all the machines of this lab."
+        "Ningún entorno puede ejecutar todas las máquinas de este laboratorio."
+    Error MissingCredentials "missing-credentials"
+        "An image without initialization needs `credentials`."
+        "Una imagen sin inicialización necesita `credentials`."
+    Error MachineNeeded "machine-needed"
+        "Say in which machine, because the lab has {}."
+        "Indica en qué máquina, porque el laboratorio tiene {}."
+    Error CloudNeeded "cloud-needed"
+        "The lab does not declare `cloud`."
+        "El laboratorio no declara `cloud`."
+    Error UnsupportedBySystem "unsupported-by-system"
+        "`{}` does not work in a machine with system `{}`."
+        "`{}` no funciona en una máquina con sistema `{}`."
+    Error DifferentScenario "different-scenario"
+        "The exercise `{}` belongs to another scenario."
+        "El ejercicio `{}` pertenece a otro escenario."
+    Error DependencyCycle "dependency-cycle"
+        "These exercises have no possible order: {}."
+        "Estos ejercicios no tienen un orden posible: {}."
+    Error MissingSolve "missing-solve"
+        "Another exercise requires this one, so it needs `solve` steps: {}."
+        "Otro ejercicio requiere este, así que necesita pasos `solve`: {}."
+    Error PassOutOfRange "pass-out-of-range"
+        "The pass mark must be inside the scale."
+        "La nota de corte debe estar dentro de la escala."
+    Error NotEnoughItems "not-enough-items"
+        "The section asks for {} and there are {}."
+        "La sección pide {} y hay {}."
+    Error IncompleteWeights "incomplete-weights"
+        "Either every section has `weight` or none does."
+        "O todas las secciones tienen `weight` o ninguna."
+    Error RepeatedItem "repeated-item"
+        "`{}` is already in another section."
+        "`{}` ya está en otra sección."
+    Error NothingScored "nothing-scored"
+        "Nothing in this section counts for the score."
+        "Nada de esta sección cuenta para la nota."
+    Error InternetNeeded "internet-needed"
+        "The internet is cut, but this needs it: {}."
+        "Se corta internet, pero esto lo necesita: {}."
+    Error EmptyCertification "empty-certification"
+        "The certification has no lessons, questions or exercises."
+        "La certificación no tiene lecciones, preguntas ni ejercicios."
+    Error TranslationMismatch "translation-mismatch"
+        "`{}` does not correspond to any text of the original."
+        "`{}` no corresponde a ningún texto del original."
+    Error TranslationVariables "translation-variables"
+        "The translation does not use the same variables as the original: {}."
+        "La traducción no usa las mismas variables que el original: {}."
+    Error FolderMismatch "folder-mismatch"
+        "The folder must have the same name as the id of the certification: {}."
+        "La carpeta debe llamarse igual que el id de la certificación: {}."
+    Error OutdatedIndex "outdated-index"
+        "The index does not match the certifications. Generate it again with `validator index`."
+        "El índice no corresponde a las certificaciones. Vuelve a generarlo con `validator index`."
+    Warning UnusedFile "unused-file"
+        "Nothing uses this file."
+        "Nada usa este archivo."
+    Warning EmptyBlock "empty-block"
+        "The block `{}` has no content."
+        "El bloque `{}` no tiene contenido."
+    Warning MissingTranslation "missing-translation"
+        "Texts without translation: {}. They will be shown in the original language."
+        "Textos sin traducir: {}. Se mostrarán en el idioma original."
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub code: Code,
+    /// Path inside the certification or catalog, always with `/`.
+    pub file: String,
+    /// Line and column, counted from 1.
+    pub line: usize,
+    pub column: usize,
+    pub arguments: Vec<String>,
+}
+
+impl Diagnostic {
+    /// A problem of a whole file.
+    pub fn of_file(code: Code, file: impl Into<String>, arguments: &[&str]) -> Self {
+        Diagnostic {
+            code,
+            file: file.into(),
+            line: 1,
+            column: 1,
+            arguments: arguments.iter().map(|text| text.to_string()).collect(),
+        }
+    }
+
+    pub fn is_error(&self) -> bool {
+        self.code.severity() == Severity::Error
+    }
+
+    pub fn message(&self, language: Language) -> String {
+        let template = self.code.template(language);
+        let mut message = String::new();
+        let mut arguments = self.arguments.iter();
+        let mut rest = template;
+        // `{{…}}` is literal text about variables; only a lone `{}` is an argument.
+        while let Some(at) = rest.find("{}") {
+            message.push_str(&rest[..at]);
+            message.push_str(arguments.next().map_or("", String::as_str));
+            rest = &rest[at + 2..];
+        }
+        message.push_str(rest);
+        message
+    }
+
+    pub fn display(&self, language: Language) -> impl fmt::Display {
+        format!(
+            "{}:{}:{}: {}[{}]: {}",
+            self.file,
+            self.line,
+            self.column,
+            self.code.severity().name(),
+            self.code.name(),
+            self.message(language)
+        )
+    }
+}
+
+/// Order by file and position, without repetitions.
+pub fn sort(diagnostics: &mut Vec<Diagnostic>) {
+    diagnostics.sort_by(|a, b| {
+        (&a.file, a.line, a.column, a.code, &a.arguments).cmp(&(
+            &b.file,
+            b.line,
+            b.column,
+            b.code,
+            &b.arguments,
+        ))
+    });
+    diagnostics.dedup();
+}
+
+pub fn has_errors(diagnostics: &[Diagnostic]) -> bool {
+    diagnostics.iter().any(Diagnostic::is_error)
+}

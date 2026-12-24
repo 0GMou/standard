@@ -4,11 +4,42 @@
 
 El formato abierto para describir una certificación (un curso completo) con archivos de texto, sin programar. La [aplicación](https://github.com/0GMou/platform) lo lee, y cualquier otra aplicación puede adoptarlo.
 
-**Estado:** el formato todavía no está definido. Llega en la versión 0.2, junto con:
+**Estado:** versión 0.2 del formato, la primera. Hasta la 1.0, una versión nueva puede ser incompatible con la anterior.
 
-- un validador que revisa una certificación sin instalar la aplicación;
-- pruebas de conformidad, con ejemplos correctos e incorrectos y su resultado esperado;
-- un kit de autor, con plantilla vacía, ejemplos y una guía.
+| Para | Lee |
+| --- | --- |
+| Crear una certificación, a mano o con una IA | [Guía del autor](author-kit/guide.es.md) |
+| Entender qué significa cada cosa | [Formato](docs/format.md), en inglés |
+| Buscar una clave o un error | [Referencia](docs/reference.md), en inglés |
+| Hacer compatible otra aplicación | [Pruebas de conformidad](conformance/README.md) y [JSON Schemas](schemas), en inglés |
+
+## Validador
+
+Revisa una certificación sin instalar la aplicación, e indica el archivo y la línea de cada problema. Descárgalo de la [página de versiones](https://github.com/0GMou/standard/releases).
+
+```sh
+validator new mi-certificacion                   # crea una desde la plantilla vacía
+validator check mi-certificacion --language es   # la revisa
+```
+
+Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`:
+
+```yaml
+- uses: 0GMou/standard@v0.2.0
+```
+
+## Desarrollo
+
+La estructura de los archivos está solo en `schemas/`. De ahí salen el validador, los valores por defecto, las traducciones y la referencia. En `src/` están las reglas que un esquema no puede expresar.
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+cargo run -- reference > docs/reference.md   # al cambiar un esquema o un mensaje
+```
+
+Una regla nueva necesita un caso en [conformance/invalid](conformance/README.md#adding-a-case).
 
 ## Contribuir y seguridad
 

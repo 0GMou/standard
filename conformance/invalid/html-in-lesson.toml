@@ -1,0 +1,14 @@
+description = 'HTML in a lesson.'
+
+[[changes]]
+file = "lessons/ports.md"
+find = 'A port identifies a service.'
+replace = '''
+A port identifies a service.
+
+<script>alert(1)</script>'''
+
+[[expected]]
+code = "html-not-allowed"
+file = "lessons/ports.md"
+line = 3

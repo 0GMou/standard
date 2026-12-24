@@ -1,0 +1,11 @@
+description = 'A kind of question that does not exist.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'kind = "order"'
+replace = 'kind = "sort"'
+
+[[expected]]
+code = "invalid-value"
+file = "questions/basics.toml"
+line = 35

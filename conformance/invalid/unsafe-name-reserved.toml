@@ -1,0 +1,9 @@
+description = 'A name reserved by Windows.'
+
+[[changes]]
+file = "files/con.txt"
+content = "x\n"
+
+[[expected]]
+code = "unsafe-path"
+file = "files/con.txt"

@@ -1,0 +1,11 @@
+description = 'Two questions with the same id.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'id = "sorted"'
+replace = 'id = "one"'
+
+[[expected]]
+code = "duplicate-id"
+file = "questions/basics.toml"
+line = 34

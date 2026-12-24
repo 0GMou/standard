@@ -1,0 +1,11 @@
+description = 'A link to a lesson that does not exist.'
+
+[[changes]]
+file = "lessons/accounts.md"
+find = 'lessons/ports.md'
+replace = 'lessons/doors.md'
+
+[[expected]]
+code = "invalid-link"
+file = "lessons/accounts.md"
+line = 11

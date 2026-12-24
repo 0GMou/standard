@@ -1,0 +1,5 @@
+title = "Cloud account"
+
+[cloud]
+service = "example-cloud"
+permissions = ["Create and delete networks"]

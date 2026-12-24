@@ -1,0 +1,11 @@
+description = 'A translated option that does not exist.'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = 'options.third'
+replace = 'options.fourth'
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/es/questions/basics.toml"
+line = 6

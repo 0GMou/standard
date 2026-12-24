@@ -1,0 +1,13 @@
+block = "first-block"
+title = "First questions"
+
+[[questions]]
+id = "first-question"
+kind = "single"
+text = "Write the question here."
+answer = "right"
+explanation = "Say why the answer is right."
+options = [
+  { id = "right", text = "The right option." },
+  { id = "wrong", text = "A wrong option." },
+]

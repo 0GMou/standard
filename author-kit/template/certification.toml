@@ -1,0 +1,14 @@
+# Identity of the certification. Replace every text.
+standard = "0.2"
+id = "my-certification"
+version = "0.1.0"
+language = "en"
+title = "My certification"
+description = "One sentence that says what the learner will be able to do."
+image = "assets/card.svg"
+license = "CC-BY-SA-4.0"
+
+# Thematic blocks, in the order in which they are shown.
+[[blocks]]
+id = "first-block"
+title = "First block"

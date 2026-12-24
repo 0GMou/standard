@@ -1,0 +1,11 @@
+description = 'The address of a machine that does not exist.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '{{machine.server.address}}'
+replace = '{{machine.web.address}}'
+
+[[expected]]
+code = "unknown-variable"
+file = "exercises/publish-service.toml"
+line = 5

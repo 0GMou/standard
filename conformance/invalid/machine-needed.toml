@@ -1,0 +1,13 @@
+description = 'A check that does not say in which of the machines.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+machine = "router"
+'''
+replace = ''
+
+[[expected]]
+code = "machine-needed"
+file = "exercises/publish-service.toml"
+line = 42

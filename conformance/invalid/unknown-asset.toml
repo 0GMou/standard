@@ -1,0 +1,11 @@
+description = 'A card without image.'
+
+[[changes]]
+file = "certification.toml"
+find = 'assets/card.svg'
+replace = 'assets/cover.svg'
+
+[[expected]]
+code = "unknown-reference"
+file = "certification.toml"
+line = 7

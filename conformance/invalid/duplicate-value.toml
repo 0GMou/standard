@@ -1,0 +1,11 @@
+description = 'The same right option twice.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'answers = ["first", "second"]'
+replace = 'answers = ["first", "first"]'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 23

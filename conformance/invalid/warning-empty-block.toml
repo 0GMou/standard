@@ -1,0 +1,19 @@
+description = 'A block without content. It is accepted.'
+
+[[changes]]
+file = "certification.toml"
+find = '''
+[[blocks]]
+id = "network"'''
+replace = '''
+[[blocks]]
+id = "storage"
+title = "Storage"
+
+[[blocks]]
+id = "network"'''
+
+[[expected]]
+code = "empty-block"
+file = "certification.toml"
+line = 21

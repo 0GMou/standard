@@ -1,0 +1,22 @@
+description = 'A variable that belongs to another network.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '''
+[server-ip]
+type = "address"
+network = "lan"'''
+replace = '''
+[wan]
+type = "network"
+pool = "172.16.0.0/12"
+prefix = 24
+
+[server-ip]
+type = "address"
+network = "wan"'''
+
+[[expected]]
+code = "invalid-address"
+file = "labs/office.toml"
+line = 23

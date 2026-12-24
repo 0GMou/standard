@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "images/<id>.toml",
+  "description": "A system image for the machines of the labs.",
+  "type": "object",
+  "required": ["title", "os", "architecture", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks.", "enum": ["linux", "windows", "other"] },
+    "architecture": { "description": "Processor architecture.", "enum": ["x86-64", "arm64"] },
+    "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },
+    "initialization": {
+      "description": "How the application prepares the first start. `none` needs `credentials`.",
+      "enum": ["cloud-init", "windows-unattend", "none"],
+      "default": "none"
+    },
+    "credentials": {
+      "description": "Public user and password that the image already has. Never write a private one.",
+      "type": "object",
+      "required": ["user", "password"],
+      "additionalProperties": false,
+      "properties": {
+        "user": { "description": "Administrator user.", "type": "string", "minLength": 1 },
+        "password": { "description": "Its password.", "type": "string" }
+      }
+    },
+    "sources": {
+      "description": "Where to get it for each environment.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "license": {
+      "description": "Conditions that the learner must meet. Omit it when there are none.",
+      "type": "object",
+      "required": ["name", "url", "notice"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "description": "Name of the license.", "type": "string", "minLength": 1 },
+        "url": { "description": "Official conditions.", "$ref": "common.schema.json#/$defs/httpsUrl" },
+        "notice": { "description": "What the learner must know or do.", "$ref": "common.schema.json#/$defs/markdown" },
+        "expires-days": { "description": "Days it works after the first start.", "type": "integer", "minimum": 1 },
+        "online-activation": { "description": "Whether it needs internet to activate.", "type": "boolean", "default": false }
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["disk", "container", "learner", "cloud"] } },
+      "allOf": [
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "disk" } } }, "then": { "$ref": "#/$defs/disk" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "container" } } }, "then": { "$ref": "#/$defs/container" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "learner" } } }, "then": { "$ref": "#/$defs/learner" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "cloud" } } }, "then": { "$ref": "#/$defs/cloud" } }
+      ]
+    },
+    "providers": {
+      "description": "Environments in which this source works. The application converts the disk format when needed.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["hyper-v", "kvm", "proxmox"] }
+    },
+    "format": { "description": "Disk format. `iso` is an installer.", "enum": ["qcow2", "vhdx", "vhd", "raw", "iso"] },
+    "disk": {
+      "title": "Source `disk`",
+      "description": "A disk that the application downloads.",
+      "type": "object",
+      "required": ["providers", "url", "format", "checksum", "size-mib"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": true,
+        "providers": { "$ref": "#/$defs/providers" },
+        "url": { "description": "Address of one exact build, never of the latest one.", "$ref": "common.schema.json#/$defs/httpsUrl" },
+        "format": { "$ref": "#/$defs/format" },
+        "packaging": { "description": "How the download is packed. An archive contains a single disk.", "enum": ["none", "xz", "gzip", "zip", "tar-xz", "tar-gzip"], "default": "none" },
+        "checksum": { "description": "Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value.", "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|sha512:[0-9a-f]{128})$" },
+        "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1 }
+      }
+    },
+    "container": {
+      "title": "Source `container`",
+      "description": "A container image.",
+      "type": "object",
+      "required": ["reference", "size-mib"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": true,
+        "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$" },
+        "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1 }
+      }
+    },
+    "learner": {
+      "title": "Source `learner`",
+      "description": "A disk that the learner gets and gives to the application, because it cannot be shared.",
+      "type": "object",
+      "required": ["id", "providers", "url", "format", "instructions"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": true,
+        "id": { "description": "Identifier, unique in the image. The translations need it.", "$ref": "common.schema.json#/$defs/id" },
+        "providers": { "$ref": "#/$defs/providers" },
+        "url": { "description": "Official page to get it from.", "$ref": "common.schema.json#/$defs/httpsUrl" },
+        "format": { "$ref": "#/$defs/format" },
+        "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" }
+      }
+    },
+    "cloud": {
+      "title": "Source `cloud`",
+      "description": "An image that a cloud provider already has. Provisional.",
+      "type": "object",
+      "required": ["service", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": true,
+        "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
+        "reference": { "description": "Name or identifier of the image in that provider.", "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

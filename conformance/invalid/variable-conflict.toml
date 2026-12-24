@@ -1,0 +1,16 @@
+description = 'Two groups with the same variable.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '[port]'
+replace = '''
+[team]
+type = "string"
+length = 5
+
+[port]'''
+
+[[expected]]
+code = "variable-conflict"
+file = "exercises/publish-service.toml"
+line = 4

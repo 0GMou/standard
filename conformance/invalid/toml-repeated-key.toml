@@ -1,0 +1,13 @@
+description = 'The same key twice.'
+
+[[changes]]
+file = "lessons/ports.toml"
+find = 'title = "Ports"'
+replace = '''
+title = "Ports"
+block = "network"'''
+
+[[expected]]
+code = "toml-syntax"
+file = "lessons/ports.toml"
+line = 3

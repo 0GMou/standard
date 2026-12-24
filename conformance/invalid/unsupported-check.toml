@@ -1,0 +1,15 @@
+description = 'A check that a network device cannot answer.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+machine = "server"
+name = "web"'''
+replace = '''
+machine = "router"
+name = "web"'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/publish-service.toml"
+line = 22

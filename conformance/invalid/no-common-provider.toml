@@ -1,0 +1,10 @@
+description = 'Machines that no environment can run together.'
+
+[[changes]]
+file = "images/appliance.toml"
+find = 'providers = ["hyper-v", "kvm"]'
+replace = 'providers = ["proxmox"]'
+
+[[expected]]
+code = "no-common-provider"
+file = "labs/office.toml"

@@ -1,0 +1,11 @@
+description = 'An exam without internet that allows a website.'
+
+[[changes]]
+file = "exams/final.toml"
+find = '"lab-offline"'
+replace = '"computer-offline"'
+
+[[expected]]
+code = "internet-needed"
+file = "exams/final.toml"
+line = 9

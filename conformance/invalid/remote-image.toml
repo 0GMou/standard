@@ -1,0 +1,10 @@
+description = 'An image from the internet, which would not be seen offline.'
+
+[[changes]]
+file = "lessons/ports.md"
+find = 'A port identifies a service.'
+replace = '![Port](https://example.com/port.png)'
+
+[[expected]]
+code = "invalid-link"
+file = "lessons/ports.md"

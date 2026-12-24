@@ -1,0 +1,16 @@
+description = 'A variable whose name has a capital letter.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '[suffix]'
+replace = '''
+[Extra]
+type = "string"
+length = 3
+
+[suffix]'''
+
+[[expected]]
+code = "invalid-format"
+file = "variables/people.toml"
+line = 10

@@ -1,0 +1,6 @@
+title = "Crear un usuario"
+statement = "Crea el usuario `{{var.user}}` con el número {{var.number}} en el grupo `{{var.team}}`."
+hints = ["Lee la ayuda de `useradd`.", "La opción es `-u`."]
+
+[objectives.exists]
+title = "El usuario {{var.user}} existe"

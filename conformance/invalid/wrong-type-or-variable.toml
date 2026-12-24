@@ -1,0 +1,11 @@
+description = 'A port that is neither a number nor a variable.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'port = "{{var.port}}"'
+replace = 'port = "web"'
+
+[[expected]]
+code = "wrong-type"
+file = "exercises/publish-service.toml"
+line = 33

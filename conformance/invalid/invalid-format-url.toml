@@ -1,0 +1,11 @@
+description = 'A download without encryption.'
+
+[[changes]]
+file = "images/appliance.toml"
+find = 'https://example.com/appliance'
+replace = 'http://example.com/appliance'
+
+[[expected]]
+code = "invalid-format"
+file = "images/appliance.toml"
+line = 9

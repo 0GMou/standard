@@ -1,0 +1,15 @@
+description = 'A Linux script in a Windows machine.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'scripts/open-page.ps1'
+replace = 'scripts/member.sh'
+
+[[changes]]
+file = "scripts/open-page.ps1"
+delete = true
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/publish-service.toml"
+line = 36

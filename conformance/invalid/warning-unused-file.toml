@@ -1,0 +1,9 @@
+description = 'A file that nothing uses. It is accepted.'
+
+[[changes]]
+file = "assets/extra.svg"
+content = "<svg/>\n"
+
+[[expected]]
+code = "unused-file"
+file = "assets/extra.svg"

@@ -1,0 +1,11 @@
+description = 'A pass mark above the scale.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'score = 700'
+replace = 'score = 1200'
+
+[[expected]]
+code = "pass-out-of-range"
+file = "exams/final.toml"
+line = 4

@@ -1,0 +1,13 @@
+block = "users"
+title = "Delete the user"
+order = 2
+scenario = "one-server"
+statement = "Delete the user `{{var.user}}`."
+requires = ["create-user"]
+undoes = ["create-user"]
+scored = false
+
+[[objectives]]
+id = "deleted"
+title = "The user does not exist"
+checks = [{ kind = "user", name = "{{var.user}}", exists = false }]

@@ -1,0 +1,10 @@
+description = 'A variable in a lesson.'
+
+[[changes]]
+file = "lessons/ports.md"
+find = 'a service'
+replace = '{{var.port}}'
+
+[[expected]]
+code = "misplaced-variable"
+file = "lessons/ports.md"

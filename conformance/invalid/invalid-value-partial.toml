@@ -1,0 +1,11 @@
+description = 'Partial points in a question with one right option.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'penalty = 0.25'
+replace = 'grading = "partial"'
+
+[[expected]]
+code = "invalid-value"
+file = "questions/basics.toml"
+line = 13

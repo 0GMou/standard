@@ -1,0 +1,10 @@
+description = 'A block that is not declared.'
+
+[[changes]]
+file = "lessons/ports.toml"
+find = 'block = "network"'
+replace = 'block = "networks"'
+
+[[expected]]
+code = "unknown-reference"
+file = "lessons/ports.toml"

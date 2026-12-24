@@ -1,0 +1,11 @@
+description = 'A variable in a title, which is shown before the values exist.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = 'title = "Delete the user"'
+replace = 'title = "Delete {{var.user}}"'
+
+[[expected]]
+code = "misplaced-variable"
+file = "exercises/delete-user.toml"
+line = 2

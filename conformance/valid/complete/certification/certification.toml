@@ -1,0 +1,23 @@
+standard = "0.2"
+id = "complete"
+version = "1.2.3"
+language = "en"
+title = "Complete"
+description = "Uses every part of the format at least once."
+image = "assets/card.svg"
+license = "Apache-2.0"
+authors = ["Example Author"]
+
+[[sources]]
+title = "Example syllabus"
+url = "https://example.com/syllabus"
+checked = 2026-01-15
+
+[[blocks]]
+id = "users"
+title = "Users"
+description = "Accounts and **groups**."
+
+[[blocks]]
+id = "network"
+title = "Network"

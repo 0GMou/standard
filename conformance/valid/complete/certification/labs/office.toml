@@ -1,0 +1,47 @@
+title = "Office"
+variables = ["net"]
+
+[[networks]]
+id = "lan"
+cidr = "{{var.lan}}"
+
+[[networks]]
+id = "outside"
+cidr = "192.168.50.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "linux"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 20
+nested-virtualization = true
+learner-user = "operator"
+learner-admin = false
+interfaces = [
+  { network = "lan", address = "{{var.server-ip}}" },
+  { network = "outside", address = "192.168.50.10" },
+]
+
+[[machines]]
+id = "desktop"
+image = "windows"
+cpus = { minimum = 2, ideal = 4 }
+memory-mib = { minimum = 4096, ideal = 8192 }
+disk-gib = 64
+interfaces = [{ network = "lan", address = "{{var.client-ip}}" }]
+
+[[machines]]
+id = "router"
+image = "appliance"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+learner-access = false
+interfaces = [{ network = "lan" }]
+
+[[prepare]]
+machine = "server"
+script = "scripts/prepare.sh"
+timeout-seconds = 300

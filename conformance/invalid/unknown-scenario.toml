@@ -1,0 +1,11 @@
+description = 'A scenario that does not exist.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'scenario = "one-server"'
+replace = 'scenario = "two-servers"'
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/create-user.toml"
+line = 3

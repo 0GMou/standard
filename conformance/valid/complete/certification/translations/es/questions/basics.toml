@@ -1,0 +1,11 @@
+title = "Fundamentos"
+
+[questions.one]
+text = "¿Qué número tiene el administrador?"
+
+[questions.several.options.third]
+text = "Ninguna"
+
+[questions.joined]
+decoys = ["Registros"]
+pairs.accounts.right = "Cuentas"

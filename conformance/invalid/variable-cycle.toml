@@ -1,0 +1,25 @@
+description = 'Two texts that contain each other.'
+
+[[changes]]
+file = "variables/people.toml"
+find = 'value = "/home/{{var.user}}"'
+replace = '''
+value = "/home/{{var.user}}"
+
+[a]
+type = "text"
+value = "{{var.b}}"
+
+[b]
+type = "text"
+value = "{{var.a}}"'''
+
+[[expected]]
+code = "variable-cycle"
+file = "variables/people.toml"
+line = 25
+
+[[expected]]
+code = "variable-cycle"
+file = "variables/people.toml"
+line = 29

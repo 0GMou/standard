@@ -1,0 +1,16 @@
+description = 'The same exercise in two sections.'
+
+[[changes]]
+file = "exams/final.toml"
+find = '''
+questions = ["basics"]
+count = 3'''
+replace = '''
+questions = ["basics"]
+exercises = ["create-user"]
+count = 3'''
+
+[[expected]]
+code = "repeated-item"
+file = "exams/final.toml"
+line = 29

@@ -1,0 +1,9 @@
+description = 'A folder without certification.toml.'
+
+[[changes]]
+file = "certification.toml"
+delete = true
+
+[[expected]]
+code = "missing-file"
+file = "certification.toml"

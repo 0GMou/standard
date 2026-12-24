@@ -1,0 +1,19 @@
+title = "Example Windows"
+os = "windows"
+architecture = "x86-64"
+initialization = "windows-unattend"
+
+[[sources]]
+id = "evaluation"
+kind = "learner"
+providers = ["hyper-v", "kvm"]
+url = "https://example.com/evaluation"
+format = "vhdx"
+instructions = "Download the evaluation disk."
+
+[license]
+name = "Evaluation"
+url = "https://example.com/terms"
+notice = "It stops working after 180 days."
+expires-days = 180
+online-activation = true

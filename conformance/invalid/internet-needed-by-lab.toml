@@ -1,0 +1,11 @@
+description = 'An exam that cuts the internet to a lab in the cloud.'
+
+[[changes]]
+file = "exams/final.toml"
+find = '"delete-user"]'
+replace = '"delete-user", "create-network"]'
+
+[[expected]]
+code = "internet-needed"
+file = "exams/final.toml"
+line = 9

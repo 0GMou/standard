@@ -1,0 +1,14 @@
+description = 'A lesson without its Markdown file.'
+
+[[changes]]
+file = "lessons/ports.md"
+delete = true
+
+[[changes]]
+file = "lessons/accounts.md"
+find = '[ports](lessons/ports.md)'
+replace = 'ports'
+
+[[expected]]
+code = "missing-file"
+file = "lessons/ports.toml"

@@ -1,0 +1,11 @@
+description = 'A check in a machine that does not exist.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'machine = "router"'
+replace = 'machine = "switch"'
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/publish-service.toml"
+line = 42

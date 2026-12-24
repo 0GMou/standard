@@ -1,0 +1,9 @@
+description = 'A translation to the original language.'
+
+[[changes]]
+file = "translations/en/lessons/ports.md"
+content = "Ports.\n"
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/en"

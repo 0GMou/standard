@@ -1,0 +1,9 @@
+description = 'A Markdown file without its lesson.'
+
+[[changes]]
+file = "lessons/lost.md"
+content = "Text.\n"
+
+[[expected]]
+code = "missing-file"
+file = "lessons/lost.md"

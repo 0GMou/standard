@@ -1,0 +1,13 @@
+description = 'A key that belongs to another kind of check.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'gid = 1000'
+replace = '''
+gid = 1000
+mode = "600"'''
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/create-user.toml"
+line = 26

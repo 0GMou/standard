@@ -1,0 +1,35 @@
+block = "users"
+title = "Create a user"
+scenario = "one-server"
+minutes = 5
+statement = "Create the user `{{var.user}}` with number {{var.number}} in the group `{{var.team}}`."
+hints = ["Read the help of `useradd`.", "The option is `-u`."]
+solution = "Run `useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}`."
+reboot = true
+
+[[solve]]
+run = "useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}"
+
+[[objectives]]
+id = "exists"
+title = "The user {{var.user}} exists"
+points = 2
+
+[[objectives.checks]]
+use = "member"
+with = { user = "{{var.user}}", group = "{{var.team}}", number = "{{var.number}}" }
+
+[[objectives.checks]]
+kind = "group"
+name = "{{var.team}}"
+gid = 1000
+
+[[objectives]]
+id = "procedure"
+title = "The right tool was used"
+
+[[objectives.checks]]
+kind = "procedure"
+used = [{ program = "useradd", arguments = "-u {{var.number}}" }, { program = "id" }]
+in-order = true
+not-used = [{ program = "vipw" }]

@@ -1,0 +1,16 @@
+parameters = ["user", "group", "number"]
+
+[[checks]]
+kind = "user"
+name = "{{param.user}}"
+uid = "{{param.number}}"
+groups = ["{{param.group}}"]
+
+[[checks]]
+kind = "command"
+run = "id -nG {{param.user}}"
+output-matches = "(^| ){{param.group}}( |$)"
+
+[[checks]]
+kind = "script"
+script = "scripts/member.sh"

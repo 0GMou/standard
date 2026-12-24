@@ -1,0 +1,40 @@
+{
+  "certification": {
+    "authors": [],
+    "blocks": [
+      {
+        "id": "only",
+        "title": "Only block"
+      }
+    ],
+    "description": "The smallest certification: one lesson.",
+    "id": "minimal",
+    "image": "assets/card.svg",
+    "language": "en",
+    "license": "Apache-2.0",
+    "sources": [],
+    "standard": "0.2",
+    "title": "Minimal",
+    "version": "1.0.0"
+  },
+  "exams": {},
+  "exercises": {},
+  "images": {},
+  "labs": {},
+  "lessons": {
+    "only": {
+      "block": "only",
+      "order": 0,
+      "text": "One paragraph.\n",
+      "title": "Only lesson"
+    }
+  },
+  "modules": [
+    "theory"
+  ],
+  "questions": {},
+  "reference": {},
+  "scenarios": {},
+  "standard": "0.2",
+  "variables": {}
+}

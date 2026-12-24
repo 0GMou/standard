@@ -1,0 +1,11 @@
+description = 'A variable with spaces.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = '`{{var.user}}`'
+replace = '`{{ var.user }}`'
+
+[[expected]]
+code = "malformed-variable"
+file = "exercises/delete-user.toml"
+line = 5

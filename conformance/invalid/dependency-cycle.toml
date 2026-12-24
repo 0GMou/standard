@@ -1,0 +1,13 @@
+description = 'Two exercises that require each other.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'reboot = true'
+replace = '''
+reboot = true
+requires = ["set-permissions"]'''
+
+[[expected]]
+code = "dependency-cycle"
+file = "exercises/create-user.toml"
+line = 9

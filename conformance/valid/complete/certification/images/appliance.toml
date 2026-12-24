@@ -1,0 +1,13 @@
+title = "Example appliance"
+os = "other"
+architecture = "x86-64"
+credentials = { user = "admin", password = "admin" }
+
+[[sources]]
+kind = "disk"
+providers = ["hyper-v", "kvm"]
+url = "https://example.com/appliance-2.1.tar.xz"
+format = "raw"
+packaging = "tar-xz"
+checksum = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+size-mib = 80

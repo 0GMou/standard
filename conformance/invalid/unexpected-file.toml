@@ -1,0 +1,9 @@
+description = 'A program in the certification.'
+
+[[changes]]
+file = "assets/tool.exe"
+content = "x\n"
+
+[[expected]]
+code = "unexpected-file"
+file = "assets/tool.exe"

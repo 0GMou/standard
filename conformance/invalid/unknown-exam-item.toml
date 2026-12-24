@@ -1,0 +1,11 @@
+description = 'An exam with an exercise that does not exist.'
+
+[[changes]]
+file = "exams/final.toml"
+find = '"delete-user"]'
+replace = '"remove-user"]'
+
+[[expected]]
+code = "unknown-reference"
+file = "exams/final.toml"
+line = 28

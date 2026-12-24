@@ -1,0 +1,11 @@
+description = 'Two machines with the same address.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'address = "{{var.client-ip}}"'
+replace = 'address = "{{var.server-ip}}"'
+
+[[expected]]
+code = "duplicate-address"
+file = "labs/office.toml"
+line = 33

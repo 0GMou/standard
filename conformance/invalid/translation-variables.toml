@@ -1,0 +1,11 @@
+description = 'A translation that loses a variable.'
+
+[[changes]]
+file = "translations/es/exercises/create-user.toml"
+find = ' con el número {{var.number}}'
+replace = ''
+
+[[expected]]
+code = "translation-variables"
+file = "translations/es/exercises/create-user.toml"
+line = 2

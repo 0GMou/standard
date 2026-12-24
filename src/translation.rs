@@ -1,0 +1,127 @@
+//! Puts the texts of a translation in the place of the original ones.
+
+use std::collections::BTreeSet;
+
+use serde_json::Value;
+
+use crate::diagnostic::Code;
+use crate::document::join;
+use crate::schema::{self, Node};
+use crate::text;
+
+pub struct Mismatch {
+    pub code: Code,
+    /// Pointer in the translation.
+    pub pointer: String,
+    pub detail: String,
+}
+
+#[derive(Default)]
+pub struct Outcome {
+    pub mismatches: Vec<Mismatch>,
+    /// How many texts have been translated.
+    pub translated: usize,
+    /// Pointer in the translation and content of the translated Markdown.
+    pub markdown: Vec<(String, String)>,
+}
+
+/// A translation has the shape of the original, except that a list of tables becomes a table whose
+/// keys are the ids.
+pub fn apply(root: Node, original: &mut Value, translation: &Value) -> Outcome {
+    let mut outcome = Outcome::default();
+    let nodes = root.applicable(original);
+    walk(&nodes, original, translation, "", &mut outcome);
+    outcome
+}
+
+fn walk(
+    nodes: &[Node],
+    original: &mut Value,
+    translation: &Value,
+    pointer: &str,
+    outcome: &mut Outcome,
+) {
+    let mut mismatch = |code, pointer: &str, detail: String| {
+        outcome.mismatches.push(Mismatch {
+            code,
+            pointer: pointer.to_string(),
+            detail,
+        });
+    };
+    let last = pointer.rsplit('/').next().unwrap_or_default().to_string();
+    if let Some(kind) = schema::keyword(nodes, "x-text") {
+        let is_text = match (&*original, translation) {
+            (Value::String(_), Value::String(text)) => !text.is_empty(),
+            (Value::Array(_), Value::Array(items)) => items.iter().all(Value::is_string),
+            _ => false,
+        };
+        if !is_text {
+            return mismatch(Code::TranslationMismatch, pointer, last);
+        }
+        let (before, after) = (variables(original), variables(translation));
+        let different: Vec<_> = before.symmetric_difference(&after).cloned().collect();
+        if !different.is_empty() {
+            mismatch(Code::TranslationVariables, pointer, different.join(", "));
+        }
+        if kind == "markdown" {
+            let texts = texts(translation).map(|text| (pointer.to_string(), text.to_string()));
+            outcome.markdown.extend(texts);
+        }
+        *original = translation.clone();
+        outcome.translated += 1;
+        return;
+    }
+    let Some(entries) = translation.as_object() else {
+        return mismatch(Code::TranslationMismatch, pointer, last);
+    };
+    for (key, translation) in entries {
+        let pointer = join(pointer, key);
+        let target = match &mut *original {
+            Value::Object(original) => original.get_mut(key).map(|value| {
+                let nodes = schema::entry(nodes, key, value);
+                (nodes, value)
+            }),
+            Value::Array(items) => {
+                let item = items.iter_mut().find(|item| item["id"] == **key);
+                item.map(|value| (schema::item(nodes, value), value))
+            }
+            _ => None,
+        };
+        match target {
+            Some((nodes, value)) => walk(&nodes, value, translation, &pointer, outcome),
+            None => outcome.mismatches.push(Mismatch {
+                code: Code::TranslationMismatch,
+                pointer,
+                detail: key.clone(),
+            }),
+        }
+    }
+}
+
+/// The text of a value, or those of a list.
+fn texts(value: &Value) -> impl Iterator<Item = &str> {
+    let items = value
+        .as_array()
+        .map_or(std::slice::from_ref(value), Vec::as_slice);
+    items.iter().filter_map(Value::as_str)
+}
+
+/// Variables that a text, or a list of texts, contains.
+fn variables(value: &Value) -> BTreeSet<String> {
+    texts(value)
+        .flat_map(text::placeholders)
+        .map(|(_, written)| written.to_string())
+        .collect()
+}
+
+/// How many texts of a document can be translated.
+pub fn count(root: Node, document: &Value) -> usize {
+    let mut total = 0;
+    schema::visit(root, document, &mut |_, value, nodes| {
+        let is_empty = value.as_array().is_some_and(Vec::is_empty);
+        if schema::keyword(nodes, "x-text").is_some() && !is_empty {
+            total += 1;
+        }
+    });
+    total
+}

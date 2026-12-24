@@ -1,0 +1,11 @@
+description = 'A checksum that is too short.'
+
+[[changes]]
+file = "images/appliance.toml"
+find = 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+replace = 'sha256:abc'
+
+[[expected]]
+code = "invalid-format"
+file = "images/appliance.toml"
+line = 12

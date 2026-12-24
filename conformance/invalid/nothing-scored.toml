@@ -1,0 +1,11 @@
+description = 'A section in which nothing counts.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'exercises = ["create-user", "set-permissions", "delete-user"]'
+replace = 'exercises = ["delete-user"]'
+
+[[expected]]
+code = "nothing-scored"
+file = "exams/final.toml"
+line = 25

@@ -1,0 +1,11 @@
+description = 'A regular expression with an open group.'
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = 'matches = "^Notes"'
+replace = 'matches = "(Notes"'
+
+[[expected]]
+code = "invalid-regex"
+file = "exercises/set-permissions.toml"
+line = 24

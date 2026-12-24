@@ -1,0 +1,11 @@
+description = 'A parameter that puts text where a number goes.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'number = "{{var.number}}" }'
+replace = 'number = "many" }'
+
+[[expected]]
+code = "wrong-type"
+file = "exercises/create-user.toml"
+line = 18

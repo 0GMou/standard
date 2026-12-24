@@ -1,0 +1,18 @@
+description = 'An exercise that needs a user after deleting it.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = 'undoes = ["create-user"]'
+replace = '''
+undoes = ["create-user"]
+solve = [{ run = "userdel {{var.user}}" }]'''
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = 'requires = ["create-user"]'
+replace = 'requires = ["create-user", "delete-user"]'
+
+[[expected]]
+code = "dependency-cycle"
+file = "exercises/delete-user.toml"
+line = 6

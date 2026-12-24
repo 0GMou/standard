@@ -1,0 +1,11 @@
+description = 'A position that does not fit in the network.'
+
+[[changes]]
+file = "variables/net.toml"
+find = 'maximum = 199'
+replace = 'maximum = 255'
+
+[[expected]]
+code = "impossible-range"
+file = "variables/net.toml"
+line = 16

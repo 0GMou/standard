@@ -1,0 +1,11 @@
+description = 'A copied file with a variable that does not exist.'
+
+[[changes]]
+file = "files/notes.txt"
+find = '{{var.team}}'
+replace = '{{var.squad}}'
+
+[[expected]]
+code = "unknown-variable"
+file = "exercises/set-permissions.toml"
+line = 11

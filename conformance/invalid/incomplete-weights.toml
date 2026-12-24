@@ -1,0 +1,13 @@
+description = 'Only one section with weight.'
+
+[[changes]]
+file = "exams/final.toml"
+find = '''
+weight = 40
+'''
+replace = ''
+
+[[expected]]
+code = "incomplete-weights"
+file = "exams/final.toml"
+line = 18

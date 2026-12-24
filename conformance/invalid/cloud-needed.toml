@@ -1,0 +1,11 @@
+description = 'A check of the cloud in a lab without it.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = 'checks = [{ kind = "user", name = "{{var.user}}", exists = false }]'
+replace = 'checks = [{ kind = "cloud-resource", resource = "network", name = "example" }]'
+
+[[expected]]
+code = "cloud-needed"
+file = "exercises/delete-user.toml"
+line = 13

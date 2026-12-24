@@ -1,0 +1,11 @@
+description = 'A number written as text.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'duration-minutes = 120'
+replace = 'duration-minutes = "120"'
+
+[[expected]]
+code = "wrong-type"
+file = "exams/final.toml"
+line = 3

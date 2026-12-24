@@ -1,0 +1,9 @@
+description = 'A translation of a file that does not exist.'
+
+[[changes]]
+file = "translations/es/lessons/doors.md"
+content = "Puertas.\n"
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/es/lessons/doors.md"

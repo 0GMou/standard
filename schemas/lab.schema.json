@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "labs/<id>.toml",
+  "description": "Machines and networks. A lab can serve many scenarios.",
+  "type": "object",
+  "required": ["title"],
+  "additionalProperties": false,
+  "anyOf": [{ "required": ["machines"] }, { "required": ["cloud"] }],
+  "properties": {
+    "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+    "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
+    "networks": {
+      "description": "Private networks of the lab.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id", "cidr"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier used by the machines.", "$ref": "common.schema.json#/$defs/hostId" },
+          "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable.", "type": "string", "minLength": 1 },
+          "internet": { "description": "Whether its machines can reach the internet.", "type": "boolean", "default": false }
+        }
+      }
+    },
+    "machines": {
+      "description": "Machines of the lab.",
+      "type": "array",
+      "minItems": 1,
+      "default": [],
+      "items": { "$ref": "#/$defs/machine" }
+    },
+    "cloud": {
+      "description": "Isolated space in the learner's own cloud account. Provisional.",
+      "type": "object",
+      "required": ["service", "permissions"],
+      "additionalProperties": false,
+      "properties": {
+        "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
+        "permissions": {
+          "description": "What the lab needs to manage, shown to the learner before installing.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" }
+  },
+  "$defs": {
+    "machine": {
+      "title": "Machine",
+      "type": "object",
+      "required": ["id", "image", "cpus", "memory-mib", "disk-gib"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Identifier and host name.", "$ref": "common.schema.json#/$defs/hostId" },
+        "image": { "description": "File name in images/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "image" },
+        "cpus": { "description": "Virtual processors.", "$ref": "common.schema.json#/$defs/amount" },
+        "memory-mib": { "description": "Memory.", "$ref": "common.schema.json#/$defs/amount" },
+        "disk-gib": { "description": "Largest size of the system disk.", "type": "integer", "minimum": 1 },
+        "extra-disks": {
+          "description": "Additional empty disks.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["size-gib"],
+            "additionalProperties": false,
+            "properties": { "size-gib": { "description": "Size of the disk.", "type": "integer", "minimum": 1 } }
+          }
+        },
+        "interfaces": {
+          "description": "Connections to the networks of the lab.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["network"],
+            "additionalProperties": false,
+            "properties": {
+              "network": { "description": "Network of the lab.", "$ref": "common.schema.json#/$defs/hostId" },
+              "address": { "description": "Fixed IP address or `address` variable. Without it, the application assigns one.", "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "nested-virtualization": { "description": "Whether it runs virtual machines inside.", "type": "boolean", "default": false },
+        "learner-access": { "description": "`false` hides the way in, as with a machine that must be reached from another one.", "type": "boolean", "default": true },
+        "learner-user": { "description": "User with which the learner logs in.", "type": "string", "pattern": "^[a-z][a-z0-9-]{0,19}$", "default": "student" },
+        "learner-admin": { "description": "Whether that user can act as administrator.", "type": "boolean", "default": true }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+description = 'A file name that cannot be an id.'
+
+[[changes]]
+file = "lessons/two--hyphens.md"
+content = "x\n"
+
+[[expected]]
+code = "unexpected-file"
+file = "lessons/two--hyphens.md"

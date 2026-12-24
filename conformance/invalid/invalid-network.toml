@@ -1,0 +1,11 @@
+description = 'A network whose address is that of a machine.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'cidr = "192.168.50.0/24"'
+replace = 'cidr = "192.168.50.1/24"'
+
+[[expected]]
+code = "invalid-network"
+file = "labs/office.toml"
+line = 10

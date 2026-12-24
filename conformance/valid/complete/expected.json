@@ -1,0 +1,958 @@
+{
+  "certification": {
+    "authors": [
+      "Example Author"
+    ],
+    "blocks": [
+      {
+        "description": "Accounts and **groups**.",
+        "id": "users",
+        "title": "Users"
+      },
+      {
+        "id": "network",
+        "title": "Network"
+      }
+    ],
+    "description": "Uses every part of the format at least once.",
+    "id": "complete",
+    "image": "assets/card.svg",
+    "language": "en",
+    "license": "Apache-2.0",
+    "sources": [
+      {
+        "checked": "2026-01-15",
+        "title": "Example syllabus",
+        "url": "https://example.com/syllabus"
+      }
+    ],
+    "standard": "0.2",
+    "title": "Complete",
+    "version": "1.2.3"
+  },
+  "exams": {
+    "final": {
+      "allowed-material": [
+        {
+          "id": "help",
+          "kind": "system",
+          "title": "Help of the system"
+        },
+        {
+          "document": "reference/summary.md",
+          "id": "summary",
+          "kind": "document",
+          "title": "Summary"
+        },
+        {
+          "id": "manual",
+          "kind": "website",
+          "title": "Manual",
+          "url": "https://example.com/manual"
+        },
+        {
+          "id": "notes",
+          "kind": "own-notes",
+          "title": "Your notes"
+        }
+      ],
+      "deliverable": {
+        "checklist": [
+          "Every task is explained."
+        ],
+        "instructions": "Explain each task.",
+        "title": "Report"
+      },
+      "duration-minutes": 120,
+      "feedback": "result",
+      "instructions": "You have two hours.",
+      "internet": "lab-offline",
+      "max-restores": 3,
+      "navigation": "forward-only",
+      "order": 0,
+      "pass": {
+        "maximum": 1000,
+        "minimum": 100,
+        "official": false,
+        "score": 700
+      },
+      "pausable": true,
+      "reboot": true,
+      "sections": [
+        {
+          "count": 3,
+          "exercises": [],
+          "id": "theory",
+          "questions": [
+            "basics"
+          ],
+          "shuffle": true,
+          "title": "Theory",
+          "weight": 40
+        },
+        {
+          "exercises": [
+            "create-user",
+            "set-permissions",
+            "delete-user"
+          ],
+          "id": "practice",
+          "questions": [],
+          "shuffle": false,
+          "title": "Practice",
+          "weight": 60
+        }
+      ],
+      "sources": [
+        {
+          "checked": "2026-01-15",
+          "title": "Example rules",
+          "url": "https://example.com/rules"
+        }
+      ],
+      "timer": "page",
+      "title": "Final exam",
+      "tool-limits": [
+        {
+          "max-machines": 0,
+          "on-breach": "fail",
+          "program": "ansible"
+        }
+      ]
+    }
+  },
+  "exercises": {
+    "create-network": {
+      "block": "network",
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "cloud-resource",
+              "name": "example",
+              "properties": {
+                "cidr": "10.0.0.0/16",
+                "public": false
+              },
+              "resource": "network",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "network",
+          "points": 1,
+          "title": "The network exists"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "cloud",
+      "scored": true,
+      "solve": [],
+      "statement": "Create the network `example`.",
+      "title": "Create a network in the cloud",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-user": {
+      "block": "users",
+      "grading": "by-objective",
+      "hints": [
+        "Read the help of `useradd`.",
+        "The option is `-u`."
+      ],
+      "minutes": 5,
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "groups": [
+                "{{var.team}}"
+              ],
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.user}}",
+              "uid": "{{var.number}}"
+            },
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "server",
+              "output-matches": "(^| ){{var.team}}( |$)",
+              "retry-seconds": 0,
+              "run": "id -nG {{var.user}}",
+              "timeout-seconds": 60
+            },
+            {
+              "as-learner": false,
+              "kind": "script",
+              "machine": "server",
+              "parameters": {
+                "group": "{{var.team}}",
+                "number": "{{var.number}}",
+                "user": "{{var.user}}"
+              },
+              "retry-seconds": 0,
+              "script": "scripts/member.sh",
+              "timeout-seconds": 60
+            },
+            {
+              "exists": true,
+              "gid": 1000,
+              "kind": "group",
+              "machine": "server",
+              "name": "{{var.team}}"
+            }
+          ],
+          "id": "exists",
+          "points": 2,
+          "title": "The user {{var.user}} exists"
+        },
+        {
+          "checks": [
+            {
+              "in-order": true,
+              "kind": "procedure",
+              "machine": "server",
+              "not-used": [
+                {
+                  "program": "vipw"
+                }
+              ],
+              "used": [
+                {
+                  "arguments": "-u {{var.number}}",
+                  "program": "useradd"
+                },
+                {
+                  "program": "id"
+                }
+              ]
+            }
+          ],
+          "id": "procedure",
+          "points": 1,
+          "title": "The right tool was used"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": true,
+      "requires": [],
+      "revision": 1,
+      "scenario": "one-server",
+      "scored": true,
+      "solution": "Run `useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}`.",
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create the user `{{var.user}}` with number {{var.number}} in the group `{{var.team}}`.",
+      "title": "Create a user",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "delete-user": {
+      "block": "users",
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": false,
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.user}}"
+            }
+          ],
+          "id": "deleted",
+          "points": 1,
+          "title": "The user does not exist"
+        }
+      ],
+      "order": 2,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "create-user"
+      ],
+      "revision": 1,
+      "scenario": "one-server",
+      "scored": false,
+      "solve": [],
+      "statement": "Delete the user `{{var.user}}`.",
+      "title": "Delete the user",
+      "tool-limits": [],
+      "undoes": [
+        "create-user"
+      ],
+      "variables": []
+    },
+    "publish-service": {
+      "block": "network",
+      "deliverable": {
+        "checklist": [
+          "It says what changed.",
+          "It says how to go back."
+        ],
+        "instructions": "Describe the change.",
+        "minutes": 30,
+        "title": "Report"
+      },
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "enabled": true,
+              "kind": "service",
+              "machine": "server",
+              "name": "web",
+              "retry-seconds": 30,
+              "running": true
+            },
+            {
+              "from": "desktop",
+              "kind": "port",
+              "machine": "server",
+              "open": true,
+              "port": "{{var.port}}",
+              "protocol": "tcp",
+              "retry-seconds": 0
+            },
+            {
+              "as-learner": true,
+              "kind": "script",
+              "machine": "desktop",
+              "retry-seconds": 0,
+              "script": "scripts/open-page.ps1",
+              "timeout-seconds": 60
+            },
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "router",
+              "output-contains": "{{var.lan}}",
+              "retry-seconds": 0,
+              "run": "show routes",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "listening",
+          "points": 1,
+          "title": "The service answers"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [],
+      "statement": "Publish the page of {{var.team}} on port {{var.port}} of {{machine.server.address}}.",
+      "title": "Publish a service",
+      "tool-limits": [
+        {
+          "max-machines": 1,
+          "on-breach": "warn",
+          "program": "nc"
+        }
+      ],
+      "undoes": [],
+      "variables": [
+        "people"
+      ]
+    },
+    "set-permissions": {
+      "block": "users",
+      "grading": "all-or-nothing",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "contains": "{{var.team}}",
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "matches": "^Notes",
+              "mode": "600",
+              "owner": "{{var.user}}",
+              "path": "{{var.home}}/notes",
+              "retry-seconds": 0,
+              "type": "file"
+            },
+            {
+              "exists": false,
+              "kind": "file",
+              "machine": "server",
+              "path": "/tmp/notes",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "mode",
+          "points": 1,
+          "title": "Only the owner can read the file"
+        }
+      ],
+      "order": 1,
+      "prepare": [
+        {
+          "as-learner": false,
+          "file": "files/notes.txt",
+          "machine": "server",
+          "mode": "0644",
+          "owner": "{{var.user}}",
+          "substitute": true,
+          "timeout-seconds": 60,
+          "to": "{{var.home}}/notes"
+        }
+      ],
+      "reboot": false,
+      "requires": [
+        "create-user"
+      ],
+      "revision": 3,
+      "scenario": "one-server",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "chmod 600 {{var.home}}/notes",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Only `{{var.user}}` can read `{{var.home}}/notes`.",
+      "title": "Set the permissions",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    }
+  },
+  "images": {
+    "appliance": {
+      "architecture": "x86-64",
+      "credentials": {
+        "password": "admin",
+        "user": "admin"
+      },
+      "initialization": "none",
+      "os": "other",
+      "sources": [
+        {
+          "checksum": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "format": "raw",
+          "kind": "disk",
+          "packaging": "tar-xz",
+          "providers": [
+            "hyper-v",
+            "kvm"
+          ],
+          "size-mib": 80,
+          "url": "https://example.com/appliance-2.1.tar.xz"
+        }
+      ],
+      "title": "Example appliance"
+    },
+    "linux": {
+      "architecture": "x86-64",
+      "cpu-level": "x86-64-v2",
+      "initialization": "cloud-init",
+      "os": "linux",
+      "sources": [
+        {
+          "checksum": "sha512:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "format": "qcow2",
+          "kind": "disk",
+          "packaging": "none",
+          "providers": [
+            "hyper-v",
+            "kvm",
+            "proxmox"
+          ],
+          "size-mib": 300,
+          "url": "https://example.com/linux-1.0.qcow2"
+        },
+        {
+          "kind": "container",
+          "reference": "registry.example.com/linux:1.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size-mib": 50
+        },
+        {
+          "kind": "cloud",
+          "reference": "linux-1.0",
+          "service": "example-cloud"
+        }
+      ],
+      "title": "Example Linux"
+    },
+    "windows": {
+      "architecture": "x86-64",
+      "initialization": "windows-unattend",
+      "license": {
+        "expires-days": 180,
+        "name": "Evaluation",
+        "notice": "It stops working after 180 days.",
+        "online-activation": true,
+        "url": "https://example.com/terms"
+      },
+      "os": "windows",
+      "sources": [
+        {
+          "format": "vhdx",
+          "id": "evaluation",
+          "instructions": "Download the evaluation disk.",
+          "kind": "learner",
+          "providers": [
+            "hyper-v",
+            "kvm"
+          ],
+          "url": "https://example.com/evaluation"
+        }
+      ],
+      "title": "Example Windows"
+    }
+  },
+  "labs": {
+    "account": {
+      "cloud": {
+        "permissions": [
+          "Create and delete networks"
+        ],
+        "service": "example-cloud"
+      },
+      "machines": [],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "cloud:example-cloud"
+      ],
+      "title": "Cloud account",
+      "variables": []
+    },
+    "office": {
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 20,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [
+            {
+              "address": "{{var.server-ip}}",
+              "network": "lan"
+            },
+            {
+              "address": "192.168.50.10",
+              "network": "outside"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": false,
+          "learner-user": "operator",
+          "memory-mib": {
+            "ideal": 2048,
+            "minimum": 1024
+          },
+          "nested-virtualization": true
+        },
+        {
+          "cpus": {
+            "ideal": 4,
+            "minimum": 2
+          },
+          "disk-gib": 64,
+          "extra-disks": [],
+          "id": "desktop",
+          "image": "windows",
+          "interfaces": [
+            {
+              "address": "{{var.client-ip}}",
+              "network": "lan"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 8192,
+            "minimum": 4096
+          },
+          "nested-virtualization": false
+        },
+        {
+          "cpus": {
+            "ideal": 1,
+            "minimum": 1
+          },
+          "disk-gib": 1,
+          "extra-disks": [],
+          "id": "router",
+          "image": "appliance",
+          "interfaces": [
+            {
+              "network": "lan"
+            }
+          ],
+          "learner-access": false,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 256,
+            "minimum": 256
+          },
+          "nested-virtualization": false
+        }
+      ],
+      "networks": [
+        {
+          "cidr": "{{var.lan}}",
+          "id": "lan",
+          "internet": false
+        },
+        {
+          "cidr": "192.168.50.0/24",
+          "id": "outside",
+          "internet": true
+        }
+      ],
+      "prepare": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "script": "scripts/prepare.sh",
+          "timeout-seconds": 300
+        }
+      ],
+      "providers": [
+        "hyper-v",
+        "kvm"
+      ],
+      "title": "Office",
+      "variables": [
+        "net"
+      ]
+    },
+    "single": {
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [
+            {
+              "size-gib": 1
+            },
+            {
+              "size-gib": 2
+            }
+          ],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false
+        }
+      ],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "cloud:example-cloud",
+        "container",
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "title": "One server",
+      "variables": []
+    }
+  },
+  "lessons": {
+    "accounts": {
+      "block": "users",
+      "minutes": 5,
+      "order": 1,
+      "text": "# Accounts\n\nEach account has a number.\n\n| Number | Account |\n| --- | --- |\n| 0 | administrator |\n\n![Diagram](assets/diagram.svg)\n\nContinue with [ports](lessons/ports.md) or read [the manual](https://example.com/manual).\n\nOther tools use {{ .Values.name }} and `<name>`, which mean nothing here.\n",
+      "title": "Accounts"
+    },
+    "ports": {
+      "block": "network",
+      "order": 0,
+      "text": "A port identifies a service.\n",
+      "title": "Ports"
+    }
+  },
+  "modules": [
+    "deliverable",
+    "exam",
+    "hints",
+    "internet-cut",
+    "lab-map",
+    "license-notices",
+    "practice",
+    "procedure-log",
+    "reference-material",
+    "tests",
+    "theory"
+  ],
+  "questions": {
+    "basics": {
+      "block": "users",
+      "introduction": "The team of **{{var.team}}** has a new server.",
+      "order": 2,
+      "questions": [
+        {
+          "answer": "zero",
+          "explanation": "It is always 0.",
+          "grading": "all-or-nothing",
+          "id": "one",
+          "kind": "single",
+          "options": [
+            {
+              "id": "zero",
+              "text": "0"
+            },
+            {
+              "id": "one",
+              "text": "1"
+            }
+          ],
+          "penalty": 0.25,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "shuffle": true,
+          "text": "Which number does the administrator have?"
+        },
+        {
+          "answers": [
+            "first",
+            "second"
+          ],
+          "grading": "partial",
+          "id": "several",
+          "kind": "multiple",
+          "options": [
+            {
+              "id": "first",
+              "text": "`{{var.user}}`"
+            },
+            {
+              "id": "second",
+              "text": "`{{var.home}}`"
+            },
+            {
+              "id": "third",
+              "text": "None"
+            }
+          ],
+          "penalty": 0,
+          "points": 2,
+          "revision": 1,
+          "scored": true,
+          "shuffle": false,
+          "text": "Which of these are accounts of {{var.team}}?"
+        },
+        {
+          "grading": "partial",
+          "id": "sorted",
+          "kind": "order",
+          "options": [
+            {
+              "id": "create",
+              "text": "Create the group"
+            },
+            {
+              "id": "add",
+              "text": "Add the user"
+            }
+          ],
+          "penalty": 0,
+          "points": 1,
+          "revision": 2,
+          "scored": true,
+          "text": "Sort the steps."
+        },
+        {
+          "decoys": [
+            "Logs"
+          ],
+          "grading": "all-or-nothing",
+          "id": "joined",
+          "kind": "match",
+          "pairs": [
+            {
+              "id": "accounts",
+              "left": "`/etc/passwd`",
+              "right": "Accounts"
+            },
+            {
+              "id": "groups",
+              "left": "`/etc/group`",
+              "right": "Groups"
+            }
+          ],
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Join each file with its content."
+        },
+        {
+          "accepted": [
+            "useradd",
+            "adduser"
+          ],
+          "case-sensitive": true,
+          "grading": "all-or-nothing",
+          "id": "written",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": false,
+          "text": "Which command creates an account?"
+        }
+      ],
+      "title": "Basics",
+      "variables": [
+        "people"
+      ]
+    }
+  },
+  "reference": {
+    "reference/summary.md": "# Summary\n\nCommands to manage accounts.\n"
+  },
+  "scenarios": {
+    "cloud": {
+      "lab": "account",
+      "prepare": [],
+      "title": "Cloud",
+      "variables": []
+    },
+    "office": {
+      "lab": "office",
+      "prepare": [],
+      "title": "Office",
+      "variables": []
+    },
+    "one-server": {
+      "introduction": "You manage the server of **{{var.team}}**.",
+      "lab": "single",
+      "prepare": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "groupadd {{var.team}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "One server",
+      "variables": [
+        "people"
+      ]
+    }
+  },
+  "standard": "0.2",
+  "variables": {
+    "net": {
+      "client-ip": {
+        "distinct-from": [],
+        "maximum": 199,
+        "minimum": 100,
+        "network": "lan",
+        "type": "address"
+      },
+      "lan": {
+        "distinct-from": [],
+        "pool": "10.0.0.0/8",
+        "prefix": 24,
+        "type": "network"
+      },
+      "port": {
+        "distinct-from": [],
+        "maximum": 8999,
+        "minimum": 8000,
+        "type": "integer"
+      },
+      "server-ip": {
+        "distinct-from": [],
+        "maximum": 99,
+        "minimum": 10,
+        "network": "lan",
+        "type": "address"
+      }
+    },
+    "people": {
+      "home": {
+        "type": "text",
+        "value": "/home/{{var.user}}"
+      },
+      "number": {
+        "distinct-from": [],
+        "maximum": 2999,
+        "minimum": 2000,
+        "type": "integer"
+      },
+      "other-team": {
+        "distinct-from": [
+          "team"
+        ],
+        "type": "choice",
+        "values": [
+          "sales",
+          "support"
+        ]
+      },
+      "suffix": {
+        "characters": "hexadecimal",
+        "distinct-from": [],
+        "length": 4,
+        "type": "string"
+      },
+      "team": {
+        "distinct-from": [],
+        "type": "choice",
+        "values": [
+          "sales",
+          "support"
+        ]
+      },
+      "user": {
+        "type": "text",
+        "value": "{{var.team}}-{{var.suffix}}"
+      }
+    }
+  }
+}

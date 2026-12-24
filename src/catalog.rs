@@ -1,0 +1,214 @@
+//! A repository with several certifications and the index that describes them.
+
+use std::fs;
+use std::path::Path;
+
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::SUPPORTED_STANDARD;
+use crate::certification::{self, Certification, list, unsupported_standard};
+use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
+use crate::document::Document;
+use crate::folder::{self, MANIFEST};
+use crate::resolution;
+use crate::schema;
+
+pub const CATALOG: &str = "catalog.toml";
+pub const INDEX: &str = "index.json";
+const CERTIFICATIONS: &str = "certifications";
+
+pub struct Report {
+    /// Content of the index, present only when there are no errors.
+    pub index: Option<String>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// Checks a catalog and all its certifications, without looking at the existing index.
+pub fn read(root: &Path) -> Report {
+    let mut diagnostics = Vec::new();
+    let manifest =
+        folder::read_text(root, CATALOG).and_then(|text| Document::parse(CATALOG, &text));
+    let manifest = match manifest {
+        Ok(manifest) => manifest,
+        Err(diagnostic) => {
+            return Report {
+                index: None,
+                diagnostics: vec![diagnostic],
+            };
+        }
+    };
+    match unsupported_standard(&manifest) {
+        Some(problem) => diagnostics.push(problem),
+        None => diagnostics.extend(schema::validate("catalog", &manifest)),
+    }
+
+    let mut entries = Vec::new();
+    for name in folders(&root.join(CERTIFICATIONS), &mut diagnostics) {
+        let folder = format!("{CERTIFICATIONS}/{name}");
+        let report = certification::check(&root.join(&folder));
+        diagnostics.extend(report.diagnostics.into_iter().map(|found| Diagnostic {
+            file: format!("{folder}/{}", found.file),
+            ..found
+        }));
+        if let Some(certification) = report.certification {
+            let id = certification.manifest.value["id"]
+                .as_str()
+                .unwrap_or_default();
+            if id != name {
+                let problem = certification
+                    .manifest
+                    .diagnostic(Code::FolderMismatch, "/id", &[id]);
+                diagnostics.push(Diagnostic {
+                    file: format!("{folder}/{MANIFEST}"),
+                    ..problem
+                });
+            }
+            entries.push(entry(&certification, &folder));
+        }
+    }
+    sort(&mut diagnostics);
+    let index = (!has_errors(&diagnostics)).then(|| {
+        let index = json!({
+            "standard": SUPPORTED_STANDARD,
+            "language": manifest.value["language"],
+            "title": manifest.value["title"],
+            "description": manifest.value["description"],
+            "certifications": entries,
+        });
+        serde_json::to_string_pretty(&index).expect("plain JSON") + "\n"
+    });
+    Report { index, diagnostics }
+}
+
+/// Checks a catalog and that its index is up to date.
+pub fn check(root: &Path) -> Vec<Diagnostic> {
+    let Report {
+        index,
+        mut diagnostics,
+    } = read(root);
+    if let Some(index) = index
+        && fs::read_to_string(root.join(INDEX)).ok().as_ref() != Some(&index)
+    {
+        diagnostics.push(Diagnostic::of_file(Code::OutdatedIndex, INDEX, &[]));
+    }
+    diagnostics
+}
+
+/// Names of the folders with certifications. A link could lead outside the catalog.
+fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => names.push(name),
+            Ok(kind) if kind.is_file() => {}
+            _ => {
+                let path = format!("{CERTIFICATIONS}/{name}");
+                diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[]));
+            }
+        }
+    }
+    names.sort();
+    names
+}
+
+/// What an application shows, and downloads, before installing a certification.
+fn entry(certification: &Certification, folder: &str) -> Value {
+    let resolved = resolution::resolve(certification, None);
+    let manifest = &resolved["certification"];
+    let translations: Map<_, _> = certification
+        .translations
+        .keys()
+        .map(|language| {
+            let translated = resolution::resolve(certification, Some(language));
+            let card = &translated["certification"];
+            let texts = json!({ "title": card["title"], "description": card["description"] });
+            (language.clone(), texts)
+        })
+        .collect();
+    let all = |name: &str| resolved[name].as_object().into_iter().flatten();
+    json!({
+        "id": manifest["id"],
+        "folder": folder,
+        "standard": manifest["standard"],
+        "version": manifest["version"],
+        "language": manifest["language"],
+        "title": manifest["title"],
+        "description": manifest["description"],
+        "image": manifest["image"],
+        "license": manifest["license"],
+        "translations": translations,
+        "modules": resolved["modules"],
+        "labs": all("labs").map(|(id, lab)| lab_summary(id, lab)).collect::<Vec<_>>(),
+        "images": all("images").map(|(id, image)| image_summary(id, image)).collect::<Vec<_>>(),
+        "files": files(certification),
+    })
+}
+
+fn lab_summary(id: &str, lab: &Value) -> Value {
+    let machines = list(&lab["machines"]);
+    let total = |size: &dyn Fn(&Value) -> u64| machines.iter().map(size).sum::<u64>();
+    let number = |value: &Value| value.as_u64().unwrap_or_default();
+    let cpus = machines
+        .iter()
+        .map(|machine| number(&machine["cpus"]["minimum"]));
+    let mut summary = json!({
+        "id": id,
+        "title": lab["title"],
+        "providers": lab["providers"],
+        "machines": machines.len(),
+        "cpus": cpus.max().unwrap_or_default(),
+        "memory-mib": {
+            "minimum": total(&|machine| number(&machine["memory-mib"]["minimum"])),
+            "ideal": total(&|machine| number(&machine["memory-mib"]["ideal"])),
+        },
+        "disk-gib": total(&|machine| {
+            let extra = list(&machine["extra-disks"]).iter();
+            number(&machine["disk-gib"]) + extra.map(|disk| number(&disk["size-gib"])).sum::<u64>()
+        }),
+        "internet": list(&lab["networks"]).iter().any(|network| network["internet"] == true),
+        "nested-virtualization": machines.iter().any(|m| m["nested-virtualization"] == true),
+    });
+    if let Some(cloud) = lab.get("cloud") {
+        summary["cloud"] = cloud.clone();
+    }
+    summary
+}
+
+fn image_summary(id: &str, image: &Value) -> Value {
+    let sources = list(&image["sources"]).iter().map(|source| {
+        let mut summary = json!({ "kind": source["kind"] });
+        for key in ["providers", "service", "size-mib"] {
+            if let Some(value) = source.get(key) {
+                summary[key] = value.clone();
+            }
+        }
+        summary
+    });
+    let mut summary = json!({
+        "id": id,
+        "title": image["title"],
+        "architecture": image["architecture"],
+        "sources": sources.collect::<Vec<_>>(),
+    });
+    for key in ["cpu-level", "license"] {
+        if let Some(value) = image.get(key) {
+            summary[key] = value.clone();
+        }
+    }
+    summary
+}
+
+fn files(certification: &Certification) -> Vec<Value> {
+    certification
+        .files
+        .iter()
+        .map(|path| {
+            let content = fs::read(certification.root.join(path)).unwrap_or_default();
+            let digest = Sha256::digest(&content);
+            let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+            json!({ "path": path, "size": content.len(), "sha256": digest })
+        })
+        .collect()
+}

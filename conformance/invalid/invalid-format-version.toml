@@ -1,0 +1,11 @@
+description = 'A version with two numbers.'
+
+[[changes]]
+file = "certification.toml"
+find = 'version = "1.2.3"'
+replace = 'version = "1.2"'
+
+[[expected]]
+code = "invalid-format"
+file = "certification.toml"
+line = 3

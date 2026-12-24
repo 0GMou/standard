@@ -1,0 +1,11 @@
+description = 'HTML inside a line of a statement.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'hints = ["Read the help of'
+replace = 'hints = ["Read <b>the</b> help of'
+
+[[expected]]
+code = "html-not-allowed"
+file = "exercises/create-user.toml"
+line = 6

@@ -1,0 +1,12 @@
+standard = "0.2"
+id = "minimal"
+version = "1.0.0"
+language = "en"
+title = "Minimal"
+description = "The smallest certification: one lesson."
+image = "assets/card.svg"
+license = "Apache-2.0"
+
+[[blocks]]
+id = "only"
+title = "Only block"

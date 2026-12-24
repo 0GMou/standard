@@ -1,0 +1,11 @@
+description = 'A reused check without one of its parameters.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = ', number = "{{var.number}}" }'
+replace = ' }'
+
+[[expected]]
+code = "parameter-mismatch"
+file = "exercises/create-user.toml"
+line = 18

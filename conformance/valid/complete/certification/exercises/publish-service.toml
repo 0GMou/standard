@@ -1,0 +1,47 @@
+block = "network"
+title = "Publish a service"
+scenario = "office"
+variables = ["people"]
+statement = "Publish the page of {{var.team}} on port {{var.port}} of {{machine.server.address}}."
+
+[[tool-limits]]
+program = "nc"
+max-machines = 1
+on-breach = "warn"
+
+[deliverable]
+title = "Report"
+instructions = "Describe the change."
+minutes = 30
+checklist = ["It says what changed.", "It says how to go back."]
+
+[[objectives]]
+id = "listening"
+title = "The service answers"
+
+[[objectives.checks]]
+kind = "service"
+machine = "server"
+name = "web"
+running = true
+enabled = true
+retry-seconds = 30
+
+[[objectives.checks]]
+kind = "port"
+machine = "server"
+port = "{{var.port}}"
+from = "desktop"
+
+[[objectives.checks]]
+kind = "script"
+machine = "desktop"
+script = "scripts/open-page.ps1"
+as-learner = true
+
+[[objectives.checks]]
+kind = "command"
+machine = "router"
+run = "show routes"
+exit-code = 0
+output-contains = "{{var.lan}}"

@@ -1,0 +1,11 @@
+description = 'A section that asks for more questions than there are.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'count = 3'
+replace = 'count = 6'
+
+[[expected]]
+code = "not-enough-items"
+file = "exams/final.toml"
+line = 22

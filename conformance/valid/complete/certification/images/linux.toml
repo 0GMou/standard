@@ -1,0 +1,23 @@
+title = "Example Linux"
+os = "linux"
+architecture = "x86-64"
+cpu-level = "x86-64-v2"
+initialization = "cloud-init"
+
+[[sources]]
+kind = "disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://example.com/linux-1.0.qcow2"
+format = "qcow2"
+checksum = "sha512:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+size-mib = 300
+
+[[sources]]
+kind = "container"
+reference = "registry.example.com/linux:1.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+size-mib = 50
+
+[[sources]]
+kind = "cloud"
+service = "example-cloud"
+reference = "linux-1.0"

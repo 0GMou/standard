@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "exercises/<id>.toml",
+  "description": "A practical exercise.",
+  "type": "object",
+  "required": ["block", "title", "scenario", "statement", "objectives"],
+  "additionalProperties": false,
+  "properties": {
+    "block": { "$ref": "common.schema.json#/$defs/block" },
+    "title": { "description": "Visible name. It cannot contain variables.", "$ref": "common.schema.json#/$defs/title" },
+    "order": { "$ref": "common.schema.json#/$defs/order" },
+    "scenario": { "description": "File name in scenarios/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "scenario" },
+    "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
+    "statement": { "description": "What the learner must achieve.", "$ref": "common.schema.json#/$defs/markdown" },
+    "minutes": { "description": "Estimated time.", "type": "integer", "minimum": 1 },
+    "requires": {
+      "description": "Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps.",
+      "type": "array",
+      "uniqueItems": true,
+      "default": [],
+      "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
+    },
+    "undoes": {
+      "description": "Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later.",
+      "type": "array",
+      "uniqueItems": true,
+      "default": [],
+      "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
+    },
+    "prepare": { "description": "Steps that create the starting point of this exercise.", "$ref": "common.schema.json#/$defs/steps" },
+    "solve": { "description": "Steps that solve it automatically. Mandatory when another exercise requires it.", "$ref": "common.schema.json#/$defs/steps" },
+    "hints": {
+      "description": "Hints, shown one at a time.",
+      "type": "array",
+      "default": [],
+      "x-text": "markdown",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "solution": { "description": "Explained solution, shown after the hints.", "$ref": "common.schema.json#/$defs/markdown" },
+    "grading": {
+      "description": "`by-objective` gives the points of each objective achieved. `all-or-nothing` needs all of them.",
+      "enum": ["by-objective", "all-or-nothing"],
+      "default": "by-objective"
+    },
+    "reboot": { "description": "Restart the machines before checking, so that only what survives counts.", "type": "boolean", "default": false },
+    "scored": { "description": "`false` shows it in an exam without counting it and without telling the learner.", "type": "boolean", "default": true },
+    "revision": { "$ref": "common.schema.json#/$defs/revision" },
+    "tool-limits": { "$ref": "common.schema.json#/$defs/toolLimits" },
+    "deliverable": { "$ref": "common.schema.json#/$defs/deliverable" },
+    "objectives": {
+      "description": "What is graded.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "title": "Objective",
+        "type": "object",
+        "required": ["id", "title", "checks"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier, unique in the exercise.", "$ref": "common.schema.json#/$defs/id" },
+          "title": { "description": "What the learner sees as achieved or failed.", "$ref": "common.schema.json#/$defs/title" },
+          "points": { "description": "Points when all its checks pass.", "type": "number", "exclusiveMinimum": 0, "default": 1 },
+          "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" }
+        }
+      }
+    }
+  }
+}

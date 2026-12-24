@@ -1,0 +1,11 @@
+description = 'A container image without digest.'
+
+[[changes]]
+file = "images/linux.toml"
+find = '@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+replace = ''
+
+[[expected]]
+code = "invalid-format"
+file = "images/linux.toml"
+line = 17

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "exams/<id>.toml",
+  "description": "A mock exam. Hints and solutions are never shown during it.",
+  "type": "object",
+  "required": ["title", "duration-minutes", "pass", "sections"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+    "instructions": { "description": "Text shown before it starts.", "$ref": "common.schema.json#/$defs/markdown" },
+    "order": { "$ref": "common.schema.json#/$defs/order" },
+    "duration-minutes": { "description": "Time limit.", "type": "integer", "minimum": 1 },
+    "pass": {
+      "description": "Pass mark.",
+      "type": "object",
+      "required": ["score", "official"],
+      "additionalProperties": false,
+      "properties": {
+        "score": { "description": "Lowest score that passes.", "type": "number" },
+        "minimum": { "description": "Lowest score of the scale.", "type": "number", "default": 0 },
+        "maximum": { "description": "Highest score of the scale. With 0 and 100, the score is a percentage.", "type": "number", "default": 100 },
+        "official": { "description": "Whether the pass mark is published by whoever sets the exam. `false` shows it as an estimate.", "type": "boolean" }
+      }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "sections": {
+      "description": "Parts of the exam, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "title": "Section",
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "anyOf": [{ "required": ["questions"] }, { "required": ["exercises"] }],
+        "properties": {
+          "id": { "description": "Identifier, unique in the exam.", "$ref": "common.schema.json#/$defs/id" },
+          "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+          "questions": {
+            "description": "Sets of questions, by file name in questions/.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "default": [],
+            "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "questions" }
+          },
+          "exercises": {
+            "description": "Exercises, by file name in exercises/.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "default": [],
+            "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
+          },
+          "count": { "description": "How many questions and exercises to pick at random. Without it, all of them.", "type": "integer", "minimum": 1 },
+          "shuffle": { "description": "Whether to change their order. Dependencies between exercises are always respected.", "type": "boolean", "default": true },
+          "weight": { "description": "Share of the final score. Either every section has it or none does.", "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "feedback": {
+      "description": "What is shown at the end. `none`: only that it was handed in. `result`: score and whether it passes. `blocks`: also the score of each block. `full`: also each answer and objective.",
+      "enum": ["none", "result", "blocks", "full"],
+      "default": "blocks"
+    },
+    "pausable": { "description": "Whether the clock can be stopped.", "type": "boolean", "default": false },
+    "navigation": { "description": "`free` allows going back. `forward-only` does not.", "enum": ["free", "forward-only"], "default": "free" },
+    "timer": { "description": "`floating` stays above every window. `page` is only on the page.", "enum": ["floating", "page"], "default": "floating" },
+    "internet": {
+      "description": "`allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts.",
+      "enum": ["allowed", "lab-offline", "computer-offline"],
+      "default": "allowed"
+    },
+    "reboot": { "description": "Restart the machines before checking every exercise, even if the exercise does not ask for it.", "type": "boolean", "default": false },
+    "max-restores": { "description": "Times that the learner may restore the lab. Without it, there is no limit.", "type": "integer", "minimum": 0 },
+    "allowed-material": {
+      "description": "What may be consulted.",
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/material" }
+    },
+    "tool-limits": { "$ref": "common.schema.json#/$defs/toolLimits" },
+    "deliverable": { "$ref": "common.schema.json#/$defs/deliverable" }
+  },
+  "$defs": {
+    "material": {
+      "title": "Allowed material",
+      "type": "object",
+      "required": ["id", "kind", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "description": "Identifier, unique in the exam.", "$ref": "common.schema.json#/$defs/id" },
+        "kind": {
+          "description": "`system`: the help inside the lab. `document`: a text included in the certification. `website`: a site. `own-notes`: the learner's notes.",
+          "enum": ["system", "document", "website", "own-notes"]
+        },
+        "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+        "document": { "description": "Text of `document`, inside reference/.", "type": "string", "x-ref": "reference" },
+        "url": { "description": "Address of `website`.", "$ref": "common.schema.json#/$defs/httpsUrl" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "document" } } },
+          "then": { "required": ["document"] },
+          "else": { "properties": { "document": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "website" } } },
+          "then": { "required": ["url"] },
+          "else": { "properties": { "url": false } }
+        }
+      ]
+    }
+  }
+}

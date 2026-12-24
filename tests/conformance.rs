@@ -1,0 +1,223 @@
+//! Runs the conformance cases against this implementation.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+use standard::certification::check;
+use standard::conformance::{Expected, cases, valid};
+use standard::diagnostic::{Code, Diagnostic, Severity};
+use standard::{catalog, reference, resolution, template};
+
+const CATALOG: &str = "standard = \"0.2\"\nlanguage = \"en\"\ntitle = \"T\"\ndescription = \"D\"\n";
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance")
+}
+
+/// An empty folder for one test.
+fn workspace(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+fn found(diagnostics: &[Diagnostic], severity: Severity) -> BTreeSet<Expected> {
+    diagnostics
+        .iter()
+        .filter(|found| found.code.severity() == severity)
+        .map(|found| Expected {
+            file: found.file.clone(),
+            line: found.line as u64,
+            code: found.code.name().to_string(),
+        })
+        .collect()
+}
+
+fn severity(code: &str) -> Severity {
+    Code::ALL
+        .iter()
+        .find(|known| known.name() == code)
+        .unwrap_or_else(|| panic!("unknown code {code}"))
+        .severity()
+}
+
+#[test]
+fn valid_certifications_resolve_to_the_expected_form() {
+    for folder in valid(&root()).unwrap() {
+        let report = check(&folder.join("certification"));
+        assert_eq!(found(&report.diagnostics, Severity::Error), BTreeSet::new());
+        let certification = report.certification.expect("a valid certification");
+        let mut compared = 0;
+        for entry in fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let Some(rest) = name.strip_prefix("expected.") else {
+                continue;
+            };
+            let language = rest.strip_suffix("json").unwrap().strip_suffix('.');
+            let expected: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let resolved = resolution::resolve(&certification, language);
+            assert!(resolved == expected, "{} is different", path.display());
+            compared += 1;
+        }
+        assert!(compared > 0, "{} has nothing to compare", folder.display());
+    }
+}
+
+#[test]
+fn every_case_reports_exactly_the_expected_problems() {
+    let folder = workspace("cases");
+    let mut failures = Vec::new();
+    for case in cases(&root()).unwrap() {
+        let target = folder.join(&case.name);
+        case.build(&target).unwrap();
+        let report = check(&target);
+        let expected: BTreeSet<_> = case.expected.iter().cloned().collect();
+        let (errors, warnings): (BTreeSet<_>, BTreeSet<_>) = expected
+            .into_iter()
+            .partition(|expected| severity(&expected.code) == Severity::Error);
+        let actual = found(&report.diagnostics, Severity::Error);
+        // The base has a warning of its own, so the others only have to be present.
+        if actual != errors || !warnings.is_subset(&found(&report.diagnostics, Severity::Warning)) {
+            failures.push(format!(
+                "{}\n  expected {errors:?} {warnings:?}\n  found {:?}",
+                case.name, report.diagnostics
+            ));
+        }
+        assert_eq!(report.certification.is_some(), errors.is_empty());
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// These need a file that a case cannot describe, or belong to a catalog. Other tests cover them.
+const OUTSIDE_THE_CASES: [&str; 4] = [
+    "file-too-large",
+    "unreadable-text",
+    "folder-mismatch",
+    "outdated-index",
+];
+
+#[test]
+fn every_code_has_a_case() {
+    let covered: BTreeSet<String> = cases(&root())
+        .unwrap()
+        .into_iter()
+        .flat_map(|case| case.expected)
+        .map(|expected| expected.code)
+        .collect();
+    let missing: Vec<_> = Code::ALL
+        .iter()
+        .map(|code| code.name())
+        .filter(|name| !covered.contains(*name) && !OUTSIDE_THE_CASES.contains(name))
+        .collect();
+    assert_eq!(missing, Vec::<&str>::new());
+}
+
+#[test]
+fn template_is_a_valid_certification() {
+    let folder = workspace("template").join("new-one");
+    template::create(&folder).unwrap();
+    let report = check(&folder);
+    assert_eq!(report.diagnostics, Vec::new());
+    let certification = report.certification.unwrap();
+    let resolved = resolution::resolve(&certification, None);
+    assert_eq!(resolved["certification"]["id"], "new-one");
+    assert!(template::create(&folder).is_err(), "it must not overwrite");
+
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("author-kit/template");
+    let embedded: BTreeSet<_> = template::FILES
+        .iter()
+        .map(|(path, _)| path.to_string())
+        .collect();
+    assert_eq!(certification.files, embedded);
+    assert_eq!(check(&source).certification.unwrap().files, embedded);
+}
+
+#[test]
+fn unreadable_and_large_files_are_rejected() {
+    let folder = workspace("files").join("one");
+    template::create(&folder).unwrap();
+    fs::write(folder.join("lessons/first-lesson.md"), [0xff, 0xfe]).unwrap();
+    fs::write(folder.join("LICENSE"), vec![b'a'; 1024 * 1024 + 1]).unwrap();
+    let codes: Vec<_> = check(&folder)
+        .diagnostics
+        .iter()
+        .map(|found| found.code)
+        .collect();
+    assert_eq!(codes, [Code::FileTooLarge, Code::UnreadableText]);
+}
+
+#[cfg(unix)]
+#[test]
+fn links_are_rejected() {
+    let folder = workspace("links").join("one");
+    template::create(&folder).unwrap();
+    std::os::unix::fs::symlink("/etc", folder.join("files")).unwrap();
+    std::os::unix::fs::symlink("/etc/hostname", folder.join("assets/name.svg")).unwrap();
+    let codes: Vec<_> = check(&folder)
+        .diagnostics
+        .iter()
+        .map(|found| found.code)
+        .collect();
+    assert_eq!(codes, [Code::UnsafePath, Code::UnsafePath]);
+
+    let catalog_folder = workspace("linked-catalog");
+    fs::write(catalog_folder.join("catalog.toml"), CATALOG).unwrap();
+    fs::create_dir(catalog_folder.join("certifications")).unwrap();
+    std::os::unix::fs::symlink(&folder, catalog_folder.join("certifications/one")).unwrap();
+    let report = catalog::read(&catalog_folder);
+    let codes: Vec<_> = report.diagnostics.iter().map(|found| found.code).collect();
+    assert_eq!(codes, [Code::UnsafePath]);
+}
+
+#[test]
+fn catalog_index_follows_its_certifications() {
+    let folder = workspace("catalog");
+    fs::write(folder.join("catalog.toml"), CATALOG).unwrap();
+    let codes = |folder: &Path| -> Vec<_> {
+        let diagnostics = catalog::check(folder);
+        diagnostics.iter().map(|found| found.code).collect()
+    };
+    let write_index = |folder: &Path| {
+        fs::write(
+            folder.join("index.json"),
+            catalog::read(folder).index.unwrap(),
+        )
+        .unwrap();
+    };
+    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
+    write_index(&folder);
+    assert_eq!(codes(&folder), []);
+
+    let certification = folder.join("certifications/one");
+    template::create(&certification).unwrap();
+    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
+    write_index(&folder);
+    assert_eq!(codes(&folder), []);
+    let index: Value =
+        serde_json::from_slice(&fs::read(folder.join("index.json")).unwrap()).unwrap();
+    assert_eq!(index["certifications"][0]["id"], "one");
+    assert_eq!(
+        index["certifications"][0]["files"]
+            .as_array()
+            .unwrap()
+            .len(),
+        5
+    );
+
+    fs::rename(&certification, folder.join("certifications/two")).unwrap();
+    assert_eq!(codes(&folder), [Code::FolderMismatch]);
+}
+
+#[test]
+fn reference_is_up_to_date() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/reference.md");
+    let written = fs::read_to_string(path).unwrap_or_default();
+    assert!(
+        written == reference::write(),
+        "run `cargo run -- reference > docs/reference.md`"
+    );
+}

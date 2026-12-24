@@ -1,0 +1,13 @@
+description = 'A step with two actions.'
+
+[[changes]]
+file = "scenarios/one-server.toml"
+find = 'run = "groupadd {{var.team}}"'
+replace = '''
+run = "groupadd {{var.team}}"
+script = "scripts/member.sh"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "scenarios/one-server.toml"
+line = 6

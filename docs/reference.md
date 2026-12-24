@@ -1,0 +1,579 @@
+# Reference
+
+<!-- Generated with `validator reference`. Change the schemas instead. -->
+
+Keys of each file, and problems that the validator reports. The meaning of the format is in [format.md](format.md).
+
+## `certification.toml`
+
+Identity of the certification and its blocks.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `authors` | list |  | Who wrote it. |
+| `blocks` | list | required | Thematic blocks, in order. |
+| `blocks[].description` | Markdown |  | What it covers. Translatable. |
+| `blocks[].id` | string | required | Identifier used by lessons, questions and exercises. |
+| `blocks[].title` | text | required | Visible name. Translatable. |
+| `description` | text | required | Short description on the catalog card. Translatable. |
+| `id` | string | required | Permanent identifier. Changing it creates a different certification. |
+| `image` | reference to asset | required | Image on the catalog card, inside assets/. |
+| `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
+| `license` | string | required | SPDX identifier of the license of the content. |
+| `sources` | list |  | Where the facts come from. |
+| `sources[].checked` | string | required | Date on which it was last read. |
+| `sources[].title` | string | required | Name of the source. |
+| `sources[].url` | string | required | Address of the source. |
+| `standard` | string | required | Version of the standard it is written for. |
+| `title` | text | required | Name on the catalog card. Translatable. |
+| `version` | string | required | Version of the certification, as three numbers. Raise it on every published change. |
+
+## `lessons/<id>.toml`
+
+A theory lesson. Its text is in lessons/<id>.md.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `minutes` | integer |  | Estimated reading time. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `title` | text | required | Visible name. Translatable. |
+
+## `questions/<id>.toml`
+
+A set of questions of one block.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `introduction` | Markdown |  | Text shown with every question of the set, such as a case study. Translatable. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `questions` | list | required | The questions. |
+| `title` | text | required | Visible name. Translatable. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+
+### Question
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `accepted` | list of text |  | Accepted answers of `text`, compared without space at both ends. Translatable. |
+| `answer` | string |  | Id of the right option of `single`. |
+| `answers` | list |  | Ids of the right options of `multiple`. |
+| `case-sensitive` | boolean |  | Whether `text` distinguishes upper and lower case. |
+| `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Translatable. |
+| `explanation` | Markdown |  | Why the answer is right. Translatable. |
+| `grading` | `all-or-nothing`, `partial` | `all-or-nothing` | `partial` gives part of the points for a partly right answer. See the scoring rules. |
+| `id` | string | required | Identifier, unique in the set. |
+| `kind` | `single`, `multiple`, `order`, `match`, `text` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. |
+| `options` | list |  | Options of `single`, `multiple` and `order`. |
+| `options[].id` | string | required | Identifier, unique in the question. |
+| `options[].text` | Markdown | required | Visible text. Translatable. |
+| `pairs` | list |  | Right pairs of `match`. |
+| `pairs[].id` | string | required | Identifier, unique in the question. |
+| `pairs[].left` | Markdown | required | Fixed side. Translatable. |
+| `pairs[].right` | Markdown | required | Side to choose. Translatable. |
+| `penalty` | number | `0` | Points taken away for a wrong answer. A blank answer is never penalized. |
+| `points` | number | `1` | Points for a right answer. |
+| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
+| `scored` | boolean | `true` | `false` shows the question in an exam without counting it and without telling the learner. |
+| `shuffle` | boolean |  | Whether `single` and `multiple` may show the options in another order. |
+| `text` | Markdown | required | The question. Translatable. |
+
+## `exercises/<id>.toml`
+
+A practical exercise.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
+| `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
+| `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
+| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. |
+| `deliverable.title` | text | required | Name of the written work. Translatable. |
+| `grading` | `by-objective`, `all-or-nothing` | `by-objective` | `by-objective` gives the points of each objective achieved. `all-or-nothing` needs all of them. |
+| `hints` | list of Markdown |  | Hints, shown one at a time. Translatable. |
+| `minutes` | integer |  | Estimated time. |
+| `objectives` | list | required | What is graded. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `prepare` | list |  | Steps that create the starting point of this exercise. |
+| `reboot` | boolean | `false` | Restart the machines before checking, so that only what survives counts. |
+| `requires` | list |  | Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps. |
+| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
+| `scenario` | reference to scenario | required | File name in scenarios/, without extension. |
+| `scored` | boolean | `true` | `false` shows it in an exam without counting it and without telling the learner. |
+| `solution` | Markdown |  | Explained solution, shown after the hints. Translatable. |
+| `solve` | list |  | Steps that solve it automatically. Mandatory when another exercise requires it. |
+| `statement` | Markdown | required | What the learner must achieve. Translatable. |
+| `title` | text | required | Visible name. It cannot contain variables. Translatable. |
+| `tool-limits` | list |  | Programs that are forbidden or limited to a number of machines. |
+| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. |
+| `tool-limits[].on-breach` | `fail`, `warn` | `fail` | `fail` gives no points for the exercise or exam that declares the limit. `warn` only tells the learner. |
+| `tool-limits[].program` | string | required | Program name, without path or arguments. |
+| `undoes` | list |  | Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+
+## `scenarios/<id>.toml`
+
+A lab with its variables and starting point. Exercises of the same scenario share machines and values.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `introduction` | Markdown |  | Situation shown with every exercise of the scenario. Translatable. |
+| `lab` | reference to lab | required | File name in labs/, without extension. |
+| `prepare` | list |  | Steps after those of the lab and before any exercise. |
+| `title` | text | required | Visible name. Translatable. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+
+## `variables/<id>.toml`
+
+A group of variables. Each table is one variable, and its values are generated together.
+
+
+### Variable `address`
+
+An IP address inside a network of the same group, without prefix length.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `maximum` | integer | required | Highest position inside the network, included. |
+| `minimum` | integer | required | Lowest position inside the network. 1 is the first usable address. |
+| `network` | string | required | Name of a `network` variable of the same group. |
+
+### Variable `choice`
+
+One value from a list.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `values` | list | required | Possible values. |
+
+### Variable `integer`
+
+A whole number, such as a port or a numeric id.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `maximum` | integer | required | Highest value, included. |
+| `minimum` | integer | required | Lowest value, included. |
+
+### Variable `network`
+
+A network inside a larger one, written as `10.20.30.0/24`.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `pool` | string | required | Larger network from which it is taken, such as `10.0.0.0/8`. |
+| `prefix` | integer | required | Prefix length of the generated network. |
+
+### Variable `string`
+
+Random characters.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `characters` | `lowercase`, `alphanumeric`, `hexadecimal`, `digits` | `lowercase` | `lowercase`: a-z. `alphanumeric`: a-z, A-Z and 0-9. `hexadecimal`: 0-9 and a-f. `digits`: 0-9. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `length` | integer | required | Number of characters. |
+
+### Variable `text`
+
+Text composed from other variables of the same group.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `value` | string | required | Text with `{{var.name}}` where a value goes. |
+
+## `labs/<id>.toml`
+
+Machines and networks. A lab can serve many scenarios.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `cloud` | table |  | Isolated space in the learner's own cloud account. Provisional. |
+| `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
+| `cloud.service` | string | required | Cloud provider, in lower case. |
+| `machines` | list |  | Machines of the lab. |
+| `networks` | list |  | Private networks of the lab. |
+| `networks[].cidr` | string | required | Address range, such as `10.20.30.0/24` or a `network` variable. |
+| `networks[].id` | string | required | Identifier used by the machines. |
+| `networks[].internet` | boolean | `false` | Whether its machines can reach the internet. |
+| `prepare` | list |  | Steps that leave the lab ready for any scenario. |
+| `title` | text | required | Visible name. Translatable. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+
+### Machine
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `cpus` | table | required | Virtual processors. |
+| `cpus.ideal` | integer | required | Amount to give when the computer has room for it. |
+| `cpus.minimum` | integer | required | Below this amount the lab must not start. |
+| `disk-gib` | integer | required | Largest size of the system disk. |
+| `extra-disks` | list |  | Additional empty disks. |
+| `extra-disks[].size-gib` | integer | required | Size of the disk. |
+| `id` | string | required | Identifier and host name. |
+| `image` | reference to image | required | File name in images/, without extension. |
+| `interfaces` | list |  | Connections to the networks of the lab. |
+| `interfaces[].address` | string |  | Fixed IP address or `address` variable. Without it, the application assigns one. |
+| `interfaces[].network` | string | required | Network of the lab. |
+| `learner-access` | boolean | `true` | `false` hides the way in, as with a machine that must be reached from another one. |
+| `learner-admin` | boolean | `true` | Whether that user can act as administrator. |
+| `learner-user` | string | `student` | User with which the learner logs in. |
+| `memory-mib` | table | required | Memory. |
+| `memory-mib.ideal` | integer | required | Amount to give when the computer has room for it. |
+| `memory-mib.minimum` | integer | required | Below this amount the lab must not start. |
+| `nested-virtualization` | boolean | `false` | Whether it runs virtual machines inside. |
+
+## `images/<id>.toml`
+
+A system image for the machines of the labs.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` | required | Processor architecture. |
+| `cpu-level` | `x86-64-v1`, `x86-64-v2`, `x86-64-v3`, `x86-64-v4` |  | Lowest x86-64 processor level that can start it. |
+| `credentials` | table |  | Public user and password that the image already has. Never write a private one. |
+| `credentials.password` | string | required | Its password. |
+| `credentials.user` | string | required | Administrator user. |
+| `initialization` | `cloud-init`, `windows-unattend`, `none` | `none` | How the application prepares the first start. `none` needs `credentials`. |
+| `license` | table |  | Conditions that the learner must meet. Omit it when there are none. |
+| `license.expires-days` | integer |  | Days it works after the first start. |
+| `license.name` | string | required | Name of the license. |
+| `license.notice` | Markdown | required | What the learner must know or do. Translatable. |
+| `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
+| `license.url` | string | required | Official conditions. |
+| `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
+| `sources` | list | required | Where to get it for each environment. |
+| `title` | string | required | Visible name. |
+
+### Source `cloud`
+
+An image that a cloud provider already has. Provisional.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `reference` | string | required | Name or identifier of the image in that provider. |
+| `service` | string | required | Cloud provider, in lower case. |
+
+### Source `container`
+
+A container image.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `reference` | string | required | Full reference with its digest, such as `registry.example/name@sha256:…`. |
+| `size-mib` | integer | required | Size of the download. |
+
+### Source `disk`
+
+A disk that the application downloads.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `checksum` | string | required | Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value. |
+| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
+| `packaging` | `none`, `xz`, `gzip`, `zip`, `tar-xz`, `tar-gzip` | `none` | How the download is packed. An archive contains a single disk. |
+| `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
+| `size-mib` | integer | required | Size of the download. |
+| `url` | string | required | Address of one exact build, never of the latest one. |
+
+### Source `learner`
+
+A disk that the learner gets and gives to the application, because it cannot be shared.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
+| `id` | string | required | Identifier, unique in the image. The translations need it. |
+| `instructions` | Markdown | required | How to get it. Translatable. |
+| `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
+| `url` | string | required | Official page to get it from. |
+
+## `checks/<id>.toml`
+
+Checks written once and reused with `use`.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `checks` | list | required | Checks that must all pass. They cannot reuse others. |
+| `parameters` | list |  | Names that whoever reuses it must fill in. Written as `{{param.name}}`. |
+
+## `exams/<id>.toml`
+
+A mock exam. Hints and solutions are never shown during it.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `allowed-material` | list |  | What may be consulted. |
+| `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
+| `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
+| `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
+| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. |
+| `deliverable.title` | text | required | Name of the written work. Translatable. |
+| `duration-minutes` | integer | required | Time limit. |
+| `feedback` | `none`, `result`, `blocks`, `full` | `blocks` | What is shown at the end. `none`: only that it was handed in. `result`: score and whether it passes. `blocks`: also the score of each block. `full`: also each answer and objective. |
+| `instructions` | Markdown |  | Text shown before it starts. Translatable. |
+| `internet` | `allowed`, `lab-offline`, `computer-offline` | `allowed` | `allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts. |
+| `max-restores` | integer |  | Times that the learner may restore the lab. Without it, there is no limit. |
+| `navigation` | `free`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `pass` | table | required | Pass mark. |
+| `pass.maximum` | number | `100` | Highest score of the scale. With 0 and 100, the score is a percentage. |
+| `pass.minimum` | number | `0` | Lowest score of the scale. |
+| `pass.official` | boolean | required | Whether the pass mark is published by whoever sets the exam. `false` shows it as an estimate. |
+| `pass.score` | number | required | Lowest score that passes. |
+| `pausable` | boolean | `false` | Whether the clock can be stopped. |
+| `reboot` | boolean | `false` | Restart the machines before checking every exercise, even if the exercise does not ask for it. |
+| `sections` | list | required | Parts of the exam, in order. |
+| `sources` | list |  | Where the facts come from. |
+| `sources[].checked` | string | required | Date on which it was last read. |
+| `sources[].title` | string | required | Name of the source. |
+| `sources[].url` | string | required | Address of the source. |
+| `timer` | `floating`, `page` | `floating` | `floating` stays above every window. `page` is only on the page. |
+| `title` | text | required | Visible name. Translatable. |
+| `tool-limits` | list |  | Programs that are forbidden or limited to a number of machines. |
+| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. |
+| `tool-limits[].on-breach` | `fail`, `warn` | `fail` | `fail` gives no points for the exercise or exam that declares the limit. `warn` only tells the learner. |
+| `tool-limits[].program` | string | required | Program name, without path or arguments. |
+
+### Allowed material
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `document` | reference to reference |  | Text of `document`, inside reference/. |
+| `id` | string | required | Identifier, unique in the exam. |
+| `kind` | `system`, `document`, `website`, `own-notes` | required | `system`: the help inside the lab. `document`: a text included in the certification. `website`: a site. `own-notes`: the learner's notes. |
+| `title` | text | required | Visible name. Translatable. |
+| `url` | string |  | Address of `website`. |
+
+## `catalog.toml`
+
+Identity of a repository that offers certifications. Each folder inside certifications/ is one of them.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `description` | string | required | What it offers. |
+| `language` | string | required | Language of the title and the description. |
+| `standard` | string | required | Version of the standard. |
+| `title` | text | required | Visible name. Translatable. |
+
+## Steps and checks
+
+### Step
+
+One action inside a machine. Has exactly one of `run`, `script` or `file`.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
+| `file` | reference to file |  | File to copy to the machine, inside files/. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
+| `owner` | string |  | Owner of the copied file. Only for `linux` machines. |
+| `run` | string |  | Command for the shell of the machine. |
+| `script` | reference to script |  | Script to run, inside scripts/. |
+| `substitute` | boolean |  | Replace the variables inside the copied file. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+| `to` | string |  | Full destination path of `file`. |
+
+### Reused check
+
+Inserts the checks of a file in checks/.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `use` | reference to check |  | File name in checks/, without extension. |
+| `with` | table |  | Value of each parameter of the reused check. |
+
+### Check `cloud-resource`
+
+A resource in the learner's cloud account. The application asks the provider; the certification never receives the keys. Provisional.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `name` | string | required | Name of the resource. |
+| `properties` | table |  | Properties that must have the given value. |
+| `resource` | string | required | Type of resource, with the name that the provider gives it. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+
+### Check `command`
+
+The result of a command. The command must not change the machine.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
+| `exit-code` | integer | `0` | Expected exit code. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `output-contains` | string |  | Text that must appear in the standard output. |
+| `output-equals` | string |  | Exact standard output, ignoring space at both ends. |
+| `output-matches` | string |  | Regular expression that must match somewhere in the standard output. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `run` | string | required | Command for the shell of the machine. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+
+### Check `file`
+
+A file, directory or link. Every declared property must match.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `contains` | string |  | Text that must appear in the file. |
+| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `group` | string |  | Owner group. Only for `linux` machines. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `matches` | string |  | Regular expression that must match somewhere in the file. |
+| `mode` | string |  | Permissions in octal. Only for `linux` machines. |
+| `owner` | string |  | Owner user. Only for `linux` machines. |
+| `path` | string | required | Full path. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `target` | string |  | Path that the link points to. |
+| `type` | `file`, `directory`, `link` |  | What the path must be. |
+
+### Check `group`
+
+A local group.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `gid` | integer or variable |  | Numeric id. Only for `linux` machines. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `name` | string | required | Group name. |
+
+### Check `port`
+
+A network port of the machine.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `from` | string |  | Other machine of the lab that tries to connect. Without it, checks that the machine itself is listening. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `open` | boolean | `true` | `false` checks that it is closed. |
+| `port` | integer or variable | required | Port number. |
+| `protocol` | `tcp`, `udp` | `tcp` | Transport protocol. `udp` cannot be combined with `from`. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+
+### Check `procedure`
+
+How the learner did it, from the record of the programs used in the machine.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `in-order` | boolean | `false` | Whether `used` must have happened in the declared order. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `not-used` | list |  | Programs that must not have been used. |
+| `not-used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. |
+| `not-used[].program` | string | required | Program name, without path or arguments. |
+| `used` | list |  | Programs that must have been used. |
+| `used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. |
+| `used[].program` | string | required | Program name, without path or arguments. |
+
+### Check `script`
+
+A script of the certification, run inside the machine. It passes when it ends with exit code 0.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `script` | reference to script | required | Script to run, inside scripts/. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+
+### Check `service`
+
+A service of the system.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `enabled` | boolean |  | Whether it must start with the system. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `name` | string | required | Service name. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `running` | boolean |  | Whether it must be running now. |
+
+### Check `user`
+
+A local user account.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `group` | string |  | Primary group. Only for `linux` machines. |
+| `groups` | list |  | Groups that must include the user. It may belong to others. |
+| `home` | string |  | Home directory. Only for `linux` machines. |
+| `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `name` | string | required | User name. |
+| `shell` | string |  | Login shell. Only for `linux` machines. |
+| `uid` | integer or variable |  | Numeric id. Only for `linux` machines. |
+
+## Errors
+
+| Code | Message |
+| --- | --- |
+| `missing-file` | The file … is missing. |
+| `unexpected-file` | This file has no place in a certification. Check its folder, name and extension. |
+| `unsafe-path` | Links and names that do not work on every system are not allowed. Use lower case letters, digits, hyphens and dots. |
+| `file-too-large` | The file is larger than … MiB. |
+| `unreadable-text` | The file is not text in UTF-8. |
+| `unsupported-standard` | It is written for version … of the standard, and this validator understands …. |
+| `toml-syntax` | The file is not valid TOML: …. |
+| `missing-key` | … is missing. |
+| `unknown-key` | … does not exist here. |
+| `missing-choice` | One of these is missing: …. |
+| `conflicting-keys` | These cannot go together: …. |
+| `wrong-type` | The value must be: …. |
+| `invalid-value` | … is not one of the allowed values: …. |
+| `invalid-format` | … does not have the expected form: … |
+| `out-of-range` | The value is outside its limit: …. |
+| `duplicate-value` | The list has repeated values. |
+| `duplicate-id` | The id … is already used in this list. |
+| `unknown-reference` | … does not exist. Expected: …. |
+| `invalid-regex` | The regular expression is not valid. |
+| `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |
+| `invalid-link` | The link or image … is not allowed. Images go in assets/, and links lead to https://, http://, # or lessons/. |
+| `malformed-variable` | … is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces. |
+| `misplaced-variable` | … cannot be used here. |
+| `unknown-variable` | … is not in any of the declared groups of variables. |
+| `variable-conflict` | The variable … comes from two groups: …. |
+| `variable-cycle` | The variable … depends on itself. |
+| `impossible-range` | No value can meet these limits. |
+| `invalid-network` | … is not a network, such as 10.20.30.0/24. |
+| `invalid-address` | … is not an address of the network …. |
+| `duplicate-address` | Another machine already has the address …. |
+| `parameter-mismatch` | The parameters do not match those of the reused check: …. |
+| `ideal-below-minimum` | The ideal amount is lower than the minimum. |
+| `no-common-provider` | No environment can run all the machines of this lab. |
+| `missing-credentials` | An image without initialization needs `credentials`. |
+| `machine-needed` | Say in which machine, because the lab has …. |
+| `cloud-needed` | The lab does not declare `cloud`. |
+| `unsupported-by-system` | … does not work in a machine with system …. |
+| `different-scenario` | The exercise … belongs to another scenario. |
+| `dependency-cycle` | These exercises have no possible order: …. |
+| `missing-solve` | Another exercise requires this one, so it needs `solve` steps: …. |
+| `pass-out-of-range` | The pass mark must be inside the scale. |
+| `not-enough-items` | The section asks for … and there are …. |
+| `incomplete-weights` | Either every section has `weight` or none does. |
+| `repeated-item` | … is already in another section. |
+| `nothing-scored` | Nothing in this section counts for the score. |
+| `internet-needed` | The internet is cut, but this needs it: …. |
+| `empty-certification` | The certification has no lessons, questions or exercises. |
+| `translation-mismatch` | … does not correspond to any text of the original. |
+| `translation-variables` | The translation does not use the same variables as the original: …. |
+| `folder-mismatch` | The folder must have the same name as the id of the certification: …. |
+| `outdated-index` | The index does not match the certifications. Generate it again with `validator index`. |
+
+## Warnings
+
+| Code | Message |
+| --- | --- |
+| `unused-file` | Nothing uses this file. |
+| `empty-block` | The block … has no content. |
+| `missing-translation` | Texts without translation: …. They will be shown in the original language. |

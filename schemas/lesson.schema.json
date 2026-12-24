@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lessons/<id>.toml",
+  "description": "A theory lesson. Its text is in lessons/<id>.md.",
+  "type": "object",
+  "required": ["block", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "block": { "$ref": "common.schema.json#/$defs/block" },
+    "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+    "order": { "$ref": "common.schema.json#/$defs/order" },
+    "minutes": { "description": "Estimated reading time.", "type": "integer", "minimum": 1 }
+  }
+}

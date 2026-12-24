@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scenarios/<id>.toml",
+  "description": "A lab with its variables and starting point. Exercises of the same scenario share machines and values.",
+  "type": "object",
+  "required": ["title", "lab"],
+  "additionalProperties": false,
+  "properties": {
+    "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+    "introduction": { "description": "Situation shown with every exercise of the scenario.", "$ref": "common.schema.json#/$defs/markdown" },
+    "lab": { "description": "File name in labs/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "lab" },
+    "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
+    "prepare": { "description": "Steps after those of the lab and before any exercise.", "$ref": "common.schema.json#/$defs/steps" }
+  }
+}

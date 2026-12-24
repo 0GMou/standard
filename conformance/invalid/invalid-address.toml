@@ -1,0 +1,11 @@
+description = 'An address outside its network.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'address = "192.168.50.10"'
+replace = 'address = "192.168.51.10"'
+
+[[expected]]
+code = "invalid-address"
+file = "labs/office.toml"
+line = 24

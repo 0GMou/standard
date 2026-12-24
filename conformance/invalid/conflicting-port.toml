@@ -1,0 +1,13 @@
+description = 'A connection from another machine that uses UDP.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'from = "desktop"'
+replace = '''
+from = "desktop"
+protocol = "udp"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "exercises/publish-service.toml"
+line = 30

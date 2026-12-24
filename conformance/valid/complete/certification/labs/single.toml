@@ -1,0 +1,9 @@
+title = "One server"
+
+[[machines]]
+id = "server"
+image = "linux"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 10
+extra-disks = [{ size-gib = 1 }, { size-gib = 2 }]

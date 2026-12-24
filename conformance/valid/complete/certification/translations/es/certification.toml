@@ -1,0 +1,6 @@
+title = "Completa"
+description = "Usa cada parte del formato al menos una vez."
+
+[blocks.users]
+title = "Usuarios"
+description = "Cuentas y **grupos**."

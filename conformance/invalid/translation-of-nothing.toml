@@ -1,0 +1,13 @@
+description = 'A translated key that the original does not have.'
+
+[[changes]]
+file = "translations/es/lessons/accounts.toml"
+find = 'title = "Cuentas"'
+replace = '''
+title = "Cuentas"
+minutes = 5'''
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/es/lessons/accounts.toml"
+line = 2

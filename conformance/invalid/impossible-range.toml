@@ -1,0 +1,11 @@
+description = 'A minimum higher than the maximum.'
+
+[[changes]]
+file = "variables/people.toml"
+find = 'minimum = 2000'
+replace = 'minimum = 3000'
+
+[[expected]]
+code = "impossible-range"
+file = "variables/people.toml"
+line = 7

@@ -1,0 +1,11 @@
+description = 'An x86-64 level in another architecture.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'architecture = "x86-64"'
+replace = 'architecture = "arm64"'
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/linux.toml"
+line = 4

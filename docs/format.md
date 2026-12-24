@@ -1,0 +1,297 @@
+# Format, version 0.2
+
+This document says what a certification means. The keys of each file are in the [reference](reference.md), which is generated from the [JSON Schemas](../schemas). To write a certification, start with the [author guide](../author-kit/guide.md).
+
+"Must" marks what an application needs to do to be compatible with the standard.
+
+## Principles
+
+- A certification is a folder of text files that describe. It is not a program. The only code it can contain runs inside the machines of its labs, never on the learner's computer.
+- Each thing is defined once and reused by its id.
+- Nothing declares which parts of the application are needed. They follow from the content.
+- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
+
+## Folder
+
+| Path | Content |
+| --- | --- |
+| `certification.toml` | Identity and blocks |
+| `lessons/<id>.toml` and `lessons/<id>.md` | Theory |
+| `questions/<id>.toml` | Sets of questions |
+| `exercises/<id>.toml` | Practical exercises |
+| `scenarios/<id>.toml` | A lab, its variables and its starting point |
+| `variables/<id>.toml` | Groups of variables |
+| `labs/<id>.toml` | Machines and networks |
+| `images/<id>.toml` | System images for the machines |
+| `checks/<id>.toml` | Reusable checks |
+| `exams/<id>.toml` | Mock exams |
+| `assets/` | Images for the texts: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif` |
+| `scripts/` | Scripts for the machines: `sh` for Linux, `ps1` for Windows |
+| `files/` | Files to copy to the machines |
+| `reference/` | Markdown documents that an exam allows |
+| `translations/<language>/` | Translations |
+| `README.md`, `README.<language>.md`, `LICENSE` | About the certification. Applications ignore them |
+
+Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
+
+- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter.
+- Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed.
+- Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
+- Paths inside the files start at the root of the certification: `assets/network.svg`.
+- Changing an id loses the learner's progress in that item.
+
+## Versions
+
+Three versions are independent: that of the application, that of the standard and that of the certification.
+
+- `standard` says for which version of the standard the certification is written. An application must read it before anything else. If it does not support that version, it must say so and not install the certification.
+- Before 1.0, any change of the second number may be incompatible. From 1.0, a change of the first number is incompatible, and a change of the second only adds.
+- `version` identifies the content of the certification. Two different contents never share it.
+- `revision` belongs to each question and exercise. When it goes up, an item already passed stays passed and the application must tell the learner that it has changed.
+
+## Texts
+
+Texts are Markdown where the reference says so, and plain text elsewhere.
+
+- HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
+- Images come from `assets/`. Links lead to `https://`, `http://`, `#` or a lesson, as `lessons/<id>.md`.
+- In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
+
+### Translations
+
+The certification is written in the language that `language` declares. `translations/<language>/` repeats the path of each translated file. What is not translated must be shown in the original language.
+
+- A Markdown file is translated whole.
+- A TOML file contains only the translated texts, in the same place as in the original. A list of tables with `id` becomes a table whose keys are the ids. A list of texts is replaced whole.
+- A translated text must use the same variables as the original.
+
+```toml
+# exercises/create-user.toml
+title = "Create a user"
+
+[[objectives]]
+id = "exists"
+title = "The user exists"
+
+# translations/es/exercises/create-user.toml
+title = "Crear un usuario"
+
+[objectives.exists]
+title = "El usuario existe"
+```
+
+The files in `variables/` and `checks/` have no visible texts.
+
+## Variables
+
+Each table of a file in `variables/` is a variable. The values of a group are generated together.
+
+- `choice`, `integer` and `string` give a random value.
+- `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
+- `text` composes others.
+- `distinct-from` prevents two variables of the group from having the same value.
+
+### Where they are used
+
+| Written as | Becomes |
+| --- | --- |
+| `{{var.name}}` | The value of a variable |
+| `{{machine.id.address}}` | The address of a machine in its first network, or the one the environment gives it when it has none |
+| `{{param.name}}` | A parameter, only in `checks/` |
+
+They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
+
+| File | Groups it can use |
+| --- | --- |
+| Lab | Its own |
+| Scenario | Its own and those of its lab |
+| Exercise | Its own, those of its scenario and those of its lab |
+| Question set | Its own |
+
+Two groups used together cannot repeat the name of a variable. Lessons, exams, images and titles of files do not admit variables, because they are shown before the values exist.
+
+- In a command, the value is inserted as it is. Quote it when it can contain spaces.
+- In a regular expression, the value is escaped, so it only matches itself.
+- A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME` and `MACHINE_ID_ADDRESS`, in capital letters and with `_` instead of `-`.
+- A copied file changes only with `substitute = true`.
+
+### Repeating a scenario
+
+An application must save the generated values, together with the exact version of the certification, and must be able to use them again. How it generates them is its own decision.
+
+## Labs
+
+- A **lab** describes machines and networks.
+- A **scenario** is a lab with variables and preparation steps. While it is open, all its exercises share the same machines and values. This is what links one exercise with the next.
+- An **exercise** always happens in a scenario.
+
+`minimum` is not negotiable: without that amount free, the application must not start the lab, and must say what is missing. `ideal` is the most it needs to give.
+
+Networks are private to the lab. Only those with `internet = true` reach the internet. An `interface` without `address` receives one from the application.
+
+### Images and environments
+
+Each image lists its `sources`:
+
+| Kind | Environments |
+| --- | --- |
+| `disk`: the application downloads it and verifies its checksum | Those it lists: `hyper-v`, `kvm`, `proxmox` |
+| `learner`: the learner provides it, because its license prevents sharing it | Those it lists |
+| `container` | `container` |
+| `cloud` | `cloud:<service>` |
+
+A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
+
+The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
+
+### Cloud
+
+`cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing.
+
+The cloud parts are **provisional**: `cloud` in labs, `cloud` as a source and the check `cloud-resource`. No application has used them yet, and they may change.
+
+## Exercises
+
+### Steps
+
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+
+The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
+
+### Order
+
+The learner can start with any exercise. The application uses two keys to keep the scenario coherent:
+
+- `requires`: exercises whose result must be there. For each one that the learner has not completed in this scenario, the application runs its `prepare` and its `solve`. That is why a required exercise must have `solve`.
+- `undoes`: exercises whose result this one destroys. It goes after them and after every exercise that requires them. If the learner has already done it and wants a previous one, the application recreates the scenario with the same values.
+
+There must be an order that meets both keys in every scenario.
+
+### Checks
+
+An objective is achieved when all its checks pass. A check must not change the machine.
+
+- A check of the final state looks at how the machine is, without caring how the learner did it. It is every kind except `procedure`.
+- `procedure` looks at which programs were used. An objective can combine both.
+- `reboot = true` restarts the machines before checking.
+- `retry-seconds` repeats a check that fails until it passes or the time ends.
+
+To reuse checks, a file in `checks/` declares its `parameters` and the exercise fills them in:
+
+```toml
+# checks/web-page.toml
+parameters = ["port"]
+
+[[checks]]
+kind = "port"
+port = "{{param.port}}"
+
+# exercises/publish.toml
+[[objectives.checks]]
+use = "web-page"
+with = { port = "{{var.port}}" }
+```
+
+A value that is only a parameter keeps its type: with `port = 80`, the check receives a number.
+
+### Record of the procedure
+
+An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords.
+
+### Regular expressions
+
+They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
+
+## Questions
+
+| `kind` | Needs | Optional |
+| --- | --- | --- |
+| `single` | `options`, `answer` | `shuffle` |
+| `multiple` | `options`, `answers` | `shuffle`, `grading` |
+| `order` | `options`, in the right order | `grading` |
+| `match` | `pairs` | `decoys`, `grading` |
+| `text` | `accepted` | `case-sensitive` |
+
+The application always shuffles the options of `order` and the right side of `match`.
+
+## Exams
+
+An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random.
+
+- Hints, solutions and explanations are never shown during an exam.
+- An exercise that was picked without one it requires is prepared as in practice.
+- When it is handed in or the time ends, the application must stop the learner's access and freeze the labs before checking them.
+- `computer-offline` needs the learner to accept it. If they do not, the application cuts only the lab.
+- `scored = false` marks items that do not count. The learner must not be told during the exam.
+- `deliverable` is written work that the learner reviews with a checklist. It never changes the score.
+
+### Score
+
+1. Each question gives a fraction of its `points`:
+
+   | Question | Fraction |
+   | --- | --- |
+   | Any, with `all-or-nothing` | 1 if it is completely right, 0 if not |
+   | `multiple`, with `partial` | (right options chosen - wrong options chosen) / right options, and never less than 0 |
+   | `order`, with `partial` | Options in their right position / options |
+   | `match`, with `partial` | Right pairs / pairs |
+
+2. An answered question with fraction 0 subtracts its `penalty`. A blank one gives 0.
+3. An exercise gives the points of its achieved objectives. With `all-or-nothing`, it gives them only if all are achieved.
+4. Breaking a `tool-limits` with `on-breach = "fail"` leaves the exercise, or the whole exam, with a result of 0.
+5. The result of a section is its points divided by the points it could give, without the items with `scored = false`, and never less than 0. A section where nothing counts is left out.
+6. The result of the exam is the same division over all the sections together. If they have `weight`, it is the average of their results with those weights.
+7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding.
+
+Real exams do not always publish how they calculate their scale. `official = false` tells the learner that the pass mark is an estimate.
+
+Example: a scale from 100 to 1000 with two sections of weight 40 and 60, and results 0.5 and 0.8. The result is (40 × 0.5 + 60 × 0.8) / 100 = 0.68, and the score is 100 + 0.68 × 900 = 712.
+
+## Parts of the application
+
+They follow from the content. The complete form of a certification lists them in `modules`:
+
+| Name | When |
+| --- | --- |
+| `theory` | There are lessons |
+| `tests` | There are questions |
+| `practice` | There are exercises |
+| `exam` | There are exams |
+| `floating-timer` | An exam has `timer = "floating"` |
+| `internet-cut` | An exam has `internet` other than `allowed` |
+| `hints` | An exercise has `hints` or `solution` |
+| `procedure-log` | There is a `procedure` check or `tool-limits` |
+| `reference-material` | An exam has `allowed-material` |
+| `deliverable` | An exercise or an exam has `deliverable` |
+| `lab-map` | A lab has several machines or networks |
+| `license-notices` | An image has `license` |
+
+## Catalogs
+
+A catalog is a folder that can be read over HTTPS, such as a public repository:
+
+| Path | Content |
+| --- | --- |
+| `catalog.toml` | Name and description |
+| `index.json` | Generated with `validator index` |
+| `certifications/<id>/` | One certification per folder, named after its id |
+
+The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256.
+
+- To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.
+- A certification is identified by the address of its catalog and its id. Two catalogs can use the same id.
+
+## Safety
+
+Anyone can publish a certification, so an application must:
+
+- run commands and scripts only inside the machines of the lab;
+- never open a downloaded disk from the learner's system;
+- resolve every path inside the folder of the certification;
+- show what the lab needs before installing it;
+- keep keys away from the certification and from the logs;
+- write down each resource before creating it, to be able to delete it after a failure.
+
+## Compatibility of an application
+
+An application reads the standard correctly when, for the [conformance cases](../conformance), it accepts the valid certifications with the expected complete form and rejects the invalid ones.

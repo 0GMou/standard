@@ -1,0 +1,18 @@
+description = 'An exercise without objectives.'
+
+[[changes]]
+file = "exercises/create-network.toml"
+find = '''
+[[objectives]]
+id = "network"
+title = "The network exists"
+checks = [{ kind = "cloud-resource", resource = "network", name = "example", properties = { cidr = "10.0.0.0/16", public = false } }]
+'''
+replace = '''
+objectives = []
+'''
+
+[[expected]]
+code = "out-of-range"
+file = "exercises/create-network.toml"
+line = 6

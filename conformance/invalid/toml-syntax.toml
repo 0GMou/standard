@@ -1,0 +1,11 @@
+description = 'A quote that is never closed.'
+
+[[changes]]
+file = "lessons/ports.toml"
+find = 'title = "Ports"'
+replace = 'title = "Ports'
+
+[[expected]]
+code = "toml-syntax"
+file = "lessons/ports.toml"
+line = 2

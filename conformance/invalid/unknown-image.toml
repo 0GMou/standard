@@ -1,0 +1,11 @@
+description = 'A machine whose image does not exist.'
+
+[[changes]]
+file = "labs/single.toml"
+find = 'image = "linux"'
+replace = 'image = "linus"'
+
+[[expected]]
+code = "unknown-reference"
+file = "labs/single.toml"
+line = 5

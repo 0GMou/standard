@@ -1,0 +1,9 @@
+description = 'A folder that the format does not know.'
+
+[[changes]]
+file = "extras/notes.md"
+content = "x\n"
+
+[[expected]]
+code = "unexpected-file"
+file = "extras/notes.md"

@@ -1,0 +1,11 @@
+description = 'A right option that does not exist.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'answer = "zero"'
+replace = 'answer = "two"'
+
+[[expected]]
+code = "unknown-reference"
+file = "questions/basics.toml"
+line = 11

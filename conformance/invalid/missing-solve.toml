@@ -1,0 +1,18 @@
+description = 'A required exercise that the application cannot solve.'
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = 'requires = ["create-user"]'
+replace = 'requires = ["create-user", "delete-user"]'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = '''
+undoes = ["create-user"]
+'''
+replace = ''
+
+[[expected]]
+code = "missing-solve"
+file = "exercises/set-permissions.toml"
+line = 6

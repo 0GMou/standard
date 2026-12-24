@@ -1,0 +1,60 @@
+block = "users"
+title = "Basics"
+order = 2
+introduction = "The team of **{{var.team}}** has a new server."
+variables = ["people"]
+
+[[questions]]
+id = "one"
+kind = "single"
+text = "Which number does the administrator have?"
+answer = "zero"
+explanation = "It is always 0."
+penalty = 0.25
+options = [
+  { id = "zero", text = "0" },
+  { id = "one", text = "1" },
+]
+
+[[questions]]
+id = "several"
+kind = "multiple"
+text = "Which of these are accounts of {{var.team}}?"
+answers = ["first", "second"]
+grading = "partial"
+shuffle = false
+points = 2
+options = [
+  { id = "first", text = "`{{var.user}}`" },
+  { id = "second", text = "`{{var.home}}`" },
+  { id = "third", text = "None" },
+]
+
+[[questions]]
+id = "sorted"
+kind = "order"
+text = "Sort the steps."
+grading = "partial"
+revision = 2
+options = [
+  { id = "create", text = "Create the group" },
+  { id = "add", text = "Add the user" },
+]
+
+[[questions]]
+id = "joined"
+kind = "match"
+text = "Join each file with its content."
+decoys = ["Logs"]
+pairs = [
+  { id = "accounts", left = "`/etc/passwd`", right = "Accounts" },
+  { id = "groups", left = "`/etc/group`", right = "Groups" },
+]
+
+[[questions]]
+id = "written"
+kind = "text"
+text = "Which command creates an account?"
+accepted = ["useradd", "adduser"]
+case-sensitive = true
+scored = false

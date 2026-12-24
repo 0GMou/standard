@@ -1,0 +1,21 @@
+name: Check certifications
+description: Checks a certification, or a catalog with its index, with the validator of this version.
+
+inputs:
+  folder:
+    description: Folder of the certification or catalog.
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Build the validator
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: cargo build --release --locked
+    - name: Check
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+        VALIDATOR: ${{ github.action_path }}/target/release/validator
+      run: '"$VALIDATOR" check "$FOLDER"'

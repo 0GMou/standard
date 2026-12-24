@@ -1,0 +1,11 @@
+description = 'A question that is worth nothing.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'points = 2'
+replace = 'points = 0'
+
+[[expected]]
+code = "out-of-range"
+file = "questions/basics.toml"
+line = 26

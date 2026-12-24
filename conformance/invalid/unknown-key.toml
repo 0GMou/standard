@@ -1,0 +1,13 @@
+description = 'A misspelled key.'
+
+[[changes]]
+file = "lessons/ports.toml"
+find = 'title = "Ports"'
+replace = '''
+title = "Ports"
+minuts = 5'''
+
+[[expected]]
+code = "unknown-key"
+file = "lessons/ports.toml"
+line = 3

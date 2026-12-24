@@ -1,0 +1,26 @@
+block = "users"
+title = "Set the permissions"
+order = 1
+scenario = "one-server"
+statement = "Only `{{var.user}}` can read `{{var.home}}/notes`."
+requires = ["create-user"]
+grading = "all-or-nothing"
+revision = 3
+
+[[prepare]]
+file = "files/notes.txt"
+to = "{{var.home}}/notes"
+owner = "{{var.user}}"
+mode = "0644"
+substitute = true
+
+[[solve]]
+run = "chmod 600 {{var.home}}/notes"
+
+[[objectives]]
+id = "mode"
+title = "Only the owner can read the file"
+checks = [
+  { kind = "file", path = "{{var.home}}/notes", type = "file", owner = "{{var.user}}", mode = "600", contains = "{{var.team}}", matches = "^Notes" },
+  { kind = "file", path = "/tmp/notes", exists = false },
+]

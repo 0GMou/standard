@@ -1,0 +1,14 @@
+description = 'A check of a service that checks nothing.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+running = true
+enabled = true
+'''
+replace = ''
+
+[[expected]]
+code = "missing-choice"
+file = "exercises/publish-service.toml"
+line = 22

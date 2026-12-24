@@ -1,0 +1,12 @@
+description = 'A lesson without title.'
+
+[[changes]]
+file = "lessons/ports.toml"
+find = '''
+title = "Ports"
+'''
+replace = ''
+
+[[expected]]
+code = "missing-key"
+file = "lessons/ports.toml"

@@ -1,0 +1,60 @@
+title = "Final exam"
+instructions = "You have two hours."
+duration-minutes = 120
+pass = { score = 700, minimum = 100, maximum = 1000, official = false }
+feedback = "result"
+pausable = true
+navigation = "forward-only"
+timer = "page"
+internet = "lab-offline"
+reboot = true
+max-restores = 3
+
+[[sources]]
+title = "Example rules"
+url = "https://example.com/rules"
+checked = "2026-01-15"
+
+[[sections]]
+id = "theory"
+title = "Theory"
+questions = ["basics"]
+count = 3
+weight = 40
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["create-user", "set-permissions", "delete-user"]
+shuffle = false
+weight = 60
+
+[[allowed-material]]
+id = "help"
+kind = "system"
+title = "Help of the system"
+
+[[allowed-material]]
+id = "summary"
+kind = "document"
+title = "Summary"
+document = "reference/summary.md"
+
+[[allowed-material]]
+id = "manual"
+kind = "website"
+title = "Manual"
+url = "https://example.com/manual"
+
+[[allowed-material]]
+id = "notes"
+kind = "own-notes"
+title = "Your notes"
+
+[[tool-limits]]
+program = "ansible"
+
+[deliverable]
+title = "Report"
+instructions = "Explain each task."
+checklist = ["Every task is explained."]

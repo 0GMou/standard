@@ -1,0 +1,16 @@
+description = 'Two machines with the same id.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'id = "router"'
+replace = 'id = "server"'
+
+[[expected]]
+code = "duplicate-id"
+file = "labs/office.toml"
+line = 36
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/publish-service.toml"
+line = 42

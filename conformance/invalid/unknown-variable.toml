@@ -1,0 +1,11 @@
+description = 'A misspelled variable.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = '`{{var.user}}`'
+replace = '`{{var.usr}}`'
+
+[[expected]]
+code = "unknown-variable"
+file = "exercises/delete-user.toml"
+line = 5

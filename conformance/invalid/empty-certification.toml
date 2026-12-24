@@ -1,0 +1,14 @@
+description = 'A certification without content.'
+base = "minimal"
+
+[[changes]]
+file = "lessons/only.toml"
+delete = true
+
+[[changes]]
+file = "lessons/only.md"
+delete = true
+
+[[expected]]
+code = "empty-certification"
+file = "certification.toml"

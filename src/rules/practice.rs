@@ -1,0 +1,281 @@
+//! Steps, checks and the order between exercises.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
+
+use crate::certification::{Certification, list, strings};
+use crate::diagnostic::{Code, Diagnostic};
+use crate::document::Document;
+use crate::expansion;
+use crate::folder::Kind;
+use crate::schema::{self, Node};
+
+pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+    for (id, lab) in &certification.data[&Kind::Lab] {
+        let place = Place::new(certification, lab, id);
+        place.steps("prepare", diagnostics);
+    }
+    for scenario in certification.data[&Kind::Scenario].values() {
+        let lab = scenario.value["lab"].as_str().unwrap_or_default();
+        Place::new(certification, scenario, lab).steps("prepare", diagnostics);
+    }
+    for exercise in certification.data[&Kind::Exercise].values() {
+        let lab = certification.lab_of(&exercise.value).unwrap_or_default();
+        let place = Place::new(certification, exercise, lab);
+        place.steps("prepare", diagnostics);
+        place.steps("solve", diagnostics);
+        place.objectives(diagnostics);
+        dependencies(certification, exercise, diagnostics);
+    }
+    cycles(certification, diagnostics);
+}
+
+/// A document whose steps or checks act on the machines of a lab.
+struct Place<'a> {
+    certification: &'a Certification,
+    document: &'a Document,
+    machines: &'a [Value],
+    has_cloud: bool,
+}
+
+impl<'a> Place<'a> {
+    fn new(certification: &'a Certification, document: &'a Document, lab: &str) -> Self {
+        Place {
+            certification,
+            document,
+            machines: certification.machines(lab),
+            has_cloud: certification
+                .get(Kind::Lab, lab)
+                .is_some_and(|lab| lab.value.get("cloud").is_some()),
+        }
+    }
+
+    /// System of the machine in which something acts.
+    fn system(
+        &self,
+        action: &Value,
+        pointer: &str,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> Option<&'a str> {
+        let machine = match action["machine"].as_str() {
+            Some(id) => {
+                let found = self.machines.iter().find(|machine| machine["id"] == id);
+                if found.is_none() {
+                    let arguments = [id, "[[machines]]"];
+                    diagnostics.push(self.document.diagnostic(
+                        Code::UnknownReference,
+                        pointer,
+                        &arguments,
+                    ));
+                }
+                found?
+            }
+            None => match self.machines {
+                [only] => only,
+                several => {
+                    let amount = several.len().to_string();
+                    diagnostics.push(self.document.diagnostic(
+                        Code::MachineNeeded,
+                        pointer,
+                        &[&amount],
+                    ));
+                    return None;
+                }
+            },
+        };
+        let image = self
+            .certification
+            .get(Kind::Image, machine["image"].as_str()?)?;
+        image.value["os"].as_str()
+    }
+
+    /// Keys and scripts that the system of the machine does not support.
+    fn support(
+        &self,
+        node: Node,
+        action: &Value,
+        system: &str,
+        pointer: &str,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let mut report = |what: &str| {
+            diagnostics.push(self.document.diagnostic(
+                Code::UnsupportedBySystem,
+                pointer,
+                &[what, system],
+            ));
+        };
+        schema::visit(node, action, &mut |inner, _, nodes| {
+            if schema::keyword(nodes, "x-os").is_some_and(|only| only != system) {
+                report(inner.trim_start_matches('/'));
+            }
+        });
+        if let Some(script) = action["script"].as_str() {
+            let extension = script.rsplit('.').next().unwrap_or_default();
+            if !matches!((system, extension), ("linux", "sh") | ("windows", "ps1")) {
+                report(script);
+            }
+        } else if system == "other" {
+            if action.get("file").is_some() {
+                report("file");
+            }
+            if let Some(kind) = action["kind"].as_str()
+                && !matches!(kind, "command" | "procedure")
+            {
+                report(kind);
+            }
+        }
+    }
+
+    fn steps(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+        let node = Node::root("common").resolve("#/$defs/step");
+        for (index, step) in list(&self.document.value[key]).iter().enumerate() {
+            let pointer = format!("/{key}/{index}");
+            if let Some(system) = self.system(step, &pointer, diagnostics) {
+                self.support(node, step, system, &pointer, diagnostics);
+            }
+        }
+    }
+
+    fn objectives(&self, diagnostics: &mut Vec<Diagnostic>) {
+        for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
+            let checks = list(&objective["checks"]);
+            let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
+            let mut wrong = BTreeSet::new();
+            for (position, check) in checks.iter().enumerate() {
+                let names = expansion::mismatched_parameters(self.certification, check);
+                if !names.is_empty() {
+                    wrong.insert(position);
+                    diagnostics.push(self.document.diagnostic(
+                        Code::ParameterMismatch,
+                        &pointer_of(position),
+                        &[&names.join(", ")],
+                    ));
+                }
+            }
+            for (origin, check) in expansion::expand(self.certification, checks) {
+                if !wrong.contains(&origin) {
+                    let reused = checks[origin].get("use").is_some();
+                    self.check(&check, reused, &pointer_of(origin), diagnostics);
+                }
+            }
+        }
+    }
+
+    fn check(&self, check: &Value, reused: bool, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+        if reused {
+            // The parameters can put a value of the wrong type in a check that was right.
+            let mut plain = check.clone();
+            if let Some(entries) = plain.as_object_mut() {
+                entries.remove("parameters");
+            }
+            let problems = schema::validate_check(&plain);
+            for problem in &problems {
+                let refs = problem.refs();
+                diagnostics.push(self.document.diagnostic(problem.code, pointer, &refs));
+            }
+            if !problems.is_empty() {
+                return;
+            }
+        }
+        if check["kind"] == "cloud-resource" {
+            if !self.has_cloud {
+                diagnostics.push(self.document.diagnostic(Code::CloudNeeded, pointer, &[]));
+            }
+            return;
+        }
+        let Some(system) = self.system(check, pointer, diagnostics) else {
+            return;
+        };
+        self.support(Node::check(), check, system, pointer, diagnostics);
+        if let Some(from) = check["from"].as_str() {
+            if !self.machines.iter().any(|machine| machine["id"] == from) {
+                let arguments = [from, "[[machines]]"];
+                diagnostics.push(self.document.diagnostic(
+                    Code::UnknownReference,
+                    pointer,
+                    &arguments,
+                ));
+            }
+            if check["protocol"] == "udp" {
+                let keys = ["`from`, `udp`"];
+                diagnostics.push(
+                    self.document
+                        .diagnostic(Code::ConflictingKeys, pointer, &keys),
+                );
+            }
+        }
+    }
+}
+
+fn dependencies(
+    certification: &Certification,
+    exercise: &Document,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for key in ["requires", "undoes"] {
+        for (index, id) in strings(&exercise.value[key]).enumerate() {
+            let Some(other) = certification.get(Kind::Exercise, id) else {
+                continue;
+            };
+            let pointer = format!("/{key}/{index}");
+            if other.value["scenario"] != exercise.value["scenario"] {
+                diagnostics.push(exercise.diagnostic(Code::DifferentScenario, &pointer, &[id]));
+            }
+            if key == "requires" && list(&other.value["solve"]).is_empty() {
+                diagnostics.push(exercise.diagnostic(Code::MissingSolve, &pointer, &[id]));
+            }
+        }
+    }
+}
+
+/// An exercise goes after those it requires. One that undoes another goes after it and after every
+/// exercise that requires it. There must be an order that meets all of this.
+fn cycles(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+    let exercises = &certification.data[&Kind::Exercise];
+    let mut later: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for (id, exercise) in exercises {
+        for required in strings(&exercise.value["requires"]) {
+            later.entry(required).or_default().insert(id);
+        }
+        for undone in strings(&exercise.value["undoes"]) {
+            later.entry(undone).or_default().insert(id);
+            for (other, value) in exercises {
+                if other != id && strings(&value.value["requires"]).any(|name| name == undone) {
+                    later.entry(other).or_default().insert(id);
+                }
+            }
+        }
+    }
+    let reachable = |start: &str| {
+        let mut seen = BTreeSet::new();
+        let mut pending = vec![start];
+        while let Some(current) = pending.pop() {
+            for next in later.get(current).into_iter().flatten() {
+                if seen.insert(*next) {
+                    pending.push(next);
+                }
+            }
+        }
+        seen
+    };
+    let mut reported = BTreeSet::new();
+    for (id, exercise) in exercises {
+        let after = reachable(id);
+        if !after.contains(id.as_str()) || reported.contains(id.as_str()) {
+            continue;
+        }
+        let cycle: BTreeSet<&str> = after
+            .into_iter()
+            .filter(|other| reachable(other).contains(id.as_str()))
+            .collect();
+        let names = cycle.iter().copied().collect::<Vec<_>>().join(", ");
+        let key = match list(&exercise.value["requires"]).is_empty() {
+            true => "/undoes",
+            false => "/requires",
+        };
+        diagnostics.push(exercise.diagnostic(Code::DependencyCycle, key, &[&names]));
+        reported.extend(cycle);
+    }
+}

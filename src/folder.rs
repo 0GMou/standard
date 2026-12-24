@@ -1,0 +1,235 @@
+//! What each file of a certification is, according to its path.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use crate::diagnostic::{Code, Diagnostic};
+
+pub const MANIFEST: &str = "certification.toml";
+const MIB: u64 = 1024 * 1024;
+const TEXT_LIMIT_MIB: u64 = 1;
+const BINARY_LIMIT_MIB: u64 = 50;
+
+/// Kinds of data file. Each one has a folder and a schema.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    Lesson,
+    Questions,
+    Variables,
+    Image,
+    Lab,
+    Scenario,
+    Check,
+    Exercise,
+    Exam,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 9] = [
+        Kind::Lesson,
+        Kind::Questions,
+        Kind::Variables,
+        Kind::Image,
+        Kind::Lab,
+        Kind::Scenario,
+        Kind::Check,
+        Kind::Exercise,
+        Kind::Exam,
+    ];
+
+    pub fn folder(self) -> &'static str {
+        match self {
+            Kind::Lesson => "lessons",
+            Kind::Questions => "questions",
+            Kind::Variables => "variables",
+            Kind::Image => "images",
+            Kind::Lab => "labs",
+            Kind::Scenario => "scenarios",
+            Kind::Check => "checks",
+            Kind::Exercise => "exercises",
+            Kind::Exam => "exams",
+        }
+    }
+
+    /// Name of the schema, also used by the references between files.
+    pub fn schema(self) -> &'static str {
+        match self {
+            Kind::Lesson => "lesson",
+            Kind::Questions => "questions",
+            Kind::Variables => "variables",
+            Kind::Image => "image",
+            Kind::Lab => "lab",
+            Kind::Scenario => "scenario",
+            Kind::Check => "check",
+            Kind::Exercise => "exercise",
+            Kind::Exam => "exam",
+        }
+    }
+
+    pub fn from_schema(name: &str) -> Option<Self> {
+        Kind::ALL.into_iter().find(|kind| kind.schema() == name)
+    }
+
+    pub fn path(self, id: &str) -> String {
+        format!("{}/{id}.toml", self.folder())
+    }
+
+    /// Whether a certification with only these files already offers something.
+    pub fn is_content(self) -> bool {
+        matches!(self, Kind::Lesson | Kind::Questions | Kind::Exercise)
+    }
+}
+
+/// Folders of loose files: name, keyword of the references and allowed extensions.
+pub const LOOSE: [(&str, &str, &[&str]); 4] = [
+    (
+        "assets",
+        "asset",
+        &["svg", "png", "jpg", "jpeg", "webp", "gif"],
+    ),
+    ("scripts", "script", &["sh", "ps1"]),
+    ("files", "file", &[]),
+    ("reference", "reference", &["md"]),
+];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Role {
+    Manifest,
+    Data(Kind, String),
+    LessonText(String),
+    Reference,
+    /// Image, script or file for the machines.
+    Loose,
+    /// Language and path of the original.
+    Translation(String, String),
+    /// Presentation and license of the folder itself.
+    About,
+    Unknown,
+}
+
+pub fn role(path: &str) -> Role {
+    let (folder, rest) = path.split_once('/').unwrap_or(("", path));
+    let (stem, extension) = rest.rsplit_once('.').unwrap_or((rest, ""));
+    if folder.is_empty() {
+        let about = path == "LICENSE" || (path.starts_with("README.") && extension == "md");
+        return match path {
+            MANIFEST => Role::Manifest,
+            _ if about => Role::About,
+            _ => Role::Unknown,
+        };
+    }
+    if folder == "translations" {
+        let Some((language, original)) = rest.split_once('/') else {
+            return Role::Unknown;
+        };
+        let translatable = match role(original) {
+            Role::Manifest | Role::LessonText(_) | Role::Reference => true,
+            Role::Data(kind, _) => !matches!(kind, Kind::Variables | Kind::Check),
+            _ => false,
+        };
+        return if translatable {
+            Role::Translation(language.to_string(), original.to_string())
+        } else {
+            Role::Unknown
+        };
+    }
+    if let Some((_, _, extensions)) = LOOSE.iter().find(|(name, ..)| *name == folder) {
+        return match extensions.is_empty() || extensions.contains(&extension) {
+            true if folder == "reference" => Role::Reference,
+            true => Role::Loose,
+            false => Role::Unknown,
+        };
+    }
+    match Kind::ALL.into_iter().find(|kind| kind.folder() == folder) {
+        Some(_) if !is_id(stem) => Role::Unknown,
+        Some(kind) if extension == "toml" => Role::Data(kind, stem.to_string()),
+        Some(Kind::Lesson) if extension == "md" => Role::LessonText(stem.to_string()),
+        _ => Role::Unknown,
+    }
+}
+
+fn is_id(text: &str) -> bool {
+    text.starts_with(|first: char| first.is_ascii_lowercase())
+        && text.split('-').all(|part| {
+            !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        })
+}
+
+/// Lists the files of a certification, rejecting what could leave the folder or fail in some system.
+pub fn list(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> BTreeSet<String> {
+    let mut files = BTreeSet::new();
+    walk(root, "", &mut files, diagnostics);
+    files
+}
+
+fn walk(
+    folder: &Path,
+    prefix: &str,
+    files: &mut BTreeSet<String>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(_) => {
+            diagnostics.push(Diagnostic::of_file(Code::MissingFile, prefix, &[prefix]));
+            return;
+        }
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = format!("{prefix}{name}");
+        let mut report = |code, arguments: &[&str]| {
+            diagnostics.push(Diagnostic::of_file(code, path.clone(), arguments));
+        };
+        // `file_type` does not follow links.
+        let Ok(kind) = entry.file_type() else {
+            report(Code::UnsafePath, &[]);
+            continue;
+        };
+        if !is_portable(&path, &name) || !(kind.is_file() || kind.is_dir()) {
+            report(Code::UnsafePath, &[]);
+        } else if kind.is_dir() {
+            walk(&entry.path(), &format!("{path}/"), files, diagnostics);
+        } else if role(&path) == Role::Unknown {
+            report(Code::UnexpectedFile, &[]);
+        } else {
+            let limit = match role(&path) {
+                Role::Loose => BINARY_LIMIT_MIB,
+                _ => TEXT_LIMIT_MIB,
+            };
+            if entry.metadata().map_or(0, |data| data.len()) > limit * MIB {
+                report(Code::FileTooLarge, &[&limit.to_string()]);
+            } else {
+                files.insert(path);
+            }
+        }
+    }
+}
+
+/// Names that mean the same in Windows, Linux and macOS.
+fn is_portable(path: &str, name: &str) -> bool {
+    const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+    let stem = name.split('.').next().unwrap_or_default();
+    let device = stem.trim_end_matches(|c: char| c.is_ascii_digit());
+    let numbered = matches!(device, "com" | "lpt") && stem.len() == device.len() + 1;
+    let reserved = RESERVED.contains(&stem) || numbered;
+    // Language tags and the presentation files are the only names with capitals.
+    let capitals = path.starts_with("translations/") || role(path) == Role::About;
+    let allowed = |c: char| {
+        c.is_ascii_lowercase()
+            || c.is_ascii_digit()
+            || matches!(c, '-' | '_' | '.')
+            || (capitals && c.is_ascii_uppercase())
+    };
+    !reserved && !name.starts_with('.') && !name.ends_with('.') && name.chars().all(allowed)
+}
+
+pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
+    let bytes = fs::read(root.join(path))
+        .map_err(|_| Diagnostic::of_file(Code::MissingFile, path, &[path]))?;
+    String::from_utf8(bytes).map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))
+}

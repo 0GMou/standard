@@ -1,0 +1,21 @@
+[lan]
+type = "network"
+pool = "10.0.0.0/8"
+prefix = 24
+
+[server-ip]
+type = "address"
+network = "lan"
+minimum = 10
+maximum = 99
+
+[client-ip]
+type = "address"
+network = "lan"
+minimum = 100
+maximum = 199
+
+[port]
+type = "integer"
+minimum = 8000
+maximum = 8999

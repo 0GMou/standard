@@ -1,0 +1,11 @@
+description = 'An ideal amount lower than the minimum.'
+
+[[changes]]
+file = "labs/single.toml"
+find = 'ideal = 1024'
+replace = 'ideal = 256'
+
+[[expected]]
+code = "ideal-below-minimum"
+file = "labs/single.toml"
+line = 7

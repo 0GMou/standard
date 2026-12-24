@@ -1,0 +1,9 @@
+description = 'A translation that lacks texts. It is accepted.'
+
+[[changes]]
+file = "translations/fr/lessons/ports.md"
+content = "Un port identifie un service.\n"
+
+[[expected]]
+code = "missing-translation"
+file = "translations/fr"

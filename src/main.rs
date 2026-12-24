@@ -1,0 +1,206 @@
+use std::env;
+use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use serde_json::json;
+use standard::diagnostic::{Diagnostic, Language, has_errors};
+use standard::{catalog, certification, conformance, reference, resolution, template};
+
+const HELP: &str = "\
+Checks certifications written in the open standard.
+
+Usage:
+  validator check <folder> [--language en|es] [--json]
+      Checks a certification, or a catalog with all its certifications.
+  validator new <folder>
+      Creates a certification from the empty template.
+  validator index <folder>
+      Checks a catalog and writes its index.
+  validator resolve <folder> [--language <tag>]
+      Prints the complete form of a certification as JSON.
+  validator export-conformance <conformance folder> <new folder>
+      Writes every conformance case as a complete folder.
+  validator reference
+      Prints the reference of the format.
+  validator version
+      Prints the version of the validator and of the standard.
+
+Exit code: 0 without errors, 1 with errors, 2 when the command cannot run.
+";
+
+fn main() -> ExitCode {
+    let arguments: Vec<String> = env::args().skip(1).collect();
+    match run(&arguments) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        // Whoever reads the output has closed it, as `head` does.
+        Err(Failure::Output(error)) if error.kind() == io::ErrorKind::BrokenPipe => {
+            ExitCode::SUCCESS
+        }
+        Err(Failure::Output(error)) => {
+            eprintln!("{error}");
+            ExitCode::from(2)
+        }
+        Err(Failure::Usage(message)) => {
+            eprintln!("{message}\n\n{HELP}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+enum Failure {
+    Usage(String),
+    Output(io::Error),
+}
+
+impl From<io::Error> for Failure {
+    fn from(error: io::Error) -> Self {
+        Failure::Output(error)
+    }
+}
+
+/// Runs a command. Returns whether there are no errors.
+fn run(arguments: &[String]) -> Result<bool, Failure> {
+    let (positional, options) = split(arguments)?;
+    let mut output = io::stdout().lock();
+    match positional.as_slice() {
+        ["check", folder] => {
+            let language = match options.language {
+                None => Language::default(),
+                Some(tag) => Language::from_tag(tag)
+                    .ok_or_else(|| Failure::Usage(format!("Unknown language: {tag}")))?,
+            };
+            let folder = existing(folder)?;
+            let diagnostics = if folder.join(catalog::CATALOG).is_file() {
+                catalog::check(folder)
+            } else {
+                certification::check(folder).diagnostics
+            };
+            report(&mut output, &diagnostics, language, options.json)?;
+            Ok(!has_errors(&diagnostics))
+        }
+        ["new", folder] => {
+            template::create(Path::new(folder))?;
+            writeln!(output, "{folder}")?;
+            Ok(true)
+        }
+        ["index", folder] => {
+            let folder = existing(folder)?;
+            let catalog::Report { index, diagnostics } = catalog::read(folder);
+            report(&mut output, &diagnostics, Language::default(), options.json)?;
+            if let Some(index) = &index {
+                fs::write(folder.join(catalog::INDEX), index)?;
+            }
+            Ok(index.is_some())
+        }
+        ["resolve", folder] => {
+            let report_ = certification::check(existing(folder)?);
+            match report_.certification {
+                Some(certification) => {
+                    let resolved = resolution::resolve(&certification, options.language);
+                    writeln!(output, "{resolved:#}")?;
+                    Ok(true)
+                }
+                None => {
+                    let mut errors = io::stderr().lock();
+                    let language = Language::default();
+                    report(&mut errors, &report_.diagnostics, language, options.json)?;
+                    Ok(false)
+                }
+            }
+        }
+        ["export-conformance", folder, target] => {
+            conformance::export(existing(folder)?, Path::new(target))?;
+            Ok(true)
+        }
+        ["reference"] => {
+            write!(output, "{}", reference::write())?;
+            Ok(true)
+        }
+        ["version"] => {
+            let version = env!("CARGO_PKG_VERSION");
+            let standard = standard::SUPPORTED_STANDARD;
+            writeln!(output, "validator {version}, standard {standard}")?;
+            Ok(true)
+        }
+        [] | ["help"] => {
+            write!(output, "{HELP}")?;
+            Ok(true)
+        }
+        _ => Err(Failure::Usage("Unknown command.".to_string())),
+    }
+}
+
+#[derive(Default)]
+struct Options<'a> {
+    language: Option<&'a str>,
+    json: bool,
+}
+
+fn split(arguments: &[String]) -> Result<(Vec<&str>, Options<'_>), Failure> {
+    let mut positional = Vec::new();
+    let mut options = Options::default();
+    let mut arguments = arguments.iter().map(String::as_str);
+    while let Some(argument) = arguments.next() {
+        match argument {
+            "--json" => options.json = true,
+            "--language" => {
+                let value = arguments.next();
+                options.language =
+                    Some(value.ok_or_else(|| Failure::Usage("--language needs a value.".into()))?);
+            }
+            "--help" | "-h" => positional.push("help"),
+            "--version" => positional.push("version"),
+            option if option.starts_with('-') => {
+                return Err(Failure::Usage(format!("Unknown option: {option}")));
+            }
+            other => positional.push(other),
+        }
+    }
+    Ok((positional, options))
+}
+
+fn existing(folder: &str) -> Result<&Path, Failure> {
+    let path = Path::new(folder);
+    match path.is_dir() {
+        true => Ok(path),
+        false => Err(Failure::Usage(format!(
+            "The folder does not exist: {folder}"
+        ))),
+    }
+}
+
+fn report(
+    output: &mut impl Write,
+    diagnostics: &[Diagnostic],
+    language: Language,
+    as_json: bool,
+) -> io::Result<()> {
+    if as_json {
+        let items: Vec<_> = diagnostics
+            .iter()
+            .map(|found| {
+                json!({
+                    "severity": found.code.severity().name(),
+                    "code": found.code.name(),
+                    "file": found.file,
+                    "line": found.line,
+                    "column": found.column,
+                    "message": found.message(language),
+                })
+            })
+            .collect();
+        return writeln!(output, "{:#}", json!(items));
+    }
+    for found in diagnostics {
+        writeln!(output, "{}", found.display(language))?;
+    }
+    let errors = diagnostics.iter().filter(|found| found.is_error()).count();
+    let warnings = diagnostics.len() - errors;
+    match language {
+        Language::English => writeln!(output, "Errors: {errors}. Warnings: {warnings}."),
+        Language::Spanish => writeln!(output, "Errores: {errors}. Avisos: {warnings}."),
+    }
+}

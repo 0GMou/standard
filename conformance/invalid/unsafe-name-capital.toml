@@ -1,0 +1,9 @@
+description = 'Capital letters, which some systems do not distinguish.'
+
+[[changes]]
+file = "assets/Card.svg"
+content = "<svg/>\n"
+
+[[expected]]
+code = "unsafe-path"
+file = "assets/Card.svg"

@@ -1,0 +1,13 @@
+description = 'A key that belongs to another kind of question.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'answer = "zero"'
+replace = '''
+answer = "zero"
+accepted = ["0"]'''
+
+[[expected]]
+code = "unknown-key"
+file = "questions/basics.toml"
+line = 12

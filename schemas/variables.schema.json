@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "variables/<id>.toml",
+  "description": "A group of variables. Each table is one variable, and its values are generated together.",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": { "$ref": "common.schema.json#/$defs/id" },
+  "additionalProperties": { "$ref": "#/$defs/variable" },
+  "$defs": {
+    "variable": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "enum": ["choice", "integer", "string", "network", "address", "text"] } },
+      "allOf": [
+        { "if": { "required": ["type"], "properties": { "type": { "const": "choice" } } }, "then": { "$ref": "#/$defs/choice" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "integer" } } }, "then": { "$ref": "#/$defs/integer" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "string" } } }, "then": { "$ref": "#/$defs/string" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "network" } } }, "then": { "$ref": "#/$defs/network" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "address" } } }, "then": { "$ref": "#/$defs/address" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "text" } } }, "then": { "$ref": "#/$defs/text" } }
+      ]
+    },
+    "distinctFrom": {
+      "description": "Other variables of the group whose value must be different.",
+      "type": "array",
+      "uniqueItems": true,
+      "default": [],
+      "items": { "$ref": "common.schema.json#/$defs/id" }
+    },
+    "choice": {
+      "title": "Variable `choice`",
+      "description": "One value from a list.",
+      "type": "object",
+      "required": ["values"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "values": {
+          "description": "Possible values.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": ["string", "integer"] }
+        },
+        "distinct-from": { "$ref": "#/$defs/distinctFrom" }
+      }
+    },
+    "integer": {
+      "title": "Variable `integer`",
+      "description": "A whole number, such as a port or a numeric id.",
+      "type": "object",
+      "required": ["minimum", "maximum"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "minimum": { "description": "Lowest value, included.", "type": "integer" },
+        "maximum": { "description": "Highest value, included.", "type": "integer" },
+        "distinct-from": { "$ref": "#/$defs/distinctFrom" }
+      }
+    },
+    "string": {
+      "title": "Variable `string`",
+      "description": "Random characters.",
+      "type": "object",
+      "required": ["length"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "length": { "description": "Number of characters.", "type": "integer", "minimum": 1, "maximum": 128 },
+        "characters": {
+          "description": "`lowercase`: a-z. `alphanumeric`: a-z, A-Z and 0-9. `hexadecimal`: 0-9 and a-f. `digits`: 0-9.",
+          "enum": ["lowercase", "alphanumeric", "hexadecimal", "digits"],
+          "default": "lowercase"
+        },
+        "distinct-from": { "$ref": "#/$defs/distinctFrom" }
+      }
+    },
+    "network": {
+      "title": "Variable `network`",
+      "description": "A network inside a larger one, written as `10.20.30.0/24`.",
+      "type": "object",
+      "required": ["pool", "prefix"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "pool": { "description": "Larger network from which it is taken, such as `10.0.0.0/8`.", "type": "string", "minLength": 1 },
+        "prefix": { "description": "Prefix length of the generated network.", "type": "integer", "minimum": 1, "maximum": 128 },
+        "distinct-from": { "$ref": "#/$defs/distinctFrom" }
+      }
+    },
+    "address": {
+      "title": "Variable `address`",
+      "description": "An IP address inside a network of the same group, without prefix length.",
+      "type": "object",
+      "required": ["network", "minimum", "maximum"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "network": { "description": "Name of a `network` variable of the same group.", "$ref": "common.schema.json#/$defs/id" },
+        "minimum": { "description": "Lowest position inside the network. 1 is the first usable address.", "type": "integer", "minimum": 1 },
+        "maximum": { "description": "Highest position inside the network, included.", "type": "integer", "minimum": 1 },
+        "distinct-from": { "$ref": "#/$defs/distinctFrom" }
+      }
+    },
+    "text": {
+      "title": "Variable `text`",
+      "description": "Text composed from other variables of the same group.",
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "value": { "description": "Text with `{{var.name}}` where a value goes.", "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

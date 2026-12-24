@@ -1,0 +1,13 @@
+description = 'A question that lacks what its kind needs.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '''
+answer = "zero"
+'''
+replace = ''
+
+[[expected]]
+code = "missing-key"
+file = "questions/basics.toml"
+line = 7

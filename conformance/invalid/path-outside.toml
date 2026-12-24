@@ -1,0 +1,11 @@
+description = 'A path that leaves the certification.'
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = 'file = "files/notes.txt"'
+replace = 'file = "files/../../secret.txt"'
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/set-permissions.toml"
+line = 11

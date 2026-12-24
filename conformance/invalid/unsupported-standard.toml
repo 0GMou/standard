@@ -1,0 +1,12 @@
+description = 'A version of the standard that does not exist yet. Nothing else is reported.'
+
+[[changes]]
+file = "certification.toml"
+find = 'standard = "0.2"'
+replace = '''
+standard = "99.0"
+future = true'''
+
+[[expected]]
+code = "unsupported-standard"
+file = "certification.toml"

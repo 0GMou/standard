@@ -1,0 +1,11 @@
+description = 'A reused check that takes a variable without asking for it as a parameter.'
+
+[[changes]]
+file = "checks/member.toml"
+find = 'run = "id -nG {{param.user}}"'
+replace = 'run = "id -nG {{var.user}}"'
+
+[[expected]]
+code = "misplaced-variable"
+file = "checks/member.toml"
+line = 11

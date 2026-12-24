@@ -7,13 +7,13 @@ pub mod diagnostic;
 mod document;
 mod expansion;
 mod folder;
-mod network;
+pub mod network;
 pub mod reference;
 pub mod resolution;
 mod rules;
 mod schema;
 pub mod template;
-mod text;
+pub mod text;
 mod translation;
 
 /// Version of the standard that this library understands.

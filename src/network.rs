@@ -1,6 +1,7 @@
 //! IP networks.
 
-use std::net::IpAddr;
+use std::fmt;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Network {
@@ -55,6 +56,39 @@ impl Network {
     pub fn width(self) -> u32 {
         self.width
     }
+
+    /// How many networks with this prefix fit inside.
+    pub fn subnets(self, prefix: u32) -> u128 {
+        1u128.checked_shl(prefix - self.prefix).unwrap_or(u128::MAX)
+    }
+
+    /// One of the networks with this prefix that fit inside, by position from 0.
+    pub fn subnet(self, prefix: u32, position: u128) -> Network {
+        let offset = position.checked_shl(self.width - prefix).unwrap_or(0);
+        Network {
+            address: self.address + offset,
+            prefix,
+            width: self.width,
+        }
+    }
+
+    /// Address in a position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
+    pub fn address(self, position: u128) -> IpAddr {
+        from_bits(self.address + position, self.width)
+    }
+}
+
+impl fmt::Display for Network {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}/{}", self.address(0), self.prefix)
+    }
+}
+
+fn from_bits(address: u128, width: u32) -> IpAddr {
+    match width {
+        32 => Ipv4Addr::from(address as u32).into(),
+        _ => Ipv6Addr::from(address).into(),
+    }
 }
 
 /// Position of the last usable address in a network with this prefix.
@@ -73,5 +107,24 @@ fn bits(address: &str) -> Option<(u128, u32)> {
     match address.parse().ok()? {
         IpAddr::V4(address) => Some((u32::from(address).into(), 32)),
         IpAddr::V6(address) => Some((address.into(), 128)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn networks_and_addresses_are_found_by_position() {
+        let pool = Network::parse("10.0.0.0/8").unwrap();
+        assert_eq!(pool.subnets(24), 65_536);
+        let network = pool.subnet(24, 258);
+        assert_eq!(network.to_string(), "10.1.2.0/24");
+        assert_eq!(network.address(10).to_string(), "10.1.2.10");
+
+        let pool = Network::parse("fd00::/8").unwrap();
+        let network = pool.subnet(64, 1);
+        assert_eq!(network.to_string(), "fd00:0:0:1::/64");
+        assert_eq!(network.address(1).to_string(), "fd00:0:0:1::1");
     }
 }

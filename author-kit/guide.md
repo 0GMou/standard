@@ -133,6 +133,7 @@ checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
 - **One objective, one idea.** The learner sees which ones failed.
 - **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`.
 - **Say the minimum you have tested.** Below it, the application does not start the lab.
+- **Do not count on the name of an extra disk.** It can be `sda` in one start and `sdb` in the next. Look for the one without partitions, or by its size, and mount it by its UUID.
 - **Use downloads of one exact version**, never the address of the latest one. Its content changes and the checksum would stop matching.
 - **Copy the checksum** that the maker of the system publishes. SHA-256 and SHA-512 are accepted.
 - **Write where the exam data comes from**, in `sources`, with the date. If the pass mark is not published, use `official = false`.

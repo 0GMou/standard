@@ -133,6 +133,7 @@ checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
 - **Un objetivo, una idea.** El alumno ve cuáles ha fallado.
 - **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`.
 - **Declara el mínimo que hayas probado.** Por debajo de él, la aplicación no arranca el laboratorio.
+- **No cuentes con el nombre de un disco adicional.** Puede ser `sda` en un arranque y `sdb` en el siguiente. Busca el que no tiene particiones, o búscalo por su tamaño, y móntalo por su UUID.
 - **Usa descargas de una versión exacta**, nunca la dirección de la última. Su contenido cambia y la huella dejaría de coincidir.
 - **Copia la huella** que publica quien hace el sistema. Se admiten SHA-256 y SHA-512.
 - **Indica de dónde salen los datos del examen**, en `sources`, con la fecha. Si la nota de corte no se publica, usa `official = false`.

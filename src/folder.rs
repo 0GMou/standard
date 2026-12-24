@@ -149,6 +149,18 @@ pub fn role(path: &str) -> Role {
     }
 }
 
+/// Whether a certification can have a file in this path. An application can ask it before writing a
+/// downloaded file.
+pub fn admits(path: &str) -> bool {
+    let ends = path.match_indices('/').map(|(at, _)| at);
+    let mut start = 0;
+    ends.chain([path.len()]).all(|end| {
+        let name = &path[start..end];
+        start = end + 1;
+        !name.is_empty() && is_portable(&path[..end], name)
+    }) && role(path) != Role::Unknown
+}
+
 fn is_id(text: &str) -> bool {
     text.starts_with(|first: char| first.is_ascii_lowercase())
         && text.split('-').all(|part| {
@@ -246,6 +258,32 @@ mod tests {
         }
         for name in ["console.txt", "com.txt", "com10.txt", "null", "notes.txt"] {
             assert!(is_portable(&format!("files/{name}"), name), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_paths_inside_the_folder_are_admitted() {
+        for path in [
+            "certification.toml",
+            "README.md",
+            "translations/pt-BR/lessons/one.md",
+            "files/etc/app/settings.conf",
+        ] {
+            assert!(admits(path), "{path}");
+        }
+        for path in [
+            "",
+            "/etc/passwd",
+            "../certification.toml",
+            "files/../../outside",
+            "files//double",
+            "files/",
+            "files/con.txt",
+            "files\\outside",
+            "c:/files/one",
+            "other/file.toml",
+        ] {
+            assert!(!admits(path), "{path}");
         }
     }
 }

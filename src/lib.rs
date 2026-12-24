@@ -6,7 +6,7 @@ pub mod conformance;
 pub mod diagnostic;
 mod document;
 mod expansion;
-mod folder;
+pub mod folder;
 pub mod network;
 pub mod reference;
 pub mod resolution;

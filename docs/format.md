@@ -206,6 +206,8 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 - What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
 - `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
 - An evaluation ends one day. The application asks the system when, and tells the learner.
+- An evaluation of a client, such as Windows 11, has to be activated from the first day, or it turns
+  itself off every hour. Windows does it alone if its machine has `internet`. A server has ten days.
 
 ### Network devices and other systems
 

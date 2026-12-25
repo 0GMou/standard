@@ -1,0 +1,13 @@
+description = 'A resource of the cloud inside a machine.'
+
+[[changes]]
+file = "scenarios/cloud.toml"
+find = 'name = "inside"'
+replace = '''
+name = "inside"
+machine = "server"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "scenarios/cloud.toml"
+line = 10

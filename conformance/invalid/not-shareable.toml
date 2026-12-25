@@ -1,0 +1,13 @@
+description = 'Exercises that destroy the result of another one, in the same machines.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'reboot = true'
+replace = '''
+reboot = true
+shared-machines = true'''
+
+[[expected]]
+code = "not-shareable"
+file = "exams/final.toml"
+line = 29

@@ -1,5 +1,5 @@
 # Identity of the catalog. Replace both texts, and the language if it is another one.
-standard = "0.2"
+standard = "0.3"
 language = "en"
 title = "My catalog"
 description = "One sentence that says what it offers."

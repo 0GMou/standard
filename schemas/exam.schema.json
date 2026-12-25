@@ -72,6 +72,7 @@
       "default": "allowed"
     },
     "reboot": { "description": "Restart the machines before checking every exercise, even if the exercise does not ask for it.", "type": "boolean", "default": false },
+    "shared-machines": { "description": "Whether the exercises of the same scenario happen in the same machines, as when the whole exam has a single environment. What is broken in one affects the others.", "x-since": "0.3", "type": "boolean", "default": false },
     "max-restores": { "description": "Times that the learner may restore the lab. Without it, there is no limit.", "type": "integer", "minimum": 0 },
     "allowed-material": {
       "description": "What may be consulted.",

@@ -187,15 +187,16 @@
       "items": { "$ref": "#/$defs/step" }
     },
     "step": {
-      "description": "One action inside a machine. Has exactly one of `run`, `script` or `file`.",
+      "description": "One action inside a machine, or in the account of the learner. Has exactly one of `run`, `script`, `file` or `resource`.",
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
         { "required": ["run"] },
         { "required": ["script"] },
-        { "required": ["file"] }
+        { "required": ["file"] },
+        { "required": ["resource"] }
       ],
-      "dependentRequired": { "file": ["to"], "to": ["file"], "owner": ["file"], "mode": ["file"], "substitute": ["file"] },
+      "dependentRequired": { "resource": ["name"], "name": ["resource"], "properties": ["resource"], "id": ["resource"], "file": ["to"], "to": ["file"], "owner": ["file"], "mode": ["file"], "substitute": ["file"] },
       "properties": {
         "machine": { "$ref": "#/$defs/machine" },
         "run": { "description": "Command for the shell of the machine.", "type": "string", "minLength": 1 },
@@ -205,6 +206,10 @@
         "owner": { "description": "Owner of the copied file.", "x-os": "linux", "type": "string", "minLength": 1 },
         "mode": { "description": "Permissions of the copied file, in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$" },
         "substitute": { "description": "Replace the variables inside the copied file.", "type": "boolean" },
+        "resource": { "description": "Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab.", "x-since": "0.3", "type": "string", "minLength": 1 },
+        "id": { "description": "Identifier of `resource`, to write `{{resource.id}}` in the properties of others.", "$ref": "#/$defs/id" },
+        "name": { "description": "Name of `resource`, as the check `cloud-resource` looks for it.", "type": "string", "minLength": 1 },
+        "properties": { "description": "Properties of `resource`, as the provider calls them.", "type": "object" },
         "as-learner": { "$ref": "#/$defs/asLearner" },
         "timeout-seconds": { "$ref": "#/$defs/timeout" }
       }

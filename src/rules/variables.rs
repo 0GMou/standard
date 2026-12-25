@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use super::Scope;
-use crate::certification::{Certification, strings};
+use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::Kind;
@@ -40,6 +40,7 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         for machine in lab.map_or(&[][..], |lab| certification.machines(lab)) {
             scope.machines.extend(machine["id"].as_str());
         }
+        scope.resources = resources(certification, document, lab);
         scope.variables = in_scope(certification, document, &groups, diagnostics);
         scope.check(name, document, diagnostics);
         if lab.is_some() {
@@ -60,6 +61,32 @@ impl Certification {
         context.extend(lab.and_then(|id| self.get(Kind::Lab, id)));
         context
     }
+}
+
+/// Identifiers of the resources that the steps make in the space of a document: those of its lab, of its
+/// scenario and of every exercise of the scenario.
+fn resources<'a>(
+    certification: &'a Certification,
+    document: &'a Document,
+    lab: Option<&str>,
+) -> BTreeSet<&'a str> {
+    let Some(lab) = lab else {
+        return BTreeSet::new();
+    };
+    let exercises = certification.data[&Kind::Exercise].values();
+    let scenario = &document.value["scenario"];
+    let siblings =
+        exercises.filter(|other| scenario.is_string() && other.value["scenario"] == *scenario);
+    let documents = certification
+        .context_of(document)
+        .into_iter()
+        .chain(siblings);
+    documents
+        .chain(certification.get(Kind::Lab, lab))
+        .flat_map(|document| ["prepare", "solve"].map(|key| list(&document.value[key])))
+        .flatten()
+        .filter_map(|step| step["id"].as_str())
+        .collect()
 }
 
 /// Names of the variables of several documents. Two groups cannot define the same one.

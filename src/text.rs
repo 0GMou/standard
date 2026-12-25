@@ -8,7 +8,7 @@ use regex::{Captures, Regex};
 use crate::diagnostic::Code;
 
 static PLACEHOLDER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\{\{\s*(var|param|machine)\.([^{}]*)\}\}").unwrap());
+    LazyLock::new(|| Regex::new(r"\{\{\s*(var|param|machine|resource)\.([^{}]*)\}\}").unwrap());
 
 static NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$").unwrap());
@@ -18,6 +18,8 @@ pub enum Placeholder<'a> {
     Variable(&'a str),
     Parameter(&'a str),
     MachineAddress(&'a str),
+    /// What identifies something of the cloud.
+    Resource(&'a str),
     Malformed,
 }
 
@@ -40,6 +42,7 @@ fn classify<'a>(found: &Captures<'a>) -> Placeholder<'a> {
         "var" => Placeholder::Variable(name),
         "param" => Placeholder::Parameter(name),
         "machine" if address => Placeholder::MachineAddress(name),
+        "resource" => Placeholder::Resource(name),
         _ => Placeholder::Malformed,
     }
 }

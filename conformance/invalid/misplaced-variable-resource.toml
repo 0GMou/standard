@@ -1,0 +1,11 @@
+description = 'The identifier of a resource, where it is not known.'
+
+[[changes]]
+file = "exercises/create-network.toml"
+find = 'Create the network `example`.'
+replace = 'Create the network `example`, next to `{{resource.old}}`.'
+
+[[expected]]
+code = "misplaced-variable"
+file = "exercises/create-network.toml"
+line = 4

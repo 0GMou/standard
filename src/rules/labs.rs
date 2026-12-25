@@ -26,6 +26,10 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
         let keys = ["`architecture`, `cpu-level`"];
         diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/cpu-level", &keys));
     }
+    if value["os"] != "other" && value.get("shell").is_some() {
+        let keys = [format!("`shell`, `os = {}`", value["os"])];
+        diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/shell", &[&keys[0]]));
+    }
     let is_disk = |source: &Value| source["kind"] == "disk" || source["kind"] == "learner";
     if value["initialization"] == "none"
         && value.get("credentials").is_none()
@@ -43,6 +47,9 @@ fn lab_rules(
 ) {
     let networks = list(&lab.value["networks"]);
     for (index, network) in networks.iter().enumerate() {
+        if network["kind"] == "link" {
+            continue;
+        }
         let cidr = network["cidr"].as_str().unwrap_or_default();
         if !has_variables(cidr) && Network::parse(cidr).is_none() {
             let pointer = format!("/networks/{index}/cidr");
@@ -73,6 +80,11 @@ fn lab_rules(
                 continue;
             };
             let pointer = format!("{pointer}/address");
+            if network["kind"] == "link" {
+                let keys = ["`address`, `kind = \"link\"`"];
+                diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+                continue;
+            }
             let cidr = network["cidr"].as_str().unwrap_or_default();
             if !belongs(certification, lab, address, cidr) {
                 let arguments = [address, cidr];

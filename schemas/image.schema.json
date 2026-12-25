@@ -25,6 +25,19 @@
         "password": { "description": "Its password.", "type": "string" }
       }
     },
+    "shell": {
+      "description": "How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console.",
+      "x-since": "0.3",
+      "type": "object",
+      "required": ["prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "description": "Regular expression of what it writes when it waits for a command, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
+        "begin": { "description": "Commands before the others each time that the application enters, such as the one that gives all the permissions.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
+        "error": { "description": "Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise.", "type": "string", "minLength": 1, "x-regex": true },
+        "start-seconds": { "description": "Longest time that it takes to start.", "type": "integer", "minimum": 1, "default": 600 }
+      }
+    },
     "sources": {
       "description": "Where to get it for each environment.",
       "type": "array",
@@ -112,6 +125,7 @@
         "format": { "$ref": "#/$defs/format" },
         "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" },
         "admitted": {
+          "x-since": "0.3",
           "description": "The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here.",
           "type": "array",
           "minItems": 1,

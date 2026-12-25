@@ -8,7 +8,7 @@ replace = 'id = "server"'
 [[expected]]
 code = "duplicate-id"
 file = "labs/office.toml"
-line = 36
+line = 41
 
 [[expected]]
 code = "unknown-reference"

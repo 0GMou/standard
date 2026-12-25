@@ -15,6 +15,9 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         pass_mark(exam, diagnostics);
         sections(certification, exam, diagnostics);
         internet(certification, exam, diagnostics);
+        if exam.value["shared-machines"] == true {
+            sharing(certification, exam, diagnostics);
+        }
     }
 }
 
@@ -69,6 +72,33 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
                 &format!("{pointer}/count"),
                 &[&arguments[0], &arguments[1]],
             ));
+        }
+    }
+}
+
+/// In the same machines, all the exercises are prepared before beginning and the learner does them in any
+/// order. So none can destroy what another one asks for, nor be prepared over what the learner still has
+/// to do.
+fn sharing(certification: &Certification, exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
+    let sections = list(&exam.value["sections"]);
+    let exercises: Vec<(String, &str, &Value)> = sections
+        .iter()
+        .enumerate()
+        .flat_map(|(index, section)| {
+            let ids = strings(&section["exercises"]).enumerate();
+            ids.map(move |(position, id)| (format!("/sections/{index}/exercises/{position}"), id))
+        })
+        .filter_map(|(pointer, id)| {
+            let exercise = certification.get(Kind::Exercise, id)?;
+            Some((pointer, id, &exercise.value))
+        })
+        .collect();
+    for (pointer, id, exercise) in &exercises {
+        let is_prepared = !list(&exercise["prepare"]).is_empty();
+        let conflicts = strings(&exercise["undoes"])
+            .chain(strings(&exercise["requires"]).filter(|_| is_prepared));
+        for other in conflicts.filter(|other| exercises.iter().any(|(_, id, _)| id == other)) {
+            diagnostics.push(exam.diagnostic(Code::NotShareable, pointer, &[id, other]));
         }
     }
 }

@@ -1,5 +1,5 @@
 # A small certification with everything: theory, questions, two exercises, a mock exam and a translation.
-standard = "0.2"
+standard = "0.3"
 id = "my-certification"
 version = "0.1.0"
 language = "en"

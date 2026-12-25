@@ -200,9 +200,10 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud.service` | string | required | Cloud provider, in lower case. |
 | `machines` | list |  | Machines of the lab. |
 | `networks` | list |  | Private networks of the lab. |
-| `networks[].cidr` | string | required | Address range, such as `10.20.30.0/24` or a `network` variable. |
+| `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
 | `networks[].id` | string | required | Identifier used by the machines. |
-| `networks[].internet` | boolean | `false` | Whether its machines can reach the internet. |
+| `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
+| `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. Since version 0.3. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. |
 | `title` | text | required | Visible name. Translatable. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
@@ -220,7 +221,7 @@ Machines and networks. A lab can serve many scenarios.
 | `id` | string | required | Identifier and host name. |
 | `image` | reference to image | required | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. |
-| `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. |
+| `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |
 | `interfaces[].network` | string | required | Network of the lab. |
 | `learner-access` | boolean | `true` | `false` hides the way in, as with a machine that must be reached from another one. |
 | `learner-admin` | boolean | `true` | Whether that user can act as administrator. |
@@ -249,6 +250,11 @@ A system image for the machines of the labs.
 | `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
 | `license.url` | string | required | Official conditions. |
 | `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
+| `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. Since version 0.3. |
+| `shell.begin` | list |  | Commands before the others each time that the application enters, such as the one that gives all the permissions. |
+| `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. |
+| `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
+| `shell.start-seconds` | integer | `600` | Longest time that it takes to start. |
 | `sources` | list | required | Where to get it for each environment. |
 | `title` | string | required | Visible name. |
 
@@ -292,7 +298,7 @@ A disk that the learner gets and gives to the application, because it cannot be 
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `admitted` | list |  | The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here. |
+| `admitted` | list |  | The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here. Since version 0.3. |
 | `admitted[].checksum` | string | required | Checksum of the file, as `sha256:` and the hexadecimal value. |
 | `admitted[].name` | string | required | Name of the file in the official page, which the learner sees. |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
@@ -338,6 +344,7 @@ A mock exam. Hints and solutions are never shown during it.
 | `pausable` | boolean | `false` | Whether the clock can be stopped. |
 | `reboot` | boolean | `false` | Restart the machines before checking every exercise, even if the exercise does not ask for it. |
 | `sections` | list | required | Parts of the exam, in order. |
+| `shared-machines` | boolean | `false` | Whether the exercises of the same scenario happen in the same machines, as when the whole exam has a single environment. What is broken in one affects the others. Since version 0.3. |
 | `sources` | list |  | Where the facts come from. |
 | `sources[].checked` | string | required | Date on which it was last read. |
 | `sources[].title` | string | required | Name of the source. |
@@ -374,15 +381,19 @@ Identity of a repository that offers certifications. Each folder inside certific
 
 ### Step
 
-One action inside a machine. Has exactly one of `run`, `script` or `file`.
+One action inside a machine, or in the account of the learner. Has exactly one of `run`, `script`, `file` or `resource`.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
 | `file` | reference to file |  | File to copy to the machine, inside files/. |
+| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the properties of others. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
+| `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
 | `owner` | string |  | Owner of the copied file. Only for `linux` machines. |
+| `properties` | table |  | Properties of `resource`, as the provider calls them. |
+| `resource` | string |  | Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab. Since version 0.3. |
 | `run` | string |  | Command for the shell of the machine. |
 | `script` | reference to script |  | Script to run, inside scripts/. |
 | `substitute` | boolean |  | Replace the variables inside the copied file. |
@@ -535,6 +546,7 @@ A local user account.
 | `toml-syntax` | The file is not valid TOML: …. |
 | `missing-key` | … is missing. |
 | `unknown-key` | … does not exist here. |
+| `newer-key` | … needs `standard = "…"` in certification.toml. |
 | `missing-choice` | One of these is missing: …. |
 | `conflicting-keys` | These cannot go together: …. |
 | `wrong-type` | The value must be: …. |
@@ -565,6 +577,7 @@ A local user account.
 | `unsupported-by-system` | … does not work in a machine with system …. |
 | `different-scenario` | The exercise … belongs to another scenario. |
 | `dependency-cycle` | These exercises have no possible order: …. |
+| `not-shareable` | The exercises … and … cannot share machines in an exam: one destroys the result of the other, or is prepared over it. |
 | `missing-solve` | Another exercise requires this one, so it needs `solve` steps: …. |
 | `pass-out-of-range` | The pass mark must be inside the scale. |
 | `not-enough-items` | The section asks for … and there are …. |

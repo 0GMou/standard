@@ -1,2 +1,13 @@
 title = "Cloud"
 lab = "account"
+
+[[prepare]]
+resource = "network"
+id = "old"
+name = "old"
+properties = { range = "10.0.0.0/16", tags = ["before"] }
+
+[[prepare]]
+resource = "network"
+name = "inside"
+properties = { parent = "{{resource.old}}" }

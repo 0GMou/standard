@@ -2,6 +2,7 @@ title = "Example appliance"
 os = "other"
 architecture = "x86-64"
 credentials = { user = "admin", password = "admin" }
+shell = { prompt = '[>#] ?$', begin = ["enable"], error = '^%' }
 
 [[sources]]
 kind = "disk"

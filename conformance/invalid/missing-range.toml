@@ -1,0 +1,13 @@
+description = 'A network without its range of addresses.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '''
+cidr = "192.168.50.0/24"
+'''
+replace = ''
+
+[[expected]]
+code = "missing-key"
+file = "labs/office.toml"
+line = 8

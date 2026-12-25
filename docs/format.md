@@ -1,4 +1,4 @@
-# Format, version 0.2
+# Format, version 0.3
 
 This document says what a certification means. The keys of each file are in the [reference](reference.md), which is generated from the [JSON Schemas](../schemas). To write a certification, start with the [author guide](../author-kit/guide.md).
 
@@ -45,7 +45,8 @@ Only `certification.toml` is mandatory, together with at least one lesson, quest
 Three versions are independent: that of the application, that of the standard and that of the certification.
 
 - `standard` says for which version of the standard the certification is written. An application must read it before anything else. If it does not support that version, it must say so and not install the certification.
-- Before 1.0, any change of the second number may be incompatible. From 1.0, a change of the first number is incompatible, and a change of the second only adds.
+- A change of the second number only adds. What is written for a version still means the same in every later one with the same first number, so an application must accept all of them, from 0.2 to its own. A change of the first number may be incompatible.
+- Write the lowest version that has what you use: more applications accept it. The validator reports a key that is newer than the declared version (`newer-key`), and the [reference](reference.md) says since when each one exists.
 - `version` identifies the content of the certification. Two different contents never share it.
 - `revision` belongs to each question and exercise. When it goes up, an item already passed stays passed and the application must tell the learner that it has changed.
 
@@ -96,7 +97,8 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | Written as | Becomes |
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
-| `{{machine.id.address}}` | The address of a machine in its first network, or the one the environment gives it when it has none |
+| `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in `properties` |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -128,6 +130,8 @@ An application must save the generated values, together with the exact version o
 `minimum` is not negotiable: without that amount free, the application must not start the lab, and must say what is missing. `ideal` is the most it needs to give.
 
 Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. An `interface` without `address` receives one from the application.
+
+A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
 ### Images and environments
 
@@ -166,23 +170,61 @@ A container is not a whole computer. It has no services, no extra disks and no r
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
+### Network devices and other systems
+
+A machine with `os = "other"` has no way to run a program of the application, so everything happens in its console, as with a cable. The learner receives that same console. `shell` in its image says how to talk with it:
+
+```toml
+os = "other"
+credentials = { user = "admin", password = "admin" }
+
+[shell]
+prompt = '[>#] ?$'                          # it waits for a command
+begin = ["enable", "terminal length 0"]     # before any other command
+error = '^%'                                # the command was wrong
+```
+
+- The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password.
+- A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error`, and 0 if none does.
+- Only `run` works in the steps, and only `command` and `procedure` in the checks.
+- An image without `shell` can be in a lab, but no exercise can prepare or check it.
+
 ### Cloud
 
 `cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing.
 
 `resources` lists the types of resources that the exercises make. The application only lets the learner make those, and it deletes everything of those types that appears in the space. Whoever writes the certification must list everything that an exercise needs, and only types that can be listed and deleted.
 
+A step can make a `resource`, so that an exercise begins with something already made or can be solved for another one that requires it:
+
+```toml
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "network"
+name = "office"
+properties = { CidrBlock = "10.20.0.0/16" }
+
+[[prepare]]
+resource = "AWS::EC2::Subnet"
+name = "desks"
+properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
+```
+
+- `resource` must be in `resources`. The application makes it with `properties` and calls it `name`. With `aws`, it adds the tag `Name` if no property has that name.
+- `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
+- Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
+
 A lab with `cloud` and with machines at the same time is not supported by any application yet.
 
 An image of a provider can have a larger disk than the one that a machine asks for. Then the machine has the disk of the image, and costs what that disk costs.
 
-The cloud parts are **provisional**: `cloud` in labs, `cloud` as a source and the check `cloud-resource`. They have only been used with simulated providers, and they may change.
+The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `cloud` as a source and the check `cloud-resource`. They have only been used with simulated providers, and they may change.
 
 ## Exercises
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
@@ -248,6 +290,7 @@ An exam is divided into sections. Each one takes all its questions and exercises
 
 - Hints, solutions and explanations are never shown during an exam.
 - An exercise that was picked without one it requires is prepared as in practice.
+- Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare` (`not-shareable`).
 - When it is handed in or the time ends, the application must stop the learner's access and freeze the labs before checking them.
 - `computer-offline` needs the learner to accept it. If they do not, the application cuts only the lab.
 - `scored = false` marks items that do not count. The learner must not be told during the exam.

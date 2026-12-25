@@ -10,6 +10,10 @@ id = "outside"
 cidr = "192.168.50.0/24"
 internet = true
 
+[[networks]]
+id = "cable"
+kind = "link"
+
 [[machines]]
 id = "server"
 image = "linux"
@@ -22,6 +26,7 @@ learner-admin = false
 interfaces = [
   { network = "lan", address = "{{var.server-ip}}" },
   { network = "outside", address = "192.168.50.10" },
+  { network = "cable" },
 ]
 
 [[machines]]
@@ -39,7 +44,7 @@ cpus = { minimum = 1, ideal = 1 }
 memory-mib = { minimum = 256, ideal = 256 }
 disk-gib = 1
 learner-access = false
-interfaces = [{ network = "lan" }]
+interfaces = [{ network = "lan" }, { network = "cable" }]
 
 [[prepare]]
 machine = "server"

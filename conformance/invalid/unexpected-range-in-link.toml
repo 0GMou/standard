@@ -1,0 +1,13 @@
+description = 'A range of addresses in a network that is only a cable.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'kind = "link"'
+replace = '''
+kind = "link"
+cidr = "10.1.0.0/24"'''
+
+[[expected]]
+code = "unknown-key"
+file = "labs/office.toml"
+line = 16

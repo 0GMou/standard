@@ -231,11 +231,12 @@ fn content(
 }
 
 /// What the texts of a document may refer to.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Scope<'a> {
     variables: BTreeSet<&'a str>,
     parameters: BTreeSet<&'a str>,
     machines: BTreeSet<&'a str>,
+    resources: BTreeSet<&'a str>,
 }
 
 impl Scope<'_> {
@@ -252,6 +253,9 @@ impl Scope<'_> {
             Placeholder::MachineAddress(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
+            Placeholder::Resource(name) => {
+                (self.resources.contains(name), !self.resources.is_empty())
+            }
         };
         match (known, any) {
             (true, _) => None,
@@ -263,11 +267,20 @@ impl Scope<'_> {
     /// Checks every text of a document. The title is shown before the values exist.
     fn check(&self, name: &str, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
         let nothing = Scope::default();
+        // What is in the cloud is only known there.
+        let without_resources = Scope {
+            resources: BTreeSet::new(),
+            ..self.clone()
+        };
         schema::visit(
             Node::root(name),
             &document.value,
             &mut |pointer, value, _| {
-                let scope = if pointer == "/title" { &nothing } else { self };
+                let scope = match pointer {
+                    "/title" => &nothing,
+                    pointer if pointer.contains("/properties/") => self,
+                    _ => &without_resources,
+                };
                 for (placeholder, written) in
                     value.as_str().into_iter().flat_map(text::placeholders)
                 {

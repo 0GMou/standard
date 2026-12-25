@@ -1,0 +1,11 @@
+description = 'An address of the application in a network that is only a cable.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '{ network = "lan" }, { network = "cable" }'
+replace = '{ network = "lan" }, { network = "cable", address = "10.1.0.1" }'
+
+[[expected]]
+code = "conflicting-keys"
+file = "labs/office.toml"
+line = 47

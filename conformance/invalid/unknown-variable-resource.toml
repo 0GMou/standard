@@ -1,0 +1,11 @@
+description = 'A resource that no step makes.'
+
+[[changes]]
+file = "scenarios/cloud.toml"
+find = '{{resource.old}}'
+replace = '{{resource.new}}'
+
+[[expected]]
+code = "unknown-variable"
+file = "scenarios/cloud.toml"
+line = 13

@@ -4,7 +4,7 @@
 
 El formato abierto para describir una certificación (un curso completo) con archivos de texto, sin programar. La [aplicación](https://github.com/0GMou/platform) lo lee, y cualquier otra aplicación puede adoptarlo.
 
-**Estado:** versión 0.2 del formato, la primera. Hasta la 1.0, una versión nueva puede ser incompatible con la anterior.
+**Estado:** versión 0.3 del formato. También lee lo escrito para la 0.2.
 
 | Para | Lee |
 | --- | --- |
@@ -34,7 +34,7 @@ validator guide --language es                    # muestra la guía completa
 Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`:
 
 ```yaml
-- uses: 0GMou/standard@v0.2.0
+- uses: 0GMou/standard@v0.3.0
 ```
 
 ## Desarrollo

@@ -15,13 +15,17 @@
       "default": [],
       "items": {
         "type": "object",
-        "required": ["id", "cidr"],
+        "required": ["id"],
         "additionalProperties": false,
         "properties": {
           "id": { "description": "Identifier used by the machines.", "$ref": "common.schema.json#/$defs/hostId" },
-          "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable.", "type": "string", "minLength": 1 },
-          "internet": { "description": "Whether its machines can reach the internet.", "type": "boolean", "default": false }
-        }
+          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses.", "x-since": "0.3", "enum": ["ip", "link"], "default": "ip" },
+          "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`.", "type": "string", "minLength": 1 },
+          "internet": { "description": "Whether its machines can reach the internet. Only with `ip`.", "type": "boolean" }
+        },
+        "if": { "required": ["kind"], "properties": { "kind": { "const": "link" } } },
+        "then": { "properties": { "cidr": false, "internet": false } },
+        "else": { "required": ["cidr"], "properties": { "internet": { "default": false } } }
       }
     },
     "machines": {
@@ -88,7 +92,7 @@
             "additionalProperties": false,
             "properties": {
               "network": { "description": "Network of the lab.", "$ref": "common.schema.json#/$defs/hostId" },
-              "address": { "description": "Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one.", "type": "string", "minLength": 1 }
+              "address": { "description": "Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`.", "type": "string", "minLength": 1 }
             }
           }
         },

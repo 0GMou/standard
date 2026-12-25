@@ -102,6 +102,9 @@ fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
         if let Some(system) = get("x-os") {
             let _ = write!(meaning, " Only for `{}` machines.", plain(system));
         }
+        if let Some(since) = get("x-since") {
+            let _ = write!(meaning, " Since version {}.", plain(since));
+        }
         rows.push([
             path.clone(),
             value(&nodes),

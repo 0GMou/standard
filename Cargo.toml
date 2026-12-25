@@ -1,6 +1,6 @@
 [package]
 name = "standard"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Reader and validator for certifications written as text files"
 license = "Apache-2.0"

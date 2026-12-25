@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::SUPPORTED_STANDARD;
 use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
 use crate::document::Document;
 use crate::folder::{self, Kind, MANIFEST, Role};
 use crate::rules;
 use crate::schema::{self, Node};
+use crate::{SUPPORTED_STANDARD, Support, support, version};
 
 #[derive(Debug)]
 pub struct Certification {
@@ -118,6 +118,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
         match role {
             Role::Data(kind, id) => {
                 diagnostics.extend(schema::validate(kind.schema(), &document));
+                newer_keys(manifest.as_ref(), kind.schema(), &document, diagnostics);
                 data.entry(kind).or_default().insert(id, document);
             }
             Role::Translation(language, original) => {
@@ -145,6 +146,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
 
     let mut manifest = manifest?;
     diagnostics.extend(schema::validate("certification", &manifest));
+    newer_keys(Some(&manifest), "certification", &manifest, diagnostics);
     if has_errors(diagnostics) {
         return None;
     }
@@ -164,13 +166,39 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     })
 }
 
+/// Keys that did not exist in the version for which the certification is written. The applications that
+/// only know that one would reject it without saying why.
+fn newer_keys(
+    manifest: Option<&Document>,
+    name: &str,
+    document: &Document,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let standard = manifest.and_then(|manifest| manifest.value["standard"].as_str());
+    let Some(standard) = standard else {
+        return;
+    };
+    schema::visit(
+        Node::root(name),
+        &document.value,
+        &mut |pointer, _, nodes| {
+            let since = schema::keyword(nodes, "x-since").and_then(Value::as_str);
+            let Some(since) = since.filter(|since| version(since) > version(standard)) else {
+                return;
+            };
+            let key = pointer.rsplit('/').next().unwrap_or_default();
+            diagnostics.push(document.diagnostic(Code::NewerKey, pointer, &[key, since]));
+        },
+    );
+}
+
 pub fn unsupported_standard(document: &Document) -> Option<Diagnostic> {
     let version = document.value["standard"].as_str()?;
     let known_form = version.split('.').count() == 2
         && version
             .split('.')
             .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()));
-    (known_form && version != SUPPORTED_STANDARD).then(|| {
+    (known_form && support(version) != Support::Supported).then(|| {
         document.diagnostic(
             Code::UnsupportedStandard,
             "/standard",

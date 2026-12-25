@@ -1,0 +1,13 @@
+description = 'A way to talk with a system that has its own.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'initialization = "cloud-init"'
+replace = '''
+initialization = "cloud-init"
+shell = { prompt = "#" }'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/linux.toml"
+line = 6

@@ -26,7 +26,7 @@
         "url": "https://example.com/syllabus"
       }
     ],
-    "standard": "0.2",
+    "standard": "0.3",
     "title": "Complete",
     "version": "1.2.3"
   },
@@ -103,6 +103,7 @@
           "weight": 60
         }
       ],
+      "shared-machines": false,
       "sources": [
         {
           "checked": "2026-01-15",
@@ -457,6 +458,14 @@
       },
       "initialization": "none",
       "os": "other",
+      "shell": {
+        "begin": [
+          "enable"
+        ],
+        "error": "^%",
+        "prompt": "[>#] ?$",
+        "start-seconds": 600
+      },
       "sources": [
         {
           "checksum": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -582,6 +591,9 @@
             {
               "address": "192.168.50.10",
               "network": "outside"
+            },
+            {
+              "network": "cable"
             }
           ],
           "learner-access": true,
@@ -629,6 +641,9 @@
           "interfaces": [
             {
               "network": "lan"
+            },
+            {
+              "network": "cable"
             }
           ],
           "learner-access": false,
@@ -645,12 +660,18 @@
         {
           "cidr": "{{var.lan}}",
           "id": "lan",
-          "internet": false
+          "internet": false,
+          "kind": "ip"
         },
         {
           "cidr": "192.168.50.0/24",
           "id": "outside",
-          "internet": true
+          "internet": true,
+          "kind": "ip"
+        },
+        {
+          "id": "cable",
+          "kind": "link"
         }
       ],
       "prepare": [
@@ -871,7 +892,30 @@
   "scenarios": {
     "cloud": {
       "lab": "account",
-      "prepare": [],
+      "prepare": [
+        {
+          "as-learner": false,
+          "id": "old",
+          "name": "old",
+          "properties": {
+            "range": "10.0.0.0/16",
+            "tags": [
+              "before"
+            ]
+          },
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "name": "inside",
+          "properties": {
+            "parent": "{{resource.old}}"
+          },
+          "resource": "network",
+          "timeout-seconds": 60
+        }
+      ],
       "title": "Cloud",
       "variables": []
     },
@@ -898,7 +942,7 @@
       ]
     }
   },
-  "standard": "0.2",
+  "standard": "0.3",
   "variables": {
     "net": {
       "client-ip": {

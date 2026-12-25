@@ -36,7 +36,7 @@ struct Place<'a> {
     certification: &'a Certification,
     document: &'a Document,
     machines: &'a [Value],
-    has_cloud: bool,
+    cloud: Option<&'a Value>,
 }
 
 impl<'a> Place<'a> {
@@ -45,9 +45,9 @@ impl<'a> Place<'a> {
             certification,
             document,
             machines: certification.machines(lab),
-            has_cloud: certification
+            cloud: certification
                 .get(Kind::Lab, lab)
-                .is_some_and(|lab| lab.value.get("cloud").is_some()),
+                .and_then(|lab| lab.value.get("cloud")),
         }
     }
 
@@ -132,9 +132,35 @@ impl<'a> Place<'a> {
         let node = Node::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
+            if step.get("resource").is_some() {
+                self.resource(step, &pointer, diagnostics);
+                continue;
+            }
             if let Some(system) = self.system(step, &pointer, diagnostics) {
                 self.support(node, step, system, &pointer, diagnostics);
             }
+        }
+    }
+
+    /// Something that is made in the account of the learner.
+    fn resource(&self, step: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+        let mut report = |code, arguments: &[&str]| {
+            diagnostics.push(self.document.diagnostic(code, pointer, arguments));
+        };
+        if step.get("machine").is_some() || step["as-learner"] == true {
+            report(
+                Code::ConflictingKeys,
+                &["`resource`, `machine`, `as-learner`"],
+            );
+        }
+        let kind = step["resource"].as_str().unwrap_or_default();
+        match self.cloud {
+            None => report(Code::CloudNeeded, &[]),
+            // The application would not find it to delete it.
+            Some(cloud) if !strings(&cloud["resources"]).any(|known| known == kind) => {
+                report(Code::UnknownReference, &[kind, "cloud.resources"]);
+            }
+            Some(_) => {}
         }
     }
 
@@ -180,7 +206,7 @@ impl<'a> Place<'a> {
             }
         }
         if check["kind"] == "cloud-resource" {
-            if !self.has_cloud {
+            if self.cloud.is_none() {
                 diagnostics.push(self.document.diagnostic(Code::CloudNeeded, pointer, &[]));
             }
             return;

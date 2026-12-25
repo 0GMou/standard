@@ -1,0 +1,31 @@
+description = 'Keys of a later version than the one for which it is written.'
+
+[[changes]]
+file = "certification.toml"
+find = 'standard = "0.3"'
+replace = 'standard = "0.2"'
+
+[[expected]]
+code = "newer-key"
+file = "images/appliance.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "images/windows.toml"
+line = 13
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 15
+
+[[expected]]
+code = "newer-key"
+file = "scenarios/cloud.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "scenarios/cloud.toml"
+line = 11

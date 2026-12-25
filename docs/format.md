@@ -290,7 +290,7 @@ An exam is divided into sections. Each one takes all its questions and exercises
 
 - Hints, solutions and explanations are never shown during an exam.
 - An exercise that was picked without one it requires is prepared as in practice.
-- Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare` (`not-shareable`).
+- Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam (`not-shareable`).
 - When it is handed in or the time ends, the application must stop the learner's access and freeze the labs before checking them.
 - `computer-offline` needs the learner to accept it. If they do not, the application cuts only the lab.
 - `scored = false` marks items that do not count. The learner must not be told during the exam.

@@ -93,11 +93,26 @@ fn sharing(certification: &Certification, exam: &Document, diagnostics: &mut Vec
             Some((pointer, id, &exercise.value))
         })
         .collect();
+    let is_there = |wanted: &str| exercises.iter().any(|(_, id, _)| *id == wanted);
     for (pointer, id, exercise) in &exercises {
         let is_prepared = !list(&exercise["prepare"]).is_empty();
-        let conflicts = strings(&exercise["undoes"])
-            .chain(strings(&exercise["requires"]).filter(|_| is_prepared));
-        for other in conflicts.filter(|other| exercises.iter().any(|(_, id, _)| id == other)) {
+        let own = strings(&exercise["requires"]).filter(|_| is_prepared);
+        // What it requires and is not in the exam is solved before the exam begins.
+        let mut solved = BTreeSet::new();
+        let mut pending: Vec<&str> = strings(&exercise["requires"]).collect();
+        let mut needed = Vec::new();
+        while let Some(other) = pending.pop() {
+            if !is_there(other)
+                && solved.insert(other)
+                && let Some(other) = certification.get(Kind::Exercise, other)
+            {
+                needed.extend(strings(&other.value["requires"]));
+                pending.extend(strings(&other.value["requires"]));
+            }
+        }
+        let conflicts = strings(&exercise["undoes"]).chain(own).chain(needed);
+        let conflicts: BTreeSet<_> = conflicts.filter(|other| is_there(other)).collect();
+        for other in conflicts {
             diagnostics.push(exam.diagnostic(Code::NotShareable, pointer, &[id, other]));
         }
     }

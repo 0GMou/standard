@@ -1,0 +1,14 @@
+description = 'A machine cannot have an image and be empty.'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = '''
+empty = true'''
+replace = '''
+empty = true
+image = "linux"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "labs/rollout.toml"
+line = 15

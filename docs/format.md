@@ -114,6 +114,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
 | `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
+| `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e` |
 | `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
@@ -130,7 +131,7 @@ Two groups used together cannot repeat the name of a variable. Lessons, exams, i
 
 - In a command, the value is inserted as it is. Quote it when it can contain spaces.
 - In a regular expression, the value is escaped, so it only matches itself.
-- A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME` and `MACHINE_ID_ADDRESS`, in capital letters and with `_` instead of `-`.
+- A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
 
 ### Repeating a scenario
@@ -150,6 +151,19 @@ Networks are private to the lab. Only those with `internet = true` reach the int
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
+
+### Empty machines
+
+A machine with `empty = true` has no `image`: nothing is installed in it. It is for the exercises in which the learner prepares what installs others by the network.
+
+- It starts from its disk, and while the disk has nothing, from its networks, in order. Once something is installed, it starts by itself. It can start any system, because Secure Boot is off.
+- The application does not give it an address. The one of its `interfaces`, or the one that the application chooses, is only the one that is expected: `{{machine.id.address}}` and `{{machine.id.mac}}` take it to the texts and to the steps.
+- The application cannot enter in it, before or after installing it. The learner has its console, and can turn it off and on at any moment. What `learner-user` and `learner-access` say has no effect.
+- Nothing can be prepared or checked inside it, and it cannot have `pages` nor be in `console` or `clean`. Another machine can reach it, with `port` and `from`, or with a `command` that asks it something.
+- It only has the cards of its networks. A network with `internet` does not give it to this machine: what it needs has to come from another one, or through it.
+- Turning off or restarting the lab presses its power button, and cuts its power if nothing in it listens. Going back to a previous state includes its disk.
+- When it is the only one without a system, the steps and the checks that do not say their `machine` happen in the other one.
+- Neither a container nor a cloud can have one.
 
 ### Preparations that take long
 
@@ -182,6 +196,7 @@ Each image lists its `sources`:
 | `learner`: the learner provides it, because its license prevents sharing it | Those it lists |
 | `container` | `container` |
 | `cloud` | `cloud:<service>` |
+| `simulator`: a device that the network simulator of the learner already has | `simulator:<service>` |
 
 With `learner`, an application must check that the file is what `format` says before using it: a whole disk with the system already installed, or its installer (`iso`). If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
 
@@ -259,13 +274,37 @@ credentials = { user = "admin", password = "admin" }
 [shell]
 prompt = '[>#] ?$'                          # it waits for a command
 begin = ["enable", "terminal length 0"]     # before any other command
-error = '^%'                                # the command was wrong
+error = '^% '                               # the command was wrong
+notice = '^% (Use|Warning)'                 # it looks like an error, and only warns of something
+answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
+save = ["write memory"]                     # what it has now is not lost when it is turned off
+configuration = "show running-config"       # all that it needs to be again as it is now
 ```
 
-- The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password.
-- A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error`, and 0 if none does.
+- The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
+- What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
+- A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
 - Only `run` works in the steps, and only `command` and `procedure` in the checks.
+- Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
+- The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
 - An image without `shell` can be in a lab, but no exercise can prepare or check it.
+
+#### Simulators
+
+The license of some devices only lets them run inside the simulator of their manufacturer. The source `simulator` asks for one of them by the name that it has there, and nothing is downloaded:
+
+```toml
+[[sources]]
+kind = "simulator"
+service = "cml"     # Cisco Modeling Labs
+node = "iol-xe"
+```
+
+- All the machines of the lab have to be in the simulator, also the computers that go with the devices, and all of them are used through their console.
+- A simulator does not keep the memory of a device. To go back to a previous state, the application deletes what the device has and gives it the text that `configuration` wrote then. Only what is in that text comes back. In a Cisco switch, for example, the VLANs are in it with `vtp mode transparent`, and the keys of SSH never are.
+- Before saving a lab or keeping one of its states, the application runs `save`. A device without `save` keeps nothing on its own, so the application gives it back what `configuration` wrote each time it is turned off.
+- The simulator decides the memory and the processors of each device. Those of the lab only tell the application how much has to be free.
+- The free edition of `cml` turns on 5 devices at once, and 5 more computers. A lab for everyone has to fit in that.
 
 ### Cloud
 

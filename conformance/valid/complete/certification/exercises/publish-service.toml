@@ -3,6 +3,7 @@ title = "Publish a service"
 scenario = "office"
 variables = ["people"]
 statement = "Publish the page of {{var.team}} on port {{var.port}} of {{machine.server.address}}."
+credentials = [{ user = "operator", password = "{{var.team}}", machine="router" }]
 
 [[tool-limits]]
 program = "nc"

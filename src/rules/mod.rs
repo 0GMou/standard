@@ -282,7 +282,7 @@ impl Scope<'_> {
             Placeholder::Parameter(name) => {
                 (self.parameters.contains(name), !self.parameters.is_empty())
             }
-            Placeholder::MachineAddress(name) => {
+            Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
             Placeholder::Resource(name) => {

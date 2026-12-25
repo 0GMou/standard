@@ -125,9 +125,15 @@ fn move_files(certification: &Certification, language: &str, name: &str, value: 
     }
 }
 
+/// The machine in which everything happens, if only one has a system.
+pub fn only_system(machines: &[Value]) -> Option<&Value> {
+    let mut systems = machines.iter().filter(|machine| machine["empty"] != true);
+    systems.next().filter(|_| systems.next().is_none())
+}
+
 /// Writes the machine of an action that happens in one, when the lab has only that one.
 fn fill_machine(action: &mut Value, machines: &[Value]) {
-    if let [only] = machines
+    if let Some(only) = only_system(machines)
         && action.get("machine").is_none()
         && action["kind"] != "cloud-resource"
         && action.get("resource").is_none()
@@ -137,7 +143,7 @@ fn fill_machine(action: &mut Value, machines: &[Value]) {
 }
 
 fn fill_steps(value: &mut Value, machines: &[Value]) {
-    for key in ["prepare", "solve", "apply", "release"] {
+    for key in ["prepare", "solve", "apply", "release", "credentials"] {
         for step in value
             .get_mut(key)
             .and_then(Value::as_array_mut)

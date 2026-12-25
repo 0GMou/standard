@@ -8,4 +8,4 @@ replace = 'port = "web"'
 [[expected]]
 code = "wrong-type"
 file = "exercises/publish-service.toml"
-line = 33
+line = 34

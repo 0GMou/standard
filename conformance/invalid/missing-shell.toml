@@ -1,0 +1,17 @@
+description = 'A device of a simulator with no way to talk with it.'
+
+[[changes]]
+file = "images/windows.toml"
+find = '[[sources]]'
+replace = '''
+[[sources]]
+kind = "simulator"
+service = "cml"
+node = "iol-xe"
+
+[[sources]]'''
+
+[[expected]]
+code = "missing-shell"
+file = "images/windows.toml"
+line = 6

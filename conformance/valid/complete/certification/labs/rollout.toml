@@ -1,0 +1,21 @@
+title = "A server and an empty machine"
+
+[[networks]]
+id = "rack"
+cidr = "10.80.0.0/24"
+
+[[machines]]
+id = "server"
+image = "linux"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 10
+interfaces = [{ network = "rack" }]
+
+[[machines]]
+id = "blank"
+empty = true
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 3072 }
+disk-gib = 10
+interfaces = [{ network = "rack", address = "10.80.0.20" }]

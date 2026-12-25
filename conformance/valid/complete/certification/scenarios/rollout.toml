@@ -1,0 +1,5 @@
+title = "A new machine"
+lab = "rollout"
+
+[[prepare]]
+run = "echo {{machine.blank.mac}} {{machine.blank.address}} > /etc/ethers"

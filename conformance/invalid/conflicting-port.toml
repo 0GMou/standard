@@ -10,4 +10,4 @@ protocol = "udp"'''
 [[expected]]
 code = "conflicting-keys"
 file = "exercises/publish-service.toml"
-line = 30
+line = 31

@@ -8,4 +8,4 @@ replace = 'sha256:abc'
 [[expected]]
 code = "invalid-format"
 file = "images/appliance.toml"
-line = 13
+line = 21

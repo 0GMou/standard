@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+use super::practice::EMPTY;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -30,6 +31,14 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
     if value["os"] != "other" && value.get("shell").is_some() {
         let keys = [format!("`shell`, `os = {}`", value["os"])];
         diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/shell", &[&keys[0]]));
+    }
+    let mut sources = list(&value["sources"]).iter();
+    if let Some(index) = sources.position(|source| source["kind"] == "simulator")
+        && value["shell"]["configuration"].is_null()
+    {
+        // It is only reached by its console, and that text is all that is kept of it.
+        let pointer = format!("/sources/{index}");
+        diagnostics.push(image.diagnostic(Code::MissingShell, &pointer, &[]));
     }
     let is_disk = |source: &Value| source["kind"] == "disk" || source["kind"] == "learner";
     if value["initialization"] == "none"
@@ -157,6 +166,12 @@ fn lab_rules(
             let keys = ["`pages`, `learner-access = false`"];
             diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
         }
+        // The application could not enter to bring them.
+        if machine["empty"] == true && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let code = Code::UnsupportedBySystem;
+            diagnostics.push(lab.diagnostic(code, &pointer, &["pages", EMPTY]));
+        }
         for (position, interface) in list(&machine["interfaces"]).iter().enumerate() {
             let pointer = format!("/machines/{index}/interfaces/{position}");
             let name = interface["network"].as_str().unwrap_or_default();
@@ -246,6 +261,9 @@ pub fn providers(certification: &Certification, lab: &str) -> BTreeSet<String> {
         .and_then(|lab| lab.value["cloud"]["service"].as_str())
         .map(|service| BTreeSet::from([format!("cloud:{service}")]));
     let machines = certification.machines(lab).iter().filter_map(|machine| {
+        if machine["empty"] == true {
+            return Some(["hyper-v", "kvm", "proxmox"].map(String::from).into());
+        }
         let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
         let sources = list(&image.value["sources"]).iter();
         Some(sources.flat_map(source_providers).collect())
@@ -261,6 +279,10 @@ pub fn source_providers(source: &Value) -> Vec<String> {
         "container" => vec!["container".to_string()],
         "cloud" => vec![format!(
             "cloud:{}",
+            source["service"].as_str().unwrap_or_default()
+        )],
+        "simulator" => vec![format!(
+            "simulator:{}",
             source["service"].as_str().unwrap_or_default()
         )],
         _ => strings(&source["providers"]).map(str::to_string).collect(),

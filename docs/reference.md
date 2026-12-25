@@ -120,6 +120,10 @@ A practical exercise.
 | `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check. Since version 0.3. |
 | `console` | list |  | Machines with Linux of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
 | `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
+| `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. Since version 0.3. |
+| `credentials[].machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `credentials[].password` | string | required | Its password, which the statement has to give. |
+| `credentials[].user` | string |  | Omit it when only a password is asked for. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
@@ -262,10 +266,11 @@ Machines and networks. A lab can serve many scenarios.
 | `cpus.ideal` | integer | required | Amount to give when the computer has room for it. |
 | `cpus.minimum` | integer | required | Below this amount the lab must not start. |
 | `disk-gib` | integer | required | Largest size of the system disk. |
+| `empty` | integer or variable |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. Since version 0.3. |
 | `extra-disks` | list |  | Additional empty disks. |
 | `extra-disks[].size-gib` | integer | required | Size of the disk. |
 | `id` | string | required | Identifier and host name. |
-| `image` | reference to image | required | File name in images/, without extension. |
+| `image` | reference to image |  | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. |
 | `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |
 | `interfaces[].network` | string | required | Network of the lab. |
@@ -298,9 +303,15 @@ A system image for the machines of the labs.
 | `license.url` | string | required | Official conditions. |
 | `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
 | `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. Since version 0.3. |
+| `shell.answers` | list |  | What it can ask before it waits for a command, such as whether to follow an assistant in its first start. |
+| `shell.answers[].when` | string | required | Regular expression of the question, in its last line. |
+| `shell.answers[].write` | string | required | What is answered. Empty is only the key Enter. |
 | `shell.begin` | list |  | Commands before the others each time that the application enters, such as the one that gives all the permissions. |
+| `shell.configuration` | string |  | Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state. |
 | `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. |
+| `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. |
 | `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
+| `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
 | `shell.start-seconds` | integer | `600` | Longest time that it takes to start. |
 | `sources` | list | required | Where to get it for each environment. |
 | `title` | string | required | Visible name. |
@@ -359,6 +370,16 @@ A disk, or an installer, that the learner gets and gives to the application, bec
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `url` | string | required | Official page to get it from. |
+
+### Source `simulator`
+
+A device that the network simulator of the learner already has. Only for `os = "other"` with `shell`.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
+| `node` | string | required | Kind of device, as the simulator calls it, such as `iol-xe`. |
+| `service` | string | required | Simulator, in lower case, such as `cml` for Cisco Modeling Labs. Since version 0.3. |
 
 ## `checks/<id>.toml`
 
@@ -629,6 +650,7 @@ A local user account.
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |
 | `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
+| `missing-shell` | A `simulator` source needs `os = "other"` and a `shell` with `configuration`. |
 | `nothing-kept` | All the machines are `clean`, so nothing of what the learner has done would be checked. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `unclosed-section` | The section … has no `%end`. |

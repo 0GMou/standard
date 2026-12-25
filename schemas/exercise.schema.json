@@ -52,6 +52,22 @@
       "default": [],
       "items": { "$ref": "common.schema.json#/$defs/id" }
     },
+    "credentials": {
+      "description": "Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["password"],
+        "additionalProperties": false,
+        "properties": {
+          "machine": { "$ref": "common.schema.json#/$defs/machine" },
+          "user": { "description": "Omit it when only a password is asked for.", "type": "string", "minLength": 1 },
+          "password": { "description": "Its password, which the statement has to give.", "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "clean": {
       "description": "Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check.",
       "x-since": "0.3",

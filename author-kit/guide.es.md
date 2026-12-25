@@ -155,6 +155,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
 | Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
+| Equipos de Cisco | Una imagen de un [simulador](#equipos-de-cisco) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
@@ -164,6 +165,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Un caso con varias preguntas que van juntas | `together = true` en el conjunto de preguntas |
 | Cálculos, órdenes a medio escribir o señalar en un dibujo | Los [tipos de pregunta](#tipos-de-pregunta) `number`, `gaps` y `hotspot` |
 | Una máquina que no arranca, o cuya contraseña de `root` no sabe nadie | `console = ["server"]` en el ejercicio, y romperla en `prepare` |
+| Instalar otras máquinas por la red (PXE) | Una máquina con [`empty = true`](#una-máquina-vacía-que-se-instala-por-la-red) |
 | Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
 
 [«El faro de Cantil»](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) es una certificación inventada que usa casi todo lo que sigue.
@@ -528,6 +530,75 @@ run = "registration-tool --remove"
 - `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
 - Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
 
+### Una máquina vacía que se instala por la red
+
+```toml
+# labs/rollout.toml
+title = "Un servidor y una máquina vacía"
+
+[[networks]]
+id = "rack"
+cidr = "10.70.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 12
+interfaces = [{ network = "rack" }]
+
+[[machines]]
+id = "blank"
+empty = true
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "rack", address = "10.70.0.20" }]
+```
+
+```toml
+# scenarios/rollout.toml
+title = "Una máquina nueva"
+lab = "rollout"
+
+# Lo que no se pide montar ya está hecho.
+[[prepare]]
+run = "apt-get update && apt-get install --yes dnsmasq && systemctl stop dnsmasq"
+timeout-seconds = 300
+```
+
+```toml
+# exercises/install-by-network.toml
+block = "accounts"
+title = "Instalar una máquina por la red"
+scenario = "rollout"
+minutes = 60
+statement = """
+Prepara `server` para que `blank`, cuya tarjeta es `{{machine.blank.mac}}`, se instale sola por la red.
+Tiene que quedar con la dirección `{{machine.blank.address}}` y admitir SSH.
+Enciéndela cuando el servidor esté listo, y corrige cuando haya terminado."""
+
+[[objectives]]
+id = "reserved"
+title = "Su dirección está reservada"
+checks = [{ kind = "command", run = "grep -rqi '{{machine.blank.mac}}.*{{machine.blank.address}}' /etc/dnsmasq.conf /etc/dnsmasq.d" }]
+
+[[objectives]]
+id = "installed"
+title = "Está instalada y admite SSH"
+checks = [{ kind = "port", machine = "blank", from = "server", port = 22, retry-seconds = 120 }]
+```
+
+- **Arranca desde su disco y, mientras no tenga nada, desde sus redes.** Usa UEFI, sin arranque seguro. El alumno la apaga y la enciende desde la aplicación.
+- **La aplicación no puede entrar en ella**, ni antes ni después. Se comprueba desde otra máquina: con `port` y `from`, o con un `command` que le pregunte algo, por ejemplo por SSH.
+- `address` no se la da nadie: es la que tiene que darle el servidor del alumno.
+- **No tiene internet**, aunque su red lo tenga. Los paquetes tienen que salir del servidor o pasar por él.
+- Recibe la memoria de `minimum`. Los instaladores suelen pedir 2 GiB o más.
+- En Hyper-V se ve su pantalla. En los demás entornos solo hay una consola de texto: pide en el enunciado que el arranque lleve `console=ttyS0`.
+- Funciona en Hyper-V, KVM y Proxmox, no en contenedores ni en una nube.
+
 ### Equipos de red
 
 ```toml
@@ -540,7 +611,8 @@ credentials = { user = "admin", password = "admin" }
 [shell]
 prompt = '[>#] ?$'
 begin = ["enable", "terminal length 0"]
-error = '^%'
+error = '^% '
+save = ["write memory"]
 
 [[sources]]
 kind = "learner"
@@ -551,7 +623,44 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. **La aplicación todavía no hace laboratorios con estas imágenes:** el formato ya las admite, para que se puedan ir escribiendo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+
+Si un ejercicio hace que el alumno cambie una contraseña del equipo, escríbela en el ejercicio. Sin ella, la aplicación no podría entrar a comprobar:
+
+```toml
+credentials = [{ machine = "switch", user = "admin", password = "{{var.password}}" }]
+```
+
+### Equipos de Cisco
+
+La licencia de Cisco solo permite usar sus imágenes dentro de Cisco Modeling Labs (CML), cuya edición gratuita enciende 5 equipos a la vez y 5 ordenadores más. El alumno lo tiene, y la aplicación hace el laboratorio en él:
+
+```toml
+# images/router.toml
+title = "Router Cisco"
+os = "other"
+architecture = "x86-64"
+
+[shell]
+prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
+begin = ["enable", "terminal length 0"]
+error = '^%( |[A-Z][a-z])'
+notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
+answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
+save = ["write memory"]
+configuration = "show running-config"
+
+[[sources]]
+kind = "simulator"
+service = "cml"
+node = "iol-xe"
+```
+
+- `node` es `iol-xe` para un router e `ioll2-xe` para un conmutador. Los demás equipos de CML tienen su propio nombre, en su lista de definiciones de nodos.
+- Todas las máquinas del laboratorio tienen que estar en CML. Un ordenador puede ser `alpine`, con su propio `shell`.
+- Para volver atrás solo se conserva lo que escribe `configuration`. Pon `vtp mode transparent` en el `prepare` de cada conmutador, para que sus VLAN estén ahí.
+- Entre dos equipos usa una red con `kind = "link"`: es un cable, como en un armario real.
+- Los nombres de las tarjetas son los del equipo: la primera de `iol-xe` es `Ethernet0/0`.
 
 ### Simulacros en las mismas máquinas
 

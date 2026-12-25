@@ -2,7 +2,15 @@ title = "Example appliance"
 os = "other"
 architecture = "x86-64"
 credentials = { user = "admin", password = "admin" }
-shell = { prompt = '[>#] ?$', begin = ["enable"], error = '^%' }
+
+[shell]
+prompt = '[>#] ?$'
+begin = ["enable"]
+error = '^% '
+notice = '^% (Use|Warning)'
+answers = [{ when = '\[yes/no\]: $', write = "no" }]
+save = ["write memory"]
+configuration = "show running-config"
 
 [[sources]]
 kind = "disk"
@@ -12,3 +20,8 @@ format = "raw"
 packaging = "tar-xz"
 checksum = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 size-mib = 80
+
+[[sources]]
+kind = "simulator"
+service = "cml"
+node = "iol-xe"

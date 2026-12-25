@@ -35,6 +35,23 @@
         "prompt": { "description": "Regular expression of what it writes when it waits for a command, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
         "begin": { "description": "Commands before the others each time that the application enters, such as the one that gives all the permissions.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
         "error": { "description": "Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise.", "type": "string", "minLength": 1, "x-regex": true },
+        "notice": { "description": "Regular expression of the lines that look like `error` and only warn of something.", "type": "string", "minLength": 1, "x-regex": true },
+        "answers": {
+          "description": "What it can ask before it waits for a command, such as whether to follow an assistant in its first start.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["when", "write"],
+            "additionalProperties": false,
+            "properties": {
+              "when": { "description": "Regular expression of the question, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
+              "write": { "description": "What is answered. Empty is only the key Enter.", "type": "string" }
+            }
+          }
+        },
+        "save": { "description": "Commands that keep its configuration when it is turned off.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
+        "configuration": { "description": "Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state.", "type": "string", "minLength": 1 },
         "start-seconds": { "description": "Longest time that it takes to start.", "type": "integer", "minimum": 1, "default": 600 }
       }
     },
@@ -64,12 +81,13 @@
     "source": {
       "type": "object",
       "required": ["kind"],
-      "properties": { "kind": { "enum": ["disk", "container", "learner", "cloud"] } },
+      "properties": { "kind": { "enum": ["disk", "container", "learner", "cloud", "simulator"] } },
       "allOf": [
         { "if": { "required": ["kind"], "properties": { "kind": { "const": "disk" } } }, "then": { "$ref": "#/$defs/disk" } },
         { "if": { "required": ["kind"], "properties": { "kind": { "const": "container" } } }, "then": { "$ref": "#/$defs/container" } },
         { "if": { "required": ["kind"], "properties": { "kind": { "const": "learner" } } }, "then": { "$ref": "#/$defs/learner" } },
-        { "if": { "required": ["kind"], "properties": { "kind": { "const": "cloud" } } }, "then": { "$ref": "#/$defs/cloud" } }
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "cloud" } } }, "then": { "$ref": "#/$defs/cloud" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "simulator" } } }, "then": { "$ref": "#/$defs/simulator" } }
       ]
     },
     "providers": {
@@ -170,6 +188,19 @@
         "architecture": { "$ref": "#/$defs/sourceArchitecture" },
         "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
         "reference": { "description": "Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. With `oci`, the name of a platform image without its date, such as `Canonical-Ubuntu-24.04-aarch64`, because only the latest ones are offered.", "type": "string", "minLength": 1 }
+      }
+    },
+    "simulator": {
+      "title": "Source `simulator`",
+      "description": "A device that the network simulator of the learner already has. Only for `os = \"other\"` with `shell`.",
+      "type": "object",
+      "required": ["service", "node"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": true,
+        "architecture": { "$ref": "#/$defs/sourceArchitecture" },
+        "service": { "description": "Simulator, in lower case, such as `cml` for Cisco Modeling Labs.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/id" },
+        "node": { "description": "Kind of device, as the simulator calls it, such as `iol-xe`.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }
       }
     }
   }

@@ -113,7 +113,7 @@ line = 14
 [[expected]]
 code = "newer-key"
 file = "images/appliance.toml"
-line = 5
+line = 6
 
 [[expected]]
 code = "newer-key"
@@ -154,6 +154,11 @@ line = 33
 code = "newer-key"
 file = "labs/office.toml"
 line = 61
+
+[[expected]]
+code = "newer-key"
+file = "labs/rollout.toml"
+line = 17
 
 [[expected]]
 code = "newer-key"
@@ -234,6 +239,16 @@ line = 5
 code = "newer-key"
 file = "scenarios/cloud.toml"
 line = 11
+
+[[expected]]
+code = "newer-key"
+file = "images/appliance.toml"
+line = 26
+
+[[expected]]
+code = "newer-key"
+file = "exercises/publish-service.toml"
+line = 6
 
 [[expected]]
 code = "newer-key"

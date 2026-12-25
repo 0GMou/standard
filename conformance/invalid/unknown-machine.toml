@@ -8,4 +8,4 @@ replace = 'machine = "switch"'
 [[expected]]
 code = "unknown-reference"
 file = "exercises/publish-service.toml"
-line = 42
+line = 43

@@ -74,11 +74,14 @@
     "machine": {
       "title": "Machine",
       "type": "object",
-      "required": ["id", "image", "cpus", "memory-mib", "disk-gib"],
+      "required": ["id", "cpus", "memory-mib", "disk-gib"],
+      "oneOf": [{ "required": ["image"] }, { "required": ["empty"] }],
+      "dependentRequired": { "empty": ["interfaces"] },
       "additionalProperties": false,
       "properties": {
         "id": { "description": "Identifier and host name.", "$ref": "common.schema.json#/$defs/hostId" },
         "image": { "description": "File name in images/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "image" },
+        "empty": { "description": "Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it.", "x-since": "0.3", "const": true },
         "cpus": { "description": "Virtual processors.", "$ref": "common.schema.json#/$defs/amount" },
         "memory-mib": { "description": "Memory.", "$ref": "common.schema.json#/$defs/amount" },
         "disk-gib": { "description": "Largest size of the system disk.", "type": "integer", "minimum": 1 },

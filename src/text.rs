@@ -18,6 +18,8 @@ pub enum Placeholder<'a> {
     Variable(&'a str),
     Parameter(&'a str),
     MachineAddress(&'a str),
+    /// Hardware address of its first card.
+    MachineHardware(&'a str),
     /// What identifies something of the cloud.
     Resource(&'a str),
     Malformed,
@@ -33,15 +35,16 @@ pub fn placeholders(text: &str) -> impl Iterator<Item = (Placeholder<'_>, &str)>
 
 fn classify<'a>(found: &Captures<'a>) -> Placeholder<'a> {
     let (_, [scope, name]) = found.extract();
-    let (name, address) = match name.strip_suffix(".address") {
-        Some(machine) if scope == "machine" => (machine, true),
-        _ => (name, false),
+    let (name, part) = match name.rsplit_once('.') {
+        Some((machine, part)) if scope == "machine" => (machine, part),
+        _ => (name, ""),
     };
     match scope {
         _ if found[0].starts_with("{{ ") || !NAME.is_match(name) => Placeholder::Malformed,
         "var" => Placeholder::Variable(name),
         "param" => Placeholder::Parameter(name),
-        "machine" if address => Placeholder::MachineAddress(name),
+        "machine" if part == "address" => Placeholder::MachineAddress(name),
+        "machine" if part == "mac" => Placeholder::MachineHardware(name),
         "resource" => Placeholder::Resource(name),
         _ => Placeholder::Malformed,
     }

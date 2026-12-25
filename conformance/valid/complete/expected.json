@@ -322,6 +322,59 @@
       ],
       "variables": []
     },
+    "install-by-network": {
+      "block": "network",
+      "console": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "from": "server",
+              "kind": "port",
+              "machine": "blank",
+              "open": true,
+              "port": 22,
+              "protocol": "tcp",
+              "retry-seconds": 600
+            }
+          ],
+          "id": "installed",
+          "points": 1,
+          "title": "It lets others in"
+        },
+        {
+          "checks": [
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "server",
+              "retry-seconds": 0,
+              "run": "grep -c {{machine.blank.mac}} /etc/ethers",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "kept",
+          "points": 1,
+          "title": "The server goes on knowing it"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "rollout",
+      "scored": true,
+      "solve": [],
+      "statement": "Install `blank`, whose card is `{{machine.blank.mac}}`, with the address `{{machine.blank.address}}`.",
+      "title": "Install a machine by the network",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
     "join-network": {
       "block": "network",
       "console": [],
@@ -898,6 +951,76 @@
         "net"
       ]
     },
+    "rollout": {
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [
+            {
+              "network": "rack"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false
+        },
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "empty": true,
+          "extra-disks": [],
+          "id": "blank",
+          "interfaces": [
+            {
+              "address": "10.80.0.20",
+              "network": "rack"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 3072,
+            "minimum": 2048
+          },
+          "nested-virtualization": false
+        }
+      ],
+      "networks": [
+        {
+          "cidr": "10.80.0.0/24",
+          "id": "rack",
+          "internet": false,
+          "kind": "ip"
+        }
+      ],
+      "prepare": [],
+      "providers": [
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "release": [],
+      "title": "A server and an empty machine",
+      "variables": []
+    },
     "single": {
       "keep-prepared": false,
       "learner-data": [],
@@ -1173,6 +1296,19 @@
       "variables": [
         "people"
       ]
+    },
+    "rollout": {
+      "lab": "rollout",
+      "prepare": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo {{machine.blank.mac}} {{machine.blank.address}} > /etc/ethers",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "A new machine",
+      "variables": []
     }
   },
   "standard": "0.3",

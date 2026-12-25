@@ -227,10 +227,11 @@ Machines and networks. A lab can serve many scenarios.
 | `cpus.ideal` | integer | required | Amount to give when the computer has room for it. |
 | `cpus.minimum` | integer | required | Below this amount the lab must not start. |
 | `disk-gib` | integer | required | Largest size of the system disk. |
+| `empty` | integer or variable |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. Since version 0.3. |
 | `extra-disks` | list |  | Additional empty disks. |
 | `extra-disks[].size-gib` | integer | required | Size of the disk. |
 | `id` | string | required | Identifier and host name. |
-| `image` | reference to image | required | File name in images/, without extension. |
+| `image` | reference to image |  | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. |
 | `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |
 | `interfaces[].network` | string | required | Network of the lab. |

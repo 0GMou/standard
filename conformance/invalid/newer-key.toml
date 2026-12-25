@@ -67,6 +67,11 @@ line = 25
 
 [[expected]]
 code = "newer-key"
+file = "labs/rollout.toml"
+line = 17
+
+[[expected]]
+code = "newer-key"
 file = "scenarios/bridge.toml"
 line = 5
 

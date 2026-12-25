@@ -155,6 +155,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
 | A machine that does not start, or whose `root` password nobody knows | `console = ["server"]` in the exercise, and break it in `prepare` |
+| Installing other machines by the network (PXE) | A machine with [`empty = true`](#an-empty-machine-that-is-installed-by-the-network) |
 | Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
 
 ### The account of the learner in a cloud
@@ -391,6 +392,75 @@ run = "registration-tool --remove"
 - **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab.
 - `secret = false` shows it when it is written, for what does not have to be hidden, and `pattern` tells when it does not have the right form.
 - Only ask for what is essential: the learner sees which certification asks for it and what for.
+
+### An empty machine that is installed by the network
+
+```toml
+# labs/rollout.toml
+title = "A server and an empty machine"
+
+[[networks]]
+id = "rack"
+cidr = "10.70.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 12
+interfaces = [{ network = "rack" }]
+
+[[machines]]
+id = "blank"
+empty = true
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "rack", address = "10.70.0.20" }]
+```
+
+```toml
+# scenarios/rollout.toml
+title = "A new machine"
+lab = "rollout"
+
+# What is not asked for is already done.
+[[prepare]]
+run = "apt-get update && apt-get install --yes dnsmasq && systemctl stop dnsmasq"
+timeout-seconds = 300
+```
+
+```toml
+# exercises/install-by-network.toml
+block = "accounts"
+title = "Install a machine by the network"
+scenario = "rollout"
+minutes = 60
+statement = """
+Prepare `server` so that `blank`, whose card is `{{machine.blank.mac}}`, installs itself by the network.
+It has to end with the address `{{machine.blank.address}}` and accept SSH.
+Turn it on when the server is ready, and grade when it has ended."""
+
+[[objectives]]
+id = "reserved"
+title = "Its address is reserved"
+checks = [{ kind = "command", run = "grep -rqi '{{machine.blank.mac}}.*{{machine.blank.address}}' /etc/dnsmasq.conf /etc/dnsmasq.d" }]
+
+[[objectives]]
+id = "installed"
+title = "It is installed and accepts SSH"
+checks = [{ kind = "port", machine = "blank", from = "server", port = 22, retry-seconds = 120 }]
+```
+
+- **It starts from its disk and, while that has nothing, from its networks.** It uses UEFI, without Secure Boot. The learner turns it off and on from the application.
+- **The application cannot enter in it**, before or after. It is checked from another machine: with `port` and `from`, or with a `command` that asks it something, for example by SSH.
+- Nobody gives it its `address`: it is the one that the server of the learner has to give it.
+- **It has no internet**, even if its network does. The packages have to come from the server or go through it.
+- It receives the memory of `minimum`. Installers often ask for 2 GiB or more.
+- In Hyper-V its screen can be seen. In the other environments there is only a text console: ask in the statement for the start to have `console=ttyS0`.
+- It works in Hyper-V, KVM and Proxmox, not in containers nor in a cloud.
 
 ### Network devices
 

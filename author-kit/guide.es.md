@@ -155,6 +155,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
 | Una máquina que no arranca, o cuya contraseña de `root` no sabe nadie | `console = ["server"]` en el ejercicio, y romperla en `prepare` |
+| Instalar otras máquinas por la red (PXE) | Una máquina con [`empty = true`](#una-máquina-vacía-que-se-instala-por-la-red) |
 | Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
 
 ### La cuenta del alumno en una nube
@@ -391,6 +392,75 @@ run = "registration-tool --remove"
 - **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio.
 - `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
 - Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
+
+### Una máquina vacía que se instala por la red
+
+```toml
+# labs/rollout.toml
+title = "Un servidor y una máquina vacía"
+
+[[networks]]
+id = "rack"
+cidr = "10.70.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 12
+interfaces = [{ network = "rack" }]
+
+[[machines]]
+id = "blank"
+empty = true
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "rack", address = "10.70.0.20" }]
+```
+
+```toml
+# scenarios/rollout.toml
+title = "Una máquina nueva"
+lab = "rollout"
+
+# Lo que no se pide montar ya está hecho.
+[[prepare]]
+run = "apt-get update && apt-get install --yes dnsmasq && systemctl stop dnsmasq"
+timeout-seconds = 300
+```
+
+```toml
+# exercises/install-by-network.toml
+block = "accounts"
+title = "Instalar una máquina por la red"
+scenario = "rollout"
+minutes = 60
+statement = """
+Prepara `server` para que `blank`, cuya tarjeta es `{{machine.blank.mac}}`, se instale sola por la red.
+Tiene que quedar con la dirección `{{machine.blank.address}}` y admitir SSH.
+Enciéndela cuando el servidor esté listo, y corrige cuando haya terminado."""
+
+[[objectives]]
+id = "reserved"
+title = "Su dirección está reservada"
+checks = [{ kind = "command", run = "grep -rqi '{{machine.blank.mac}}.*{{machine.blank.address}}' /etc/dnsmasq.conf /etc/dnsmasq.d" }]
+
+[[objectives]]
+id = "installed"
+title = "Está instalada y admite SSH"
+checks = [{ kind = "port", machine = "blank", from = "server", port = 22, retry-seconds = 120 }]
+```
+
+- **Arranca desde su disco y, mientras no tenga nada, desde sus redes.** Usa UEFI, sin arranque seguro. El alumno la apaga y la enciende desde la aplicación.
+- **La aplicación no puede entrar en ella**, ni antes ni después. Se comprueba desde otra máquina: con `port` y `from`, o con un `command` que le pregunte algo, por ejemplo por SSH.
+- `address` no se la da nadie: es la que tiene que darle el servidor del alumno.
+- **No tiene internet**, aunque su red lo tenga. Los paquetes tienen que salir del servidor o pasar por él.
+- Recibe la memoria de `minimum`. Los instaladores suelen pedir 2 GiB o más.
+- En Hyper-V se ve su pantalla. En los demás entornos solo hay una consola de texto: pide en el enunciado que el arranque lleve `console=ttyS0`.
+- Funciona en Hyper-V, KVM y Proxmox, no en contenedores ni en una nube.
 
 ### Equipos de red
 

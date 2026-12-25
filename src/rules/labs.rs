@@ -236,6 +236,9 @@ pub fn providers(certification: &Certification, lab: &str) -> BTreeSet<String> {
         .and_then(|lab| lab.value["cloud"]["service"].as_str())
         .map(|service| BTreeSet::from([format!("cloud:{service}")]));
     let machines = certification.machines(lab).iter().filter_map(|machine| {
+        if machine["empty"] == true {
+            return Some(["hyper-v", "kvm", "proxmox"].map(String::from).into());
+        }
         let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
         let sources = list(&image.value["sources"]).iter();
         Some(sources.flat_map(source_providers).collect())

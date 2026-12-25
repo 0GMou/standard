@@ -165,7 +165,7 @@ fn the_files_of_the_guides_go_with_the_example() {
             fs::write(folder.join(path), before + content).unwrap();
             written += 1;
         }
-        assert_eq!(written, 12);
+        assert_eq!(written, 15);
         // Some are of no use without the rest of a lab, and none is translated.
         let problems = found(&check(&folder).diagnostics, Severity::Error);
         assert_eq!(problems, BTreeSet::new(), "{guide}");

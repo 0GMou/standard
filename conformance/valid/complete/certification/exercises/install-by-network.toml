@@ -1,0 +1,14 @@
+block = "network"
+title = "Install a machine by the network"
+scenario = "rollout"
+statement = "Install `blank`, whose card is `{{machine.blank.mac}}`, with the address `{{machine.blank.address}}`."
+
+[[objectives]]
+id = "installed"
+title = "It lets others in"
+checks = [{ kind = "port", machine = "blank", from = "server", port = 22, retry-seconds = 600 }]
+
+[[objectives]]
+id = "kept"
+title = "The server goes on knowing it"
+checks = [{ kind = "command", run = "grep -c {{machine.blank.mac}} /etc/ethers" }]

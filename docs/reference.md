@@ -280,7 +280,7 @@ A disk that the application downloads.
 | --- | --- | --- | --- |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `checksum` | string | required | Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value. |
-| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
+| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `packaging` | `none`, `xz`, `gzip`, `zip`, `tar-xz`, `tar-gzip` | `none` | How the download is packed. An archive contains a single disk. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `size-mib` | integer | required | Size of the download. |
@@ -292,8 +292,11 @@ A disk that the learner gets and gives to the application, because it cannot be 
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `admitted` | list |  | The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here. |
+| `admitted[].checksum` | string | required | Checksum of the file, as `sha256:` and the hexadecimal value. |
+| `admitted[].name` | string | required | Name of the file in the official page, which the learner sees. |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
-| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
+| `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |

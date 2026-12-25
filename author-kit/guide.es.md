@@ -75,6 +75,27 @@ El [ejemplo](example) las tiene todas. Las cuatro primeras se escriben una vez y
 
 En un ejercicio, `prepare` es lo que debe existir antes de empezar, y `solve` es cómo lo resuelve la aplicación si el alumno se lo salta y otro ejercicio lo necesita. Cada objetivo tiene sus comprobaciones, y las que se repiten van en `checks/`, como [`private-folder.toml`](example/checks/private-folder.toml).
 
+## Sistemas que aporta el alumno
+
+Cuando un sistema no se puede compartir, el alumno lo descarga con su cuenta y elige el archivo en la aplicación. La imagen lleva una fuente `learner`:
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://vendor.example/downloads"
+format = "qcow2"
+instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales, no el instalador."
+admitted = [
+  { name = "system-10.1-x86_64-kvm.qcow2", checksum = "sha256:…" },
+]
+```
+
+- **Pide el disco, no la ISO.** Una ISO es el instalador: no arranca un laboratorio. El disco (`.qcow2`, `.vhdx`, `.vhd` o `.raw`) ya tiene el sistema instalado. Los fabricantes suelen publicarlo para máquinas virtuales o para la nube, con cloud-init.
+- **`admitted` es opcional.** Con esa lista, la aplicación calcula el SHA-256 del archivo y solo admite los que estén en ella. Añade una línea por cada archivo que hayas probado, y otra cuando el fabricante publique uno nuevo. Sin la lista, se admite cualquier disco.
+- **Copia la huella de la página oficial**, y comprueba que es la del disco y no la de la ISO.
+
 ## Consejos
 
 - **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.
@@ -100,5 +121,5 @@ Repite la ruta del archivo dentro de `translations/<idioma>/` y escribe solo los
 ## Qué no puedes incluir
 
 - Preguntas reales de examen, ni siquiera reescritas de memoria. Los acuerdos de los exámenes suelen prohibirlo.
-- Sistemas o programas cuya licencia impide compartirlos. Usa una fuente `learner`, que indica al alumno dónde conseguirlos.
+- Sistemas o programas cuya licencia impide compartirlos. Usa una fuente `learner`, como se explica en [Sistemas que aporta el alumno](#sistemas-que-aporta-el-alumno).
 - Contraseñas o claves privadas. Todo lo que hay en una certificación es público.

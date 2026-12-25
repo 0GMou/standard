@@ -66,7 +66,7 @@
       "uniqueItems": true,
       "items": { "enum": ["hyper-v", "kvm", "proxmox"] }
     },
-    "format": { "description": "Disk format. `iso` is an installer.", "enum": ["qcow2", "vhdx", "vhd", "raw", "iso"] },
+    "format": { "description": "Disk format. `iso` is an installer, and not a disk with the system already installed.", "enum": ["qcow2", "vhdx", "vhd", "raw", "iso"] },
     "disk": {
       "title": "Source `disk`",
       "description": "A disk that the application downloads.",
@@ -110,7 +110,22 @@
         "providers": { "$ref": "#/$defs/providers" },
         "url": { "description": "Official page to get it from.", "$ref": "common.schema.json#/$defs/httpsUrl" },
         "format": { "$ref": "#/$defs/format" },
-        "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" }
+        "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" },
+        "admitted": {
+          "description": "The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": ["name", "checksum"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "description": "Name of the file in the official page, which the learner sees.", "type": "string", "minLength": 1, "maxLength": 200 },
+              "checksum": { "description": "Checksum of the file, as `sha256:` and the hexadecimal value.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+            }
+          }
+        }
       }
     },
     "cloud": {

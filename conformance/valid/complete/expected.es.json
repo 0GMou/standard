@@ -519,6 +519,16 @@
       "os": "windows",
       "sources": [
         {
+          "admitted": [
+            {
+              "checksum": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "name": "evaluation-1.vhdx"
+            },
+            {
+              "checksum": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "name": "evaluation-2.vhdx"
+            }
+          ],
           "format": "vhdx",
           "id": "evaluation",
           "instructions": "Descarga el disco de evaluación.",

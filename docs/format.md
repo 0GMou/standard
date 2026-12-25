@@ -140,6 +140,24 @@ Each image lists its `sources`:
 | `container` | `container` |
 | `cloud` | `cloud:<service>` |
 
+With `learner`, an application must check that the file is a whole disk with the system already installed, and not its installer (`iso`), before using it. If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://vendor.example/downloads"
+format = "qcow2"
+instructions = "Sign in with your account and download the disk for virtual machines, not the installer."
+admitted = [
+  { name = "system-10.1-x86_64-kvm.qcow2", checksum = "sha256:…" },
+  { name = "system-10.2-x86_64-kvm.qcow2", checksum = "sha256:…" },
+]
+```
+
+An application may let the learner use a disk of their own in place of any `disk` source, if they ask for it.
+
 A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
 
 An environment can need another processor than the rest, as a cloud that only has Arm machines. Then the source for it declares its own `architecture`, and the exercises have to work with both.

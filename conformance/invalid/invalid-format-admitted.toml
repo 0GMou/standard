@@ -1,0 +1,11 @@
+description = 'An admitted file with a checksum of another kind.'
+
+[[changes]]
+file = "images/windows.toml"
+find = 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+replace = 'sha512:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+[[expected]]
+code = "invalid-format"
+file = "images/windows.toml"
+line = 14

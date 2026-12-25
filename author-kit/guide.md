@@ -75,6 +75,27 @@ The [example](example) has them all. The first four are written once and serve e
 
 In an exercise, `prepare` is what must exist before starting, and `solve` is how the application does it if the learner skips it and another exercise needs it. Each objective has its checks, and those that are repeated go in `checks/`, as [`private-folder.toml`](example/checks/private-folder.toml).
 
+## Systems that the learner provides
+
+When a system cannot be shared, the learner downloads it with their account and chooses the file in the application. The image has a `learner` source:
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://vendor.example/downloads"
+format = "qcow2"
+instructions = "Sign in with your account and download the disk for virtual machines, not the installer."
+admitted = [
+  { name = "system-10.1-x86_64-kvm.qcow2", checksum = "sha256:…" },
+]
+```
+
+- **Ask for the disk, not for the ISO.** An ISO is the installer: it does not start a lab. The disk (`.qcow2`, `.vhdx`, `.vhd` or `.raw`) already has the system installed. Manufacturers usually publish it for virtual machines or for the cloud, with cloud-init.
+- **`admitted` is optional.** With that list, the application calculates the SHA-256 of the file and only admits those that are in it. Add a line for each file that you have tried, and another one when the manufacturer publishes a new one. Without the list, any disk is admitted.
+- **Copy the checksum from the official page**, and make sure that it is the one of the disk and not the one of the ISO.
+
 ## Advice
 
 - **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.
@@ -100,5 +121,5 @@ Repeat the path of the file inside `translations/<language>/` and write only the
 ## What you cannot include
 
 - Real exam questions, even rewritten from memory. Exam agreements usually forbid it.
-- Systems or programs whose license forbids sharing them. Use a `learner` source, which tells the learner where to get it.
+- Systems or programs whose license forbids sharing them. Use a `learner` source, as [Systems that the learner provides](#systems-that-the-learner-provides) explains.
 - Private passwords or keys. Everything in a certification is public.

@@ -10,6 +10,10 @@ providers = ["hyper-v", "kvm"]
 url = "https://example.com/evaluation"
 format = "vhdx"
 instructions = "Download the evaluation disk."
+admitted = [
+  { name = "evaluation-1.vhdx", checksum = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+  { name = "evaluation-2.vhdx", checksum = "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+]
 
 [license]
 name = "Evaluation"

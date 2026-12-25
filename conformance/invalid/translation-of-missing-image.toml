@@ -1,0 +1,9 @@
+description = 'A translated image without the original one.'
+
+[[changes]]
+file = "translations/es/assets/other.svg"
+content = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/es/assets/other.svg"

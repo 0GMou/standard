@@ -1,0 +1,14 @@
+description = 'A link that the applications of the version for which it is written do not know.'
+base = "minimal"
+
+[[changes]]
+file = "files/notes.txt"
+content = 'Notes.'
+
+[[changes]]
+file = "lessons/only.md"
+content = 'Take [the notes](files/notes.txt).'
+
+[[expected]]
+code = "newer-key"
+file = "lessons/only.md"

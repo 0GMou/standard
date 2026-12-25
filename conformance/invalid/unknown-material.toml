@@ -1,0 +1,11 @@
+description = 'A section with something to consult that the exam does not have.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = '["manual"]'
+replace = '["book"]'
+
+[[expected]]
+code = "unknown-reference"
+file = "exams/parts.toml"
+line = 21

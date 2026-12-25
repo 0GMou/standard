@@ -152,6 +152,11 @@ fn lab_rules(
                 diagnostics.push(lab.diagnostic(Code::IdealBelowMinimum, &pointer, &[]));
             }
         }
+        if machine["learner-access"] == false && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let keys = ["`pages`, `learner-access = false`"];
+            diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+        }
         for (position, interface) in list(&machine["interfaces"]).iter().enumerate() {
             let pointer = format!("/machines/{index}/interfaces/{position}");
             let name = interface["network"].as_str().unwrap_or_default();
@@ -179,6 +184,24 @@ fn lab_rules(
             }
             if !addresses.insert((name, address)) {
                 diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+            }
+        }
+    }
+    let known = list(&certification.manifest.value["learner-data"]);
+    for (index, name) in strings(&lab.value["learner-data"]).enumerate() {
+        if !known.iter().any(|datum| datum["id"] == name) {
+            let pointer = format!("/learner-data/{index}");
+            let arguments = [name, "[[learner-data]]"];
+            diagnostics.push(lab.diagnostic(Code::UnknownReference, &pointer, &arguments));
+        }
+    }
+    // What is in the account cannot be kept with the machines.
+    if lab.value["keep-prepared"] == true {
+        for (index, step) in list(&lab.value["prepare"]).iter().enumerate() {
+            if step["resource"].is_string() {
+                let pointer = format!("/prepare/{index}/resource");
+                let keys = ["`keep-prepared`, `resource`"];
+                diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
             }
         }
     }

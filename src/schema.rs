@@ -246,6 +246,43 @@ pub fn visit(root: Node, value: &Value, action: &mut dyn FnMut(&str, &Value, &[N
     walk(&root.applicable(value), "", value, action);
 }
 
+/// Takes away the keys that start with `x-` from the tables with known keys. They belong to the author
+/// and their tools. Returns their pointers.
+pub fn drop_own_keys(root: Node, value: &mut Value) -> Vec<String> {
+    fn walk(nodes: &[Node], pointer: &str, value: &mut Value, dropped: &mut Vec<String>) {
+        match value {
+            Value::Object(entries) => {
+                let is_closed = |node: &Node| node.schema["additionalProperties"] == false;
+                if nodes.iter().any(is_closed) {
+                    entries.retain(|key, _| {
+                        let is_own = key.starts_with("x-");
+                        dropped.extend(is_own.then(|| join(pointer, key)));
+                        !is_own
+                    });
+                }
+                for (key, value) in entries {
+                    walk(
+                        &entry(nodes, key, value),
+                        &join(pointer, key),
+                        value,
+                        dropped,
+                    );
+                }
+            }
+            Value::Array(items) => {
+                for (index, value) in items.iter_mut().enumerate() {
+                    let pointer = join(pointer, &index.to_string());
+                    walk(&item(nodes, value), &pointer, value, dropped);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut dropped = Vec::new();
+    walk(&root.applicable(value), "", value, &mut dropped);
+    dropped
+}
+
 /// Writes the default of every missing value.
 pub fn apply_defaults(root: Node, value: &mut Value) {
     fn walk(nodes: &[Node], value: &mut Value) {

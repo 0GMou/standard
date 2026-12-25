@@ -26,16 +26,19 @@ Cómo crear una certificación: un curso completo con teoría, preguntas, práct
 
 ## Probarla en la aplicación
 
-1. Genera el índice, que es lo que lee la aplicación:
+1. En **Catálogo**, elige **Vincular un catálogo** y escribe la ruta de la carpeta `mi-catalogo`.
+2. Instala la certificación. Desde ese momento, lo que guardas en la carpeta se ve en la aplicación al cabo de un par de segundos, sin cambiar `version` ni generar el índice. Si hay un error, la página lo dice, con su archivo y su línea, y se sigue viendo lo último que estaba bien.
+3. En cada ejercicio, elige **Probar la solución**. La aplicación lo prepara, lo corrige, ejecuta sus pasos `solve` y lo corrige otra vez. Al principio debe fallar, y al final debe estar todo conseguido.
+4. Haz también los ejercicios como un alumno, siguiendo tu propia solución escrita.
 
-   ```sh
-   validator index .
-   ```
+Para probar todos los ejercicios seguidos, por ejemplo antes de publicar, usa la aplicación desde una terminal:
 
-2. En **Catálogo**, elige **Vincular un catálogo** y escribe la ruta de la carpeta `mi-catalogo`.
-3. Instala la certificación y haz cada ejercicio como un alumno. Corrígelo antes de resolverlo, para ver que falla, y otra vez después.
+```sh
+platform --test mi-catalogo
+platform --test mi-catalogo --only mi-certificacion/create-user
+```
 
-Cuando cambies algo, sube `version` en `certification.toml`, genera el índice otra vez y elige **Buscar novedades** en **Catálogo**.
+Dice cómo ha ido cada uno y termina con un error si alguno falla, así que también sirve en un servicio de integración continua que tenga máquinas virtuales. No toca lo que tienes en la aplicación. En PowerShell de Windows, añade `| Out-Host` para ver lo que dice. Lo que mira `procedure` no se puede probar así, porque depende de los programas que usa una persona.
 
 ## Crearla con una IA
 
@@ -53,7 +56,7 @@ Después ejecuta `validator check` y pásale los errores hasta que no quede ning
 
 ## Orden de trabajo
 
-1. **Bloques**, en `certification.toml`: los temas.
+1. **Bloques**, en `certification.toml`: los temas. Si el examen publica sus objetivos, cópialos en [`syllabus`](#el-temario).
 2. **Teoría**, en `lessons/`: un `.toml` con el bloque y el título, y un `.md` con el texto.
 3. **Preguntas**, en `questions/`.
 4. **Práctica**: primero la imagen y después el laboratorio, las variables, el escenario y los ejercicios.
@@ -146,14 +149,24 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una o varias máquinas Linux | Como en el ejemplo, con más `[[machines]]` y una red en `[[networks]]` |
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
+| Gestionar una nube desde una máquina, o unir las dos | Un laboratorio con [máquinas y nube](#máquinas-y-nube-a-la-vez) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
 | Máquinas Windows, o un dominio | Una imagen con [`editions`](#windows), y `restart = true` en los pasos que lo necesiten |
+| Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
+| Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
+| Automatizar algo, como con Ansible o un script | Un ejercicio que se comprueba en [máquinas limpias](#comprobar-en-máquinas-limpias) |
+| Ver en el navegador la página de un servidor o de un panel | [`pages`](#páginas-de-una-máquina) en la máquina |
+| Partes con su propio tiempo, descansos o una nota mínima en cada una | Un [simulacro por partes](#simulacros-por-partes) |
+| Un caso con varias preguntas que van juntas | `together = true` en el conjunto de preguntas |
+| Cálculos, órdenes a medio escribir o señalar en un dibujo | Los [tipos de pregunta](#tipos-de-pregunta) `number`, `gaps` y `hotspot` |
 | Una máquina que no arranca, o cuya contraseña de `root` no sabe nadie | `console = ["server"]` en el ejercicio, y romperla en `prepare` |
 | Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
+
+[«El faro de Cantil»](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) es una certificación inventada que usa casi todo lo que sigue.
 
 ### La cuenta del alumno en una nube
 
@@ -200,9 +213,73 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 
 - La aplicación crea lo de `prepare`, corrige lo que hay en la cuenta y lo borra al terminar. `{{resource.id}}` es lo que identifica en la nube a un recurso ya creado.
 - Un ejercicio que lleva `requires` parte de lo que dejó el anterior. Si el alumno se lo salta, la aplicación lo crea con su `solve`.
-- `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos. La aplicación rechaza los que gestionan claves o permisos, como `AWS::IAM::Role`.
+- `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos. La aplicación rechaza los que gestionan claves o permisos, como `AWS::IAM::Role`, y los que no pueden existir sin un rol, como `AWS::Lambda::Function`, porque la clave del laboratorio no puede asignarlo. Tampoco admite `AWS::SSM::Association` ni `AWS::SSM::MaintenanceWindowTask`, que ejecutan órdenes en máquinas que el alumno ya tenía. Con un tipo que puede llevar un rol, como `AWS::EC2::Instance`, el laboratorio no se abre si el alumno ya tiene algo de ese tipo con uno, o si AWS no dice si lo lleva, como en `AWS::EC2::LaunchTemplate`.
 - **Puede costar dinero al alumno.** Elige recursos gratuitos siempre que puedas, y dilo en el enunciado cuando no lo sean.
 - La aplicación solo hace estos laboratorios con `aws`.
+
+### Máquinas y nube a la vez
+
+```toml
+# labs/bridge.toml
+title = "Una oficina con parte en la nube"
+
+[cloud]
+service = "aws"
+permissions = ["Crear y borrar redes y sus partes, en una región"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Oficina y nube"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# Va después, así que ya sabe cómo se llama la red.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Ampliar la oficina"
+scenario = "bridge"
+statement = "En la red que dice `/etc/remote.conf`, crea la parte `desks`, con el rango `10.60.30.0/24`. Escribe ese rango en `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "La parte existe"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "La oficina la conoce"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- Las máquinas se crean en el equipo del alumno, en su servidor o en una nube, como las de cualquier laboratorio.
+- **La clave de la cuenta no llega a las máquinas.** Si hace falta en una, el alumno la copia desde la aplicación y la pega allí. Dura una hora. Instala en `prepare` la herramienta que vaya a usar.
+- **Al volver a empezar un ejercicio se vacía la cuenta y se prepara todo otra vez.** Lo que tarda en instalarse va en el `prepare` del laboratorio, sin ningún `resource`: así solo se hace una vez.
+- Todavía no se pueden usar en un simulacro.
 
 ### Una red sin direcciones
 
@@ -357,6 +434,99 @@ checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://loc
 - **Cada adaptador se llama como su red**, por ejemplo `lan`.
 - **El escritorio necesita memoria.** Prueba el laboratorio con el mínimo que escribas, y cuenta cuánto suman todas las máquinas.
 
+### Un laboratorio que tarda en prepararse
+
+```toml
+# labs/cluster.toml
+title = "Clúster de dos máquinas"
+keep-prepared = true
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+machine = "first"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
+timeout-seconds = 900
+```
+
+La aplicación hace estos pasos la primera vez, apaga las máquinas y las guarda. Los laboratorios siguientes empiezan desde ahí, y en segundos o pocos minutos están listos para el `prepare` del escenario.
+
+- **Todo tiene que volver solo después de reiniciar**: activa los servicios y no dejes nada solo en memoria o en `/tmp`.
+- **Lo que cambia cada vez va en el escenario.** Las variables del laboratorio conservan el valor de la primera vez.
+- **Espera a que termine lo que ponen en marcha los pasos**, por ejemplo con `kubectl wait`: cuando acaba el último, las máquinas se apagan.
+- **Ocupa disco**: una copia del disco de cada máquina, que el alumno puede borrar en Ajustes.
+- Cambiar el laboratorio, sus imágenes, `scripts/` o `files/` lo prepara otra vez.
+
+### Datos que aporta el alumno
+
+Para lo que solo tiene el alumno, como la clave de una suscripción o una licencia:
+
+```toml
+# certification.toml, al final
+[[learner-data]]
+id = "activation-key"
+title = "Clave de activación"
+instructions = "Entra con tu cuenta y crea una clave. Sirve para instalar los paquetes de los ejercicios."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Servidor registrado"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- La aplicación lo pide una vez, antes de crear el primer laboratorio que lo necesita, y lo guarda en el almacén de claves de su sistema. No aparece en el registro, ni en las copias, ni en la certificación.
+- **Llega a los pasos `run` y `script` como variable de entorno**: `LEARNER_` y su `id`, en mayúsculas y con `_`. No se puede poner en los textos, en los archivos ni en las comprobaciones.
+- **`release` devuelve lo que la máquina ocupa fuera**, y se ejecuta antes de borrarla. Sin él, cada laboratorio borrado seguiría contando en la cuenta del alumno. Tiene diez minutos en total, pidan lo que pidan sus pasos, y después el laboratorio se borra en cualquier caso.
+- **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio. Cuando el alumno cambia o borra el dato, se borra lo que se guardó con él.
+- `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
+- Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
+
 ### Equipos de red
 
 ```toml
@@ -399,6 +569,191 @@ exercises = ["create-user", "share-folder"]
 
 Sin `shared-machines`, cada ejercicio tiene su propio punto de partida, y un error en uno no afecta a los demás. Con esa clave, los del mismo escenario ocurren a la vez en las mismas máquinas, como en los exámenes que tienen un solo entorno.
 
+### Simulacros por partes
+
+```toml
+# exams/watch.toml
+title = "Una guardia entera"
+duration-minutes = 40
+pass = { score = 60, official = false }
+navigation = "by-section"
+
+[[sections]]
+id = "theory"
+title = "Antes de subir"
+questions = ["basics", "lamp"]
+quotas = { basics = 2 }
+minimum = 50
+duration-minutes = 15
+break-minutes = 5
+allowed-material = []
+
+[[sections]]
+id = "practice"
+title = "En la torre"
+exercises = ["automate-web"]
+```
+
+`duration-minutes` es el tiempo de esa parte, dentro del total. `break-minutes` es el descanso que puede tomarse después, con los relojes parados. `minimum` es el porcentaje sin el que no se aprueba, aunque la nota total llegue. `quotas` dice cuántas preguntas salen de cada conjunto.
+
+### Comprobar en máquinas limpias
+
+```toml
+# labs/site.toml
+title = "Dos servidores web"
+
+[[networks]]
+id = "office"
+cidr = "10.0.0.0/24"
+
+[[machines]]
+id = "control"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.10" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+
+[[machines]]
+id = "web1"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.11" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+
+[[machines]]
+id = "web2"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.12" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+```
+
+```toml
+# scenarios/site.toml
+title = "Dos servidores web"
+lab = "site"
+```
+
+```toml
+# exercises/automate-web.toml
+block = "files"
+title = "Automatizar los servidores web"
+scenario = "site"
+statement = "Escribe `~/site.yml` en `control`. Debe dejar `web1` y `web2` con el servicio web en marcha."
+clean = ["web1", "web2"]
+
+[[apply]]
+machine = "control"
+as-learner = true
+run = "ansible-playbook ~/site.yml"
+timeout-seconds = 600
+
+[[objectives]]
+id = "running"
+title = "El servicio está en marcha en las dos máquinas"
+checks = [
+  { kind = "service", machine = "web1", name = "nginx", running = true },
+  { kind = "service", machine = "web2", name = "nginx", running = true },
+]
+```
+
+Al corregir, `web1` y `web2` vuelven a como las dio el ejercicio, se ejecuta lo de `apply` y se comprueba el resultado. Así se sabe que lo hace la automatización, y no que el alumno lo hizo a mano. Después lo recupera todo como lo dejó. Lo que escribe el alumno tiene que estar en una máquina que no esté en `clean`. Los pasos `prepare` del escenario dejan antes lo que la automatización necesita: aquí, Ansible en `control` y su clave SSH en las otras dos.
+
+### Páginas de una máquina
+
+En el laboratorio:
+
+```toml
+[[machines]]
+id = "control"
+pages = [{ id = "panel", title = "El panel", port = 8080 }]
+```
+
+La aplicación pone un botón que abre esa página en el navegador del alumno, sin dar internet al laboratorio ni abrir su red. Con `scheme = "https"`, el navegador avisa si no conoce el certificado.
+
+### El temario
+
+En `certification.toml`:
+
+```toml
+report = "https://github.com/mi-cuenta/mi-catalogo/issues"
+
+[[syllabus]]
+id = "permissions"
+block = "accounts"
+number = "1.2"
+title = "Gestionar los permisos de los archivos"
+```
+
+Después, cada lección, conjunto de preguntas o ejercicio dice qué puntos trabaja: `covers = ["permissions"]`. El validador avisa de los puntos que nada cubre, y el alumno ve cómo lleva cada uno y cómo le ha ido en ellos en el simulacro. `report` es la página en la que puede avisar de un error.
+
+### Tipos de pregunta
+
+```toml
+# questions/lamp.toml
+block = "files"
+title = "La lámpara"
+
+[[questions]]
+id = "turns"
+kind = "number"
+text = "¿Cuántas vueltas da en un minuto?"
+value = 15
+tolerance = 0.5
+unit = "vueltas"
+
+[[questions]]
+id = "order"
+kind = "gaps"
+text = "Completa la orden: `systemctl {{gap.action}} --now {{gap.service}}`"
+gaps = [
+  { id = "action", accepted = ["enable"], decoys = ["start", "reload"] },
+  { id = "service", accepted = ["lamp", "lamp.service"] },
+]
+
+[[questions]]
+id = "who"
+kind = "hotspot"
+text = "¿Qué máquina hace girar la lámpara?"
+image = "assets/plan.svg"
+answers = ["beacon"]
+areas = [
+  { id = "control", title = "Máquina de la izquierda", x = 7, y = 28, width = 26, height = 44 },
+  { id = "beacon", title = "Máquina de la derecha", x = 67, y = 28, width = 26, height = 44 },
+]
+
+[[questions]]
+id = "best"
+kind = "single"
+text = "¿Cuál es la mejor forma de dejarla lista?"
+answer = "script"
+options = [
+  { id = "script", text = "Con un script", explanation = "Da siempre el mismo resultado." },
+  { id = "notes", text = "A mano, con una lista", explanation = "Funciona, pero depende de quien la siga.", credit = 0.5 },
+]
+```
+
+Un hueco con `decoys` se elige de una lista, y sin ellos se escribe. Las medidas de un área son porcentajes de la imagen. `credit` da parte de los puntos a una opción que funciona pero no es la mejor. Los demás tipos son `multiple`, `order`, `match` y `text`.
+
+### Lo que puede llevar una lección
+
+```markdown
+![Vuelta de la lámpara de noche](assets/lamp.webm "assets/lamp.vtt")
+
+> [!WARNING]
+> Lo que solo se hace a mano se pierde con la máquina.
+
+Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercises/create-user.toml).
+```
+
+- Imágenes, vídeos y sonidos van en `assets/`, y se escriben igual. Entre comillas van los subtítulos, y entre corchetes lo que se dice a quien no los ve.
+- Los avisos son `NOTE`, `TIP`, `IMPORTANT`, `WARNING` y `CAUTION`.
+- Un enlace a `files/` se descarga, y uno a otra lección, unas preguntas, un ejercicio o un simulacro lleva a él.
+- Un archivo de `assets/` o de `files/` puede tener su traducción, en `translations/<idioma>/` y con la misma ruta.
+
 ### Qué versión declarar
 
 `standard` dice qué versión del formato usas. Las aplicaciones nuevas leen las certificaciones anteriores, así que no hay que cambiarla sin motivo. La referencia indica desde qué versión existe cada clave, y el validador avisa si usas una más nueva que la declarada.
@@ -406,14 +761,15 @@ Sin `shared-machines`, cada ejercicio tiene su propio punto de partida, y un err
 ## Consejos
 
 - **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.
-- **Un objetivo, una idea.** El alumno ve cuáles ha fallado.
+- **Un objetivo, una idea.** El alumno ve cuáles ha fallado. Con `advice` le dices además qué repasar cuando falla.
+- **Guarda tus notas en la propia certificación**, con claves que empiecen por `x-`, como `x-reviewed = "2027-01-15"`. La aplicación no las mira.
 - **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`.
 - **Declara el mínimo que hayas probado.** Por debajo de él, la aplicación no arranca el laboratorio.
 - **No cuentes con el nombre de un disco adicional.** Puede ser `sda` en un arranque y `sdb` en el siguiente. Busca el que no tiene particiones, o búscalo por su tamaño, y móntalo por su UUID.
 - **Usa descargas de una versión exacta**, nunca la dirección de la última. Su contenido cambia y la huella dejaría de coincidir.
 - **Copia la huella** que publica quien hace el sistema. Se admiten SHA-256 y SHA-512.
 - **Indica de dónde salen los datos del examen**, en `sources`, con la fecha. Si la nota de corte no se publica, usa `official = false`.
-- **Sube `version`** cada vez que publiques, y `revision` en lo que ahora pida algo distinto.
+- **Sube `version`** cada vez que publiques, cuenta los cambios en `CHANGELOG.md`, y `revision` en lo que ahora pida algo distinto.
 
 ## Traducirla
 

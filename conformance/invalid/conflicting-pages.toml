@@ -1,0 +1,13 @@
+description = 'Pages of a machine in which the learner does not enter.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'learner-access = false'
+replace = '''
+learner-access = false
+pages = [{ id = "site", title = "Site", port = 80 }]'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "labs/office.toml"
+line = 53

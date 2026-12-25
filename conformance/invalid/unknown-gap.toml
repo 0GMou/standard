@@ -1,0 +1,16 @@
+description = 'A gap in the text that nothing declares.'
+
+[[changes]]
+file = "questions/case.toml"
+find = '--{{gap.action}} '
+replace = '--{{gap.action}} {{gap.name}} '
+
+[[expected]]
+code = "unknown-reference"
+file = "questions/case.toml"
+line = 25
+
+[[expected]]
+code = "translation-variables"
+file = "translations/es/questions/case.toml"
+line = 7

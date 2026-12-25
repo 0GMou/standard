@@ -8,4 +8,4 @@ replace = 'hints = ["Read <b>the</b> help of'
 [[expected]]
 code = "html-not-allowed"
 file = "exercises/create-user.toml"
-line = 6
+line = 7

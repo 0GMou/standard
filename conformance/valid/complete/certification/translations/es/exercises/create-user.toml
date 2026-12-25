@@ -4,3 +4,4 @@ hints = ["Lee la ayuda de `useradd`.", "La opción es `-u`."]
 
 [objectives.exists]
 title = "El usuario {{var.user}} existe"
+advice = "Repasa [las cuentas](lessons/accounts.md)."

@@ -1,0 +1,23 @@
+description = 'A lab that keeps something that is in the account of the learner.'
+
+[[changes]]
+file = "labs/account.toml"
+find = 'title = "Cloud account"'
+replace = '''
+title = "Cloud account"
+keep-prepared = true'''
+
+[[changes]]
+file = "labs/account.toml"
+find = 'resources = ["network"]'
+replace = '''
+resources = ["network"]
+
+[[prepare]]
+resource = "network"
+name = "office"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "labs/account.toml"
+line = 10

@@ -1,0 +1,14 @@
+title = "Un caso"
+
+[questions.time]
+unit = "segundos"
+
+[questions.rule]
+text = "Completa la orden: `firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}`"
+gaps.protocol.decoys = ["icmp", "igmp"]
+
+[questions.place]
+areas.client.title = "Máquina de la izquierda"
+
+[questions.best]
+options.group.explanation = "Funciona, pero abre más de lo necesario."

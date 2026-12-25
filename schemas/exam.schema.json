@@ -53,8 +53,25 @@
             "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
           },
           "count": { "description": "How many questions and exercises to pick at random. Without it, all of them.", "type": "integer", "minimum": 1 },
+          "quotas": {
+            "description": "How many questions to pick at random from some of the sets, such as `{ accounts = 5, storage = 3 }`. The other sets give all of theirs. If there is a `count`, it picks from what these leave.",
+            "x-since": "0.3",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "integer", "minimum": 1 }
+          },
           "shuffle": { "description": "Whether to change their order. Dependencies between exercises are always respected.", "type": "boolean", "default": true },
-          "weight": { "description": "Share of the final score. Either every section has it or none does.", "type": "number", "exclusiveMinimum": 0 }
+          "weight": { "description": "Share of the final score. Either every section has it or none does.", "type": "number", "exclusiveMinimum": 0 },
+          "minimum": { "description": "Lowest percentage of the points of the section. Below it the exam is not passed, whatever its score is.", "x-since": "0.3", "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+          "duration-minutes": { "description": "Time limit of the section, inside that of the exam. When it ends, the next section begins. It needs `navigation` to be `by-section` or `forward-only`.", "x-since": "0.3", "type": "integer", "minimum": 1 },
+          "break-minutes": { "description": "Longest rest after the section, with the clock stopped. It needs `navigation` to be `by-section` or `forward-only`.", "x-since": "0.3", "type": "integer", "minimum": 1 },
+          "allowed-material": {
+            "description": "What may be consulted in this section, by its identifiers. Without it, all that of the exam.",
+            "x-since": "0.3",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/id" }
+          }
         }
       }
     },
@@ -64,7 +81,7 @@
       "default": "blocks"
     },
     "pausable": { "description": "Whether the clock can be stopped.", "type": "boolean", "default": false },
-    "navigation": { "description": "`free` allows going back. `forward-only` does not.", "enum": ["free", "forward-only"], "default": "free" },
+    "navigation": { "description": "`free` allows going back. `forward-only` does not. `by-section` allows it inside each section, but not to the previous ones, since version 0.3.", "enum": ["free", "by-section", "forward-only"], "default": "free" },
     "timer": { "description": "`floating` stays above every window. `page` is only on the page.", "enum": ["floating", "page"], "default": "floating" },
     "internet": {
       "description": "`allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts.",

@@ -1,0 +1,13 @@
+description = 'Subtitles that no browser reads.'
+
+[[changes]]
+file = "translations/es/assets/tour.vtt"
+content = '''
+1
+00:00:00,000 --> 00:00:02,000
+Esta es la oficina.
+'''
+
+[[expected]]
+code = "invalid-format"
+file = "translations/es/assets/tour.vtt"

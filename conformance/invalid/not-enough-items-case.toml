@@ -1,0 +1,11 @@
+description = 'A case counts as only one item.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = 'count = 1'
+replace = 'count = 2'
+
+[[expected]]
+code = "not-enough-items"
+file = "exams/parts.toml"
+line = 10

@@ -1,0 +1,11 @@
+description = 'The answer of a number is a variable that is not one.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'value = "{{var.service-port}}"'
+replace = 'value = "{{var.service}}"'
+
+[[expected]]
+code = "not-a-number"
+file = "questions/case.toml"
+line = 12

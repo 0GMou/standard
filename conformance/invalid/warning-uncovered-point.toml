@@ -1,0 +1,11 @@
+description = 'A point of the syllabus on which nothing works.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'covers = ["services"]'
+replace = 'covers = []'
+
+[[expected]]
+code = "uncovered-point"
+file = "certification.toml"
+line = 33

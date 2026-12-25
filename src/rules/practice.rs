@@ -16,6 +16,7 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
     for (id, lab) in &certification.data[&Kind::Lab] {
         let place = Place::new(certification, lab, id);
         place.steps("prepare", diagnostics);
+        place.steps("release", diagnostics);
     }
     for scenario in certification.data[&Kind::Scenario].values() {
         let lab = scenario.value["lab"].as_str().unwrap_or_default();
@@ -26,8 +27,10 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         let place = Place::new(certification, exercise, lab);
         place.steps("prepare", diagnostics);
         place.steps("solve", diagnostics);
+        place.steps("apply", diagnostics);
         place.objectives(diagnostics);
         place.consoles(lab, diagnostics);
+        place.clean(diagnostics);
         dependencies(certification, exercise, diagnostics);
     }
     cycles(certification, diagnostics);
@@ -137,6 +140,14 @@ impl<'a> Place<'a> {
         let node = Node::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
+            if step.get("resource").is_some() && key == "release" {
+                let keys = ["`release`, `resource`"];
+                let conflict = self
+                    .document
+                    .diagnostic(Code::ConflictingKeys, &pointer, &keys);
+                diagnostics.push(conflict);
+                continue;
+            }
             if step.get("resource").is_some() {
                 self.resource(step, &pointer, diagnostics);
                 continue;
@@ -171,26 +182,86 @@ impl<'a> Place<'a> {
 
     /// The machines that are only used through their console.
     fn consoles(&self, lab: &str, diagnostics: &mut Vec<Diagnostic>) {
-        let consoles: Vec<_> = strings(&self.document.value["console"]).collect();
-        for (index, id) in consoles.iter().enumerate() {
-            let machine = self.machines.iter().find(|machine| machine["id"] == *id);
+        self.known("console", diagnostics);
+        for (index, id) in strings(&self.document.value["console"]).enumerate() {
+            let machine = self.machines.iter().find(|machine| machine["id"] == id);
             let image = machine.and_then(|machine| machine["image"].as_str());
             let image = image.and_then(|image| self.certification.get(Kind::Image, image));
             let system = image.and_then(|image| image.value["os"].as_str());
-            let (code, arguments) = match (machine, system) {
-                (None, _) => (Code::UnknownReference, [*id, "[[machines]]"]),
-                (_, Some(system)) if system != "linux" => {
-                    (Code::UnsupportedBySystem, ["console", system])
-                }
-                _ => continue,
-            };
-            let pointer = format!("/console/{index}");
-            diagnostics.push(self.document.diagnostic(code, &pointer, &arguments));
+            if let Some(system) = system.filter(|system| *system != "linux") {
+                let pointer = format!("/console/{index}");
+                diagnostics.push(self.document.diagnostic(
+                    Code::UnsupportedBySystem,
+                    &pointer,
+                    &["console", system],
+                ));
+            }
         }
+        let has_consoles = !list(&self.document.value["console"]).is_empty();
         let providers = labs::providers(self.certification, lab);
         let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");
-        if !consoles.is_empty() && !providers.is_empty() && providers.iter().all(lacks_it) {
+        if has_consoles && !providers.is_empty() && providers.iter().all(lacks_it) {
             diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
+        }
+    }
+
+    /// Whether the machines of a list exist.
+    fn known(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+        for (index, id) in strings(&self.document.value[key]).enumerate() {
+            if !self.machines.iter().any(|machine| machine["id"] == id) {
+                let pointer = format!("/{key}/{index}");
+                let arguments = [id, "[[machines]]"];
+                diagnostics.push(self.document.diagnostic(
+                    Code::UnknownReference,
+                    &pointer,
+                    &arguments,
+                ));
+            }
+        }
+    }
+
+    /// What is checked as it was at the beginning, after applying what the learner has made.
+    fn clean(&self, diagnostics: &mut Vec<Diagnostic>) {
+        self.known("clean", diagnostics);
+        let value = &self.document.value;
+        let clean: BTreeSet<_> = strings(&value["clean"]).collect();
+        let is_clean =
+            |machine: &Value| machine["id"].as_str().is_some_and(|id| clean.contains(id));
+        if !clean.is_empty() && self.machines.iter().all(is_clean) {
+            diagnostics.push(self.document.diagnostic(Code::NothingKept, "/clean", &[]));
+        }
+        for key in ["clean", "apply"] {
+            if list(&value[key]).is_empty() {
+                continue;
+            }
+            let mut conflict = |other: &str| {
+                let keys = format!("`{key}`, `{other}`");
+                diagnostics.push(self.document.diagnostic(
+                    Code::ConflictingKeys,
+                    &format!("/{key}"),
+                    &[&keys],
+                ));
+            };
+            // One that does not start cannot be applied anything.
+            if !list(&value["console"]).is_empty() {
+                conflict("console");
+            }
+            // The account has no points to come back to.
+            if self.cloud.is_some() {
+                conflict("cloud");
+            }
+        }
+    }
+
+    /// What the learner used is only known in the machines that they left.
+    fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+        let mut clean = strings(&self.document.value["clean"]);
+        if check["kind"] == "procedure" && clean.any(|id| check["machine"] == id) {
+            let keys = ["`clean`, `procedure`"];
+            diagnostics.push(
+                self.document
+                    .diagnostic(Code::ConflictingKeys, pointer, &keys),
+            );
         }
     }
 
@@ -214,6 +285,7 @@ impl<'a> Place<'a> {
                 if !wrong.contains(&origin) {
                     let reused = checks[origin].get("use").is_some();
                     self.check(&check, reused, &pointer_of(origin), diagnostics);
+                    self.unknown_uses(&check, &pointer_of(origin), diagnostics);
                 }
             }
         }

@@ -35,6 +35,7 @@
       "items": { "type": "string", "minLength": 1 }
     },
     "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "report": { "description": "Page where whoever finds a mistake can tell it.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/httpsUrl" },
     "blocks": {
       "description": "Thematic blocks, in order.",
       "type": "array",
@@ -47,6 +48,43 @@
           "id": { "description": "Identifier used by lessons, questions and exercises.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
           "description": { "description": "What it covers.", "$ref": "common.schema.json#/$defs/markdown" }
+        }
+      }
+    },
+    "syllabus": {
+      "description": "What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "title": "Point of the syllabus",
+        "type": "object",
+        "required": ["id", "block", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier used by `covers`.", "$ref": "common.schema.json#/$defs/id" },
+          "block": { "description": "Block in which it is shown.", "$ref": "common.schema.json#/$defs/id", "x-ref": "block" },
+          "number": { "description": "How the original document calls it, such as `2.1`.", "type": "string", "minLength": 1, "maxLength": 20 },
+          "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" }
+        }
+      }
+    },
+    "learner-data": {
+      "description": "What the learner has to give to some lab, such as the key of a subscription.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "instructions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier used by the labs.", "$ref": "common.schema.json#/$defs/id" },
+          "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+          "instructions": { "description": "What it is for and how to get it.", "$ref": "common.schema.json#/$defs/markdown" },
+          "url": { "description": "Official page to get it.", "$ref": "common.schema.json#/$defs/httpsUrl" },
+          "pattern": { "description": "Regular expression that the whole value has to match.", "type": "string", "minLength": 1, "x-regex": true },
+          "secret": { "description": "Whether it is hidden when it is written and in what the machines say.", "type": "boolean", "default": true }
         }
       }
     }

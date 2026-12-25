@@ -211,6 +211,7 @@
         "name": { "description": "Name of `resource`, as the check `cloud-resource` looks for it.", "type": "string", "minLength": 1 },
         "properties": { "description": "Properties of `resource`, as the provider calls them.", "type": "object" },
         "as-learner": { "$ref": "#/$defs/asLearner" },
+        "restart": { "description": "Restart the machine when the step ends, and wait until it answers. Only what asks for it needs it, such as a new domain.", "x-since": "0.3", "type": "boolean", "default": false },
         "timeout-seconds": { "$ref": "#/$defs/timeout" }
       }
     },

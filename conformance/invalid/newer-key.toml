@@ -22,8 +22,18 @@ line = 13
 
 [[expected]]
 code = "newer-key"
+file = "images/windows.toml"
+line = 25
+
+[[expected]]
+code = "newer-key"
 file = "labs/office.toml"
 line = 15
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 53
 
 [[expected]]
 code = "newer-key"

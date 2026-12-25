@@ -50,3 +50,4 @@ interfaces = [{ network = "lan" }, { network = "cable" }]
 machine = "server"
 script = "scripts/prepare.sh"
 timeout-seconds = 300
+restart = true

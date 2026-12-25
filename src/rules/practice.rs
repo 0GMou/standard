@@ -120,6 +120,9 @@ impl<'a> Place<'a> {
             if action.get("file").is_some() {
                 report("file");
             }
+            if action["restart"] == true {
+                report("restart");
+            }
             if let Some(kind) = action["kind"].as_str()
                 && !matches!(kind, "command" | "procedure")
             {
@@ -147,10 +150,10 @@ impl<'a> Place<'a> {
         let mut report = |code, arguments: &[&str]| {
             diagnostics.push(self.document.diagnostic(code, pointer, arguments));
         };
-        if step.get("machine").is_some() || step["as-learner"] == true {
+        if step.get("machine").is_some() || step["as-learner"] == true || step["restart"] == true {
             report(
                 Code::ConflictingKeys,
-                &["`resource`, `machine`, `as-learner`"],
+                &["`resource`, `machine`, `as-learner`, `restart`"],
             );
         }
         let kind = step["resource"].as_str().unwrap_or_default();

@@ -98,7 +98,7 @@ admitted = [
 
 ### Installing the system from its ISO
 
-If the manufacturer only gives the installer, or if you want to decide how the system is installed (partitions, LVM, packages, SELinux…), use `format = "iso"` and put the answers for the installer in a file of the certification. The application installs it by itself once and keeps the disk, which is used in every lab.
+This is for Linux; [Windows](#windows) does not need any file. If the manufacturer only gives the installer, or if you want to decide how the system is installed (partitions, LVM, packages, SELinux…), use `format = "iso"` and put the answers for the installer in a file of the certification. The application installs it by itself once and keeps the disk, which is used in every lab.
 
 ```toml
 [[sources]]
@@ -147,6 +147,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
+| Windows machines, or a domain | An image with [`edition`](#windows), and `restart = true` in the steps that need it |
 | A network device | An image with [`shell`](#network-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
@@ -230,6 +231,129 @@ interfaces = [{ network = "cable" }]
 ```
 
 The cards have no address, and giving it is part of the exercise. A lab can have links and normal networks at the same time. It does not work in containers nor in a cloud.
+
+### Windows
+
+```toml
+# images/windows-server.toml
+title = "Windows Server 2025"
+os = "windows"
+architecture = "x86-64"
+initialization = "windows-unattend"
+
+[[sources]]
+kind = "learner"
+id = "evaluation"
+providers = ["hyper-v"]
+url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
+format = "iso"
+instructions = "Choose the ISO in your language, fill in the form and download it."
+installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "en-US", disk-gib = 64 }
+
+[license]
+name = "Windows Server evaluation"
+url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
+notice = "It works for 180 days, and it needs internet in the first 10 to activate itself."
+expires-days = 180
+online-activation = true
+```
+
+- **There is no file with answers.** The application installs the edition that you name. It is written in English and exactly as the ISO has it. To see those that it has, open the ISO in Windows and run `Get-WindowsImage -ImagePath D:\sources\install.wim`, with its letter.
+- **`language` is the one of the ISO**, because each language has its own.
+- **The learner downloads it with their account.** Do not upload it anywhere: the license does not allow it.
+- **Several editions are several images**, with the same ISO: one with desktop, another without it, another with the client.
+
+A domain with two servers:
+
+```toml
+# labs/domain.toml
+title = "A domain"
+
+[[networks]]
+id = "lan"
+cidr = "10.30.0.0/24"
+
+[[machines]]
+id = "dc1"
+image = "windows-server"
+cpus = { minimum = 2, ideal = 4 }
+memory-mib = { minimum = 2048, ideal = 4096 }
+disk-gib = 64
+interfaces = [{ network = "lan", address = "10.30.0.10" }]
+
+[[machines]]
+id = "files1"
+image = "windows-server"
+cpus = { minimum = 2, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 4096 }
+disk-gib = 64
+interfaces = [{ network = "lan", address = "10.30.0.20" }]
+```
+
+```toml
+# scenarios/domain.toml
+title = "The domain of the office"
+lab = "domain"
+
+[[prepare]]
+machine = "dc1"
+timeout-seconds = 1800
+restart = true
+run = '''
+$ErrorActionPreference = 'Stop'
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+$key = ConvertTo-SecureString 'Restore-2025' -AsPlainText -Force
+Install-ADDSForest -DomainName office.example -SafeModeAdministratorPassword $key -NoRebootOnCompletion -Force
+'''
+
+# It answers before the domain is ready.
+[[prepare]]
+machine = "dc1"
+timeout-seconds = 1200
+run = '''
+$ErrorActionPreference = 'Stop'
+while ($true) { try { Get-ADDomain | Out-Null; break } catch { Start-Sleep 5 } }
+$key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
+New-ADUser joiner -AccountPassword $key -Enabled $true
+'''
+
+[[prepare]]
+machine = "files1"
+timeout-seconds = 1200
+restart = true
+run = '''
+$ErrorActionPreference = 'Stop'
+Set-DnsClientServerAddress -InterfaceAlias lan -ServerAddresses {{machine.dc1.address}}
+$key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
+$who = New-Object PSCredential 'joiner@office.example', $key
+Add-Computer -DomainName office.example -Credential $who -Force
+'''
+```
+
+```toml
+# exercises/create-unit.toml
+block = "accounts"
+title = "Create an organizational unit"
+scenario = "domain"
+statement = "In the domain `office.example`, create the organizational unit `Sales`."
+
+[[solve]]
+machine = "dc1"
+run = "New-ADOrganizationalUnit Sales"
+
+[[objectives]]
+id = "exists"
+title = "The unit exists"
+checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit -Filter 'Name -eq \"Sales\"').Name", output-equals = "Sales" }]
+```
+
+- **`restart = true`** goes in the step that needs it. Do not restart in the command itself: the application would not know when it ends.
+- **`$ErrorActionPreference = 'Stop'`** makes a step with several orders fail in the first one that does. Without it only the last one counts.
+- **After creating a domain, wait until it answers**, as in the example.
+- **The user of the learner and the administrator have the same password in all the machines**, and the application shows it. When the domain is created, those of that machine become its users.
+- **In a machine that belongs to the domain, the learner enters with the user of the machine.** With the desktop, or writing the user of the domain when connecting from a terminal, they enter with the other one.
+- **Each adapter is named after its network**, as `lan`.
+- **The desktop needs memory.** Try the lab with the minimum that you write, and count how much all the machines add up to.
 
 ### Network devices
 

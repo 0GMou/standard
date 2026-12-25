@@ -1,0 +1,11 @@
+description = 'An edition of Windows in the installer of another system.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'kickstart = "files/linux.ks"'
+replace = 'edition = "Example Server"'
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/linux.toml"
+line = 33

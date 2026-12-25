@@ -98,7 +98,7 @@ admitted = [
 
 ### Instalar el sistema desde su ISO
 
-Si el fabricante solo da el instalador, o si quieres decidir cómo queda instalado el sistema (particiones, LVM, paquetes, SELinux…), usa `format = "iso"` y pon las respuestas del instalador en un archivo de la certificación. La aplicación lo instala sola una vez y guarda el disco, que sirve para todos los laboratorios.
+Esto es para Linux; [Windows](#windows) no necesita ningún archivo. Si el fabricante solo da el instalador, o si quieres decidir cómo queda instalado el sistema (particiones, LVM, paquetes, SELinux…), usa `format = "iso"` y pon las respuestas del instalador en un archivo de la certificación. La aplicación lo instala sola una vez y guarda el disco, que sirve para todos los laboratorios.
 
 ```toml
 [[sources]]
@@ -147,6 +147,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
+| Máquinas Windows, o un dominio | Una imagen con [`edition`](#windows), y `restart = true` en los pasos que lo necesiten |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
@@ -230,6 +231,129 @@ interfaces = [{ network = "cable" }]
 ```
 
 Las tarjetas no tienen dirección, y ponerla es parte del ejercicio. Un laboratorio puede tener a la vez enlaces y redes normales. No funciona en contenedores ni en una nube.
+
+### Windows
+
+```toml
+# images/windows-server.toml
+title = "Windows Server 2025"
+os = "windows"
+architecture = "x86-64"
+initialization = "windows-unattend"
+
+[[sources]]
+kind = "learner"
+id = "evaluation"
+providers = ["hyper-v"]
+url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
+format = "iso"
+instructions = "Elige la ISO en tu idioma, rellena el formulario y descárgala."
+installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+
+[license]
+name = "Evaluación de Windows Server"
+url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
+notice = "Funciona 180 días, y necesita internet en los 10 primeros para activarse."
+expires-days = 180
+online-activation = true
+```
+
+- **No hay archivo de respuestas.** La aplicación instala la edición que nombres. Se escribe en inglés y tal como la tiene la ISO. Para ver las que tiene, abre la ISO en Windows y ejecuta `Get-WindowsImage -ImagePath D:\sources\install.wim`, con su letra.
+- **`language` es el de la ISO**, porque hay una por idioma.
+- **El alumno la descarga con su cuenta.** No la subas a ningún sitio: la licencia no lo permite.
+- **Varias ediciones son varias imágenes**, con la misma ISO: una con escritorio, otra sin él, otra con el cliente.
+
+Un dominio con dos servidores:
+
+```toml
+# labs/domain.toml
+title = "Un dominio"
+
+[[networks]]
+id = "lan"
+cidr = "10.30.0.0/24"
+
+[[machines]]
+id = "dc1"
+image = "windows-server"
+cpus = { minimum = 2, ideal = 4 }
+memory-mib = { minimum = 2048, ideal = 4096 }
+disk-gib = 64
+interfaces = [{ network = "lan", address = "10.30.0.10" }]
+
+[[machines]]
+id = "files1"
+image = "windows-server"
+cpus = { minimum = 2, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 4096 }
+disk-gib = 64
+interfaces = [{ network = "lan", address = "10.30.0.20" }]
+```
+
+```toml
+# scenarios/domain.toml
+title = "El dominio de la oficina"
+lab = "domain"
+
+[[prepare]]
+machine = "dc1"
+timeout-seconds = 1800
+restart = true
+run = '''
+$ErrorActionPreference = 'Stop'
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+$key = ConvertTo-SecureString 'Restore-2025' -AsPlainText -Force
+Install-ADDSForest -DomainName office.example -SafeModeAdministratorPassword $key -NoRebootOnCompletion -Force
+'''
+
+# Contesta antes de que el dominio esté listo.
+[[prepare]]
+machine = "dc1"
+timeout-seconds = 1200
+run = '''
+$ErrorActionPreference = 'Stop'
+while ($true) { try { Get-ADDomain | Out-Null; break } catch { Start-Sleep 5 } }
+$key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
+New-ADUser joiner -AccountPassword $key -Enabled $true
+'''
+
+[[prepare]]
+machine = "files1"
+timeout-seconds = 1200
+restart = true
+run = '''
+$ErrorActionPreference = 'Stop'
+Set-DnsClientServerAddress -InterfaceAlias lan -ServerAddresses {{machine.dc1.address}}
+$key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
+$who = New-Object PSCredential 'joiner@office.example', $key
+Add-Computer -DomainName office.example -Credential $who -Force
+'''
+```
+
+```toml
+# exercises/create-unit.toml
+block = "accounts"
+title = "Crear una unidad organizativa"
+scenario = "domain"
+statement = "En el dominio `office.example`, crea la unidad organizativa `Sales`."
+
+[[solve]]
+machine = "dc1"
+run = "New-ADOrganizationalUnit Sales"
+
+[[objectives]]
+id = "exists"
+title = "La unidad existe"
+checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit -Filter 'Name -eq \"Sales\"').Name", output-equals = "Sales" }]
+```
+
+- **`restart = true`** va en el paso que lo necesita. No reinicies en la propia orden: la aplicación no sabría cuándo termina.
+- **`$ErrorActionPreference = 'Stop'`** hace que un paso con varias órdenes falle en la primera que falle. Sin eso solo cuenta la última.
+- **Después de crear un dominio, espera a que conteste**, como en el ejemplo.
+- **El usuario del alumno y el administrador tienen la misma contraseña en todas las máquinas**, y la aplicación la muestra. Al crear el dominio, los de esa máquina pasan a ser sus usuarios.
+- **En una máquina que pertenece al dominio, el alumno entra con el usuario de la máquina.** En el escritorio, o escribiendo el usuario del dominio al conectarse desde un terminal, entra con el otro.
+- **Cada adaptador se llama como su red**, por ejemplo `lan`.
+- **El escritorio necesita memoria.** Prueba el laboratorio con el mínimo que escribas, y cuenta cuánto suman todas las máquinas.
 
 ### Equipos de red
 

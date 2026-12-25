@@ -15,6 +15,15 @@ admitted = [
   { name = "evaluation-2.vhdx", checksum = "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
 ]
 
+[[sources]]
+id = "installer"
+kind = "learner"
+providers = ["hyper-v"]
+url = "https://example.com/evaluation"
+format = "iso"
+instructions = "Download the installer."
+installation = { edition = "Example Server Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+
 [license]
 name = "Evaluation"
 url = "https://example.com/terms"

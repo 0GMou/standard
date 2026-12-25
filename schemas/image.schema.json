@@ -126,12 +126,18 @@
         "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" },
         "installation": {
           "x-since": "0.3",
-          "description": "How the application installs the system by itself. It only goes with `format = \"iso\"`, in a `linux` image with `cloud-init`.",
+          "description": "How the application installs the system by itself. It only goes with `format = \"iso\"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `edition`, in a `windows` one with `windows-unattend`.",
           "type": "object",
-          "required": ["kickstart"],
+          "oneOf": [
+            { "required": ["kickstart"] },
+            { "required": ["edition"] }
+          ],
+          "dependentRequired": { "language": ["edition"], "edition": ["disk-gib"] },
           "additionalProperties": false,
           "properties": {
             "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
+            "edition": { "description": "Name of the edition of Windows, in English and as the installer has it, such as `Windows Server 2025 Standard Evaluation (Desktop Experience)`. It needs `disk-gib`.", "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$" },
+            "language": { "description": "Language of that installer. `en-US` when it is omitted.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z]{4})?-[A-Z]{2}$" },
             "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "default": 20 }
           }
         },

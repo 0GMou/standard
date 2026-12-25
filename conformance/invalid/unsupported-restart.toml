@@ -1,0 +1,17 @@
+description = 'A network device cannot be restarted from its console.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '''
+[[prepare]]
+machine = "server"
+script = "scripts/prepare.sh"'''
+replace = '''
+[[prepare]]
+machine = "router"
+run = "write memory"'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "labs/office.toml"
+line = 49

@@ -304,9 +304,11 @@ A disk, or an installer, that the learner gets and gives to the application, bec
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
-| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`, in a `linux` image with `cloud-init`. Since version 0.3. |
+| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `edition`, in a `windows` one with `windows-unattend`. Since version 0.3. |
 | `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. |
-| `installation.kickstart` | reference to file | required | Answers for the installer of the systems of the Red Hat family, inside files/. |
+| `installation.edition` | string |  | Name of the edition of Windows, in English and as the installer has it, such as `Windows Server 2025 Standard Evaluation (Desktop Experience)`. It needs `disk-gib`. |
+| `installation.kickstart` | reference to file |  | Answers for the installer of the systems of the Red Hat family, inside files/. |
+| `installation.language` | string |  | Language of that installer. `en-US` when it is omitted. |
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `url` | string | required | Official page to get it from. |
@@ -397,6 +399,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | `owner` | string |  | Owner of the copied file. Only for `linux` machines. |
 | `properties` | table |  | Properties of `resource`, as the provider calls them. |
 | `resource` | string |  | Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab. Since version 0.3. |
+| `restart` | boolean | `false` | Restart the machine when the step ends, and wait until it answers. Only what asks for it needs it, such as a new domain. Since version 0.3. |
 | `run` | string |  | Command for the shell of the machine. |
 | `script` | reference to script |  | Script to run, inside scripts/. |
 | `substitute` | boolean |  | Replace the variables inside the copied file. |

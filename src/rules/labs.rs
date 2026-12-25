@@ -47,7 +47,6 @@ fn installation_rules(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let value = &image.value;
-    let is_known = value["os"] == "linux" && value["initialization"] == "cloud-init";
     for (index, source) in list(&value["sources"]).iter().enumerate() {
         let pointer = format!("/sources/{index}");
         let is_installer = source["format"] == "iso";
@@ -65,11 +64,17 @@ fn installation_rules(
         if !is_installer {
             conflict(format!("`installation`, `format = {}`", source["format"]));
         }
-        if !is_known {
-            conflict("`installation`, `os`, `initialization`".to_string());
+        let kickstart = installation["kickstart"].as_str();
+        let (key, system) = match kickstart {
+            Some(_) => ("kickstart", ("linux", "cloud-init")),
+            None => ("edition", ("windows", "windows-unattend")),
+        };
+        if value["os"] != system.0 || value["initialization"] != system.1 {
+            conflict(format!("`{key}`, `os`, `initialization`"));
         }
-        let file = installation["kickstart"].as_str().unwrap_or_default();
-        kickstart_rules(certification, file, diagnostics);
+        if let Some(file) = kickstart {
+            kickstart_rules(certification, file, diagnostics);
+        }
     }
 }
 

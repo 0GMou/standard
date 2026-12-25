@@ -175,10 +175,16 @@ instructions = "Sign in with your account and download the complete installer (D
 installation = { kickstart = "files/system.ks", disk-gib = 20 }
 ```
 
+In Windows there is no file to write, because only the edition changes. The application writes the rest:
+
+```toml
+installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+```
+
 The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
 
 - The answers are untrusted, as the scripts are: they only reach that machine, which has no network and none of the folders of the computer. The installer must have all the packages.
-- After the answers of the certification it adds its own, which win: to ask nothing, to install from the disc itself, to turn the machine off at the end, and what it needs for the first start of each lab, which is cloud-init. It also removes what must be different in each machine, such as its keys and its identifier.
+- After the answers of the certification it adds its own, which win: to ask nothing, to install from the disc itself, to turn the machine off at the end, and what it needs for the first start of each lab, which is cloud-init in Linux. It also removes what must be different in each machine, such as its keys and its identifier.
 - The disk is only used if the installation says that it has ended well. If it fails, takes too long, is cancelled or the computer turns off, the disk is deleted and the next time it starts from the beginning.
 - A change in the answers or in the installer is another image.
 
@@ -189,6 +195,16 @@ An environment can need another processor than the rest, as a cloud that only ha
 A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay.
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
+
+### Windows
+
+- The user of the learner and the administrator that Windows always has receive the same password, which is another one in each lab, and the application shows it. All the machines of a lab have the same one, so that they recognize each other without a domain.
+- The learner can enter from a terminal, and an application should also offer the desktop.
+- The adapters are named after their network: that of `lan` is called `lan`.
+- `run` is a command of Windows PowerShell, and `script` is one of its scripts. As in Linux, a `run` ends as its last order does, and the errors of the previous ones do not stop it. With `$ErrorActionPreference = 'Stop'` they do.
+- What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
+- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
+- `expires-days` and `online-activation` in the `license` of the image tell the application what it must warn the learner about.
 
 ### Network devices and other systems
 
@@ -245,7 +261,7 @@ The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `c
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 

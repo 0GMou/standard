@@ -256,6 +256,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": false,
           "run": "useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}",
           "timeout-seconds": 60
         }
@@ -422,6 +423,7 @@
           "machine": "server",
           "mode": "0644",
           "owner": "{{var.user}}",
+          "restart": false,
           "substitute": true,
           "timeout-seconds": 60,
           "to": "{{var.home}}/notes"
@@ -438,6 +440,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": false,
           "run": "chmod 600 {{var.home}}/notes",
           "timeout-seconds": 60
         }
@@ -560,6 +563,21 @@
           "providers": [
             "hyper-v",
             "kvm"
+          ],
+          "url": "https://example.com/evaluation"
+        },
+        {
+          "format": "iso",
+          "id": "installer",
+          "installation": {
+            "disk-gib": 64,
+            "edition": "Example Server Evaluation (Desktop Experience)",
+            "language": "es-ES"
+          },
+          "instructions": "Download the installer.",
+          "kind": "learner",
+          "providers": [
+            "hyper-v"
           ],
           "url": "https://example.com/evaluation"
         }
@@ -693,6 +711,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": true,
           "script": "scripts/prepare.sh",
           "timeout-seconds": 300
         }
@@ -919,6 +938,7 @@
             ]
           },
           "resource": "network",
+          "restart": false,
           "timeout-seconds": 60
         },
         {
@@ -928,6 +948,7 @@
             "parent": "{{resource.old}}"
           },
           "resource": "network",
+          "restart": false,
           "timeout-seconds": 60
         }
       ],
@@ -947,6 +968,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": false,
           "run": "groupadd {{var.team}}",
           "timeout-seconds": 60
         }

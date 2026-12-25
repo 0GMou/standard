@@ -301,7 +301,8 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "home": { "description": "Home directory.", "x-os": "linux", "type": "string", "minLength": 1 },
-        "shell": { "description": "Login shell.", "x-os": "linux", "type": "string", "minLength": 1 }
+        "shell": { "description": "Login shell.", "x-os": "linux", "type": "string", "minLength": 1 },
+        "password": { "description": "Password with which the user enters. A locked account does not have it.", "x-os": "linux", "x-since": "0.3", "type": "string", "minLength": 1 }
       }
     },
     "checkGroup": {

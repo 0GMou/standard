@@ -236,7 +236,7 @@ A system image for the machines of the labs.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `architecture` | `x86-64`, `arm64` | required | Processor architecture. |
+| `architecture` | `x86-64`, `arm64` | required | Processor architecture. A source can have another one. |
 | `cpu-level` | `x86-64-v1`, `x86-64-v2`, `x86-64-v3`, `x86-64-v4` |  | Lowest x86-64 processor level that can start it. |
 | `credentials` | table |  | Public user and password that the image already has. Never write a private one. |
 | `credentials.password` | string | required | Its password. |
@@ -258,7 +258,8 @@ An image that a cloud provider already has. Provisional.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `reference` | string | required | Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
+| `reference` | string | required | Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. With `oci`, the name of a platform image without its date, such as `Canonical-Ubuntu-24.04-aarch64`, because only the latest ones are offered. |
 | `service` | string | required | Cloud provider, in lower case. |
 
 ### Source `container`
@@ -267,6 +268,7 @@ A container image.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `reference` | string | required | Full reference with its digest, such as `registry.example/name@sha256:…`. |
 | `size-mib` | integer | required | Size of the download. |
 
@@ -276,6 +278,7 @@ A disk that the application downloads.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `checksum` | string | required | Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
 | `packaging` | `none`, `xz`, `gzip`, `zip`, `tar-xz`, `tar-gzip` | `none` | How the download is packed. An archive contains a single disk. |
@@ -289,6 +292,7 @@ A disk that the learner gets and gives to the application, because it cannot be 
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
 | `instructions` | Markdown | required | How to get it. Translatable. |

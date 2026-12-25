@@ -8,7 +8,7 @@
   "properties": {
     "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120 },
     "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks.", "enum": ["linux", "windows", "other"] },
-    "architecture": { "description": "Processor architecture.", "enum": ["x86-64", "arm64"] },
+    "architecture": { "description": "Processor architecture. A source can have another one.", "$ref": "#/$defs/architecture" },
     "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },
     "initialization": {
       "description": "How the application prepares the first start. `none` needs `credentials`.",
@@ -46,6 +46,8 @@
     }
   },
   "$defs": {
+    "architecture": { "enum": ["x86-64", "arm64"] },
+    "sourceArchitecture": { "description": "Processor architecture of this source, when it is not the one of the image.", "$ref": "#/$defs/architecture" },
     "source": {
       "type": "object",
       "required": ["kind"],
@@ -73,6 +75,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
+        "architecture": { "$ref": "#/$defs/sourceArchitecture" },
         "providers": { "$ref": "#/$defs/providers" },
         "url": { "description": "Address of one exact build, never of the latest one.", "$ref": "common.schema.json#/$defs/httpsUrl" },
         "format": { "$ref": "#/$defs/format" },
@@ -89,6 +92,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
+        "architecture": { "$ref": "#/$defs/sourceArchitecture" },
         "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$" },
         "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1 }
       }
@@ -101,6 +105,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
+        "architecture": { "$ref": "#/$defs/sourceArchitecture" },
         "id": { "description": "Identifier, unique in the image. The translations need it.", "$ref": "common.schema.json#/$defs/id" },
         "providers": { "$ref": "#/$defs/providers" },
         "url": { "description": "Official page to get it from.", "$ref": "common.schema.json#/$defs/httpsUrl" },
@@ -116,8 +121,9 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
+        "architecture": { "$ref": "#/$defs/sourceArchitecture" },
         "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
-        "reference": { "description": "Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region.", "type": "string", "minLength": 1 }
+        "reference": { "description": "Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. With `oci`, the name of a platform image without its date, such as `Canonical-Ubuntu-24.04-aarch64`, because only the latest ones are offered.", "type": "string", "minLength": 1 }
       }
     }
   }

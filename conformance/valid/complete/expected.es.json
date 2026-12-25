@@ -498,6 +498,7 @@
           "size-mib": 50
         },
         {
+          "architecture": "arm64",
           "kind": "cloud",
           "reference": "linux-1.0",
           "service": "example-cloud"

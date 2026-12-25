@@ -24,7 +24,8 @@ providers = ["hyper-v", "kvm"]
 url = "https://example.com/linux-installer"
 format = "iso"
 instructions = "Download the complete installer."
-installation = { kickstart = "files/linux.ks", disk-gib = 10 }'''
+installation = { kickstart = "files/linux.ks", disk-gib = 10 }
+'''
 replace = ''
 
 [[expected]]

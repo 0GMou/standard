@@ -1,0 +1,11 @@
+description = 'A quota for a set that the section does not have.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = 'basics = 2'
+replace = 'case = 2'
+
+[[expected]]
+code = "unknown-reference"
+file = "exams/parts.toml"
+line = 20

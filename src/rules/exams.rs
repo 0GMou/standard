@@ -42,6 +42,7 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
     for (index, section) in sections.iter().enumerate() {
         let pointer = format!("/sections/{index}");
         let mut items: Vec<&Value> = Vec::new();
+        let mut amount = 0;
         for (key, kind) in [
             ("questions", Kind::Questions),
             ("exercises", Kind::Exercise),
@@ -54,26 +55,73 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
                 let Some(document) = certification.get(kind, id) else {
                     continue;
                 };
-                match kind {
-                    Kind::Questions => items.extend(list(&document.value["questions"])),
-                    _ => items.push(&document.value),
+                if kind == Kind::Exercise {
+                    items.push(&document.value);
+                    amount += 1;
+                    continue;
                 }
+                let questions = list(&document.value["questions"]);
+                items.extend(questions);
+                // A case is taken whole, and counts as one.
+                let is_case = document.value["together"] == true;
+                let all = if is_case { 1 } else { questions.len() as u64 };
+                let quota = section["quotas"][id].as_u64();
+                amount += quota.unwrap_or(all);
+                let pointer = format!("{pointer}/quotas/{id}");
+                if quota.is_some() && is_case {
+                    let keys = ["quotas, together"];
+                    diagnostics.push(exam.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+                } else if let Some(quota) = quota.filter(|quota| *quota > all) {
+                    not_enough(exam, &pointer, quota, all, diagnostics);
+                }
+            }
+        }
+        for id in section["quotas"]
+            .as_object()
+            .into_iter()
+            .flat_map(|sets| sets.keys())
+        {
+            if !strings(&section["questions"]).any(|set| set == id) {
+                let pointer = format!("{pointer}/quotas/{id}");
+                let arguments = [id.as_str(), "questions"];
+                diagnostics.push(exam.diagnostic(Code::UnknownReference, &pointer, &arguments));
+            }
+        }
+        for key in ["duration-minutes", "break-minutes"] {
+            if section.get(key).is_some() && exam.value["navigation"] == "free" {
+                let keys = format!("{key}, navigation = \"free\"");
+                let pointer = format!("{pointer}/{key}");
+                diagnostics.push(exam.diagnostic(Code::ConflictingKeys, &pointer, &[&keys]));
+            }
+        }
+        for (position, id) in strings(&section["allowed-material"]).enumerate() {
+            let material = list(&exam.value["allowed-material"]);
+            if !material.iter().any(|known| known["id"] == id) {
+                let pointer = format!("{pointer}/allowed-material/{position}");
+                let arguments = [id, "[[allowed-material]]"];
+                diagnostics.push(exam.diagnostic(Code::UnknownReference, &pointer, &arguments));
             }
         }
         if items.iter().all(|item| item["scored"] == false) {
             diagnostics.push(exam.diagnostic(Code::NothingScored, &pointer, &[]));
         }
-        if let Some(count) = section["count"].as_u64()
-            && count > items.len() as u64
-        {
-            let arguments = [count.to_string(), items.len().to_string()];
-            diagnostics.push(exam.diagnostic(
-                Code::NotEnoughItems,
-                &format!("{pointer}/count"),
-                &[&arguments[0], &arguments[1]],
-            ));
+        if let Some(count) = section["count"].as_u64().filter(|count| *count > amount) {
+            let pointer = format!("{pointer}/count");
+            not_enough(exam, &pointer, count, amount, diagnostics);
         }
     }
+}
+
+fn not_enough(
+    exam: &Document,
+    pointer: &str,
+    asked: u64,
+    amount: u64,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let arguments = [asked.to_string(), amount.to_string()];
+    let arguments = [arguments[0].as_str(), &arguments[1]];
+    diagnostics.push(exam.diagnostic(Code::NotEnoughItems, pointer, &arguments));
 }
 
 /// In the same machines, all the exercises are prepared before beginning and the learner does them in any

@@ -1,0 +1,16 @@
+description = 'A section with its own time to which the learner can go back.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = 'navigation = "by-section"'
+replace = 'navigation = "free"'
+
+[[expected]]
+code = "conflicting-keys"
+file = "exams/parts.toml"
+line = 12
+
+[[expected]]
+code = "conflicting-keys"
+file = "exams/parts.toml"
+line = 13

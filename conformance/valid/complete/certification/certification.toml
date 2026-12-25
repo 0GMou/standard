@@ -7,6 +7,8 @@ description = "Uses every part of the format at least once."
 image = "assets/card.svg"
 license = "Apache-2.0"
 authors = ["Example Author"]
+report = "https://example.com/problems"
+x-tracker = "PROJ-12"
 
 [[sources]]
 title = "Example syllabus"
@@ -21,6 +23,17 @@ description = "Accounts and **groups**."
 [[blocks]]
 id = "network"
 title = "Network"
+
+[[syllabus]]
+id = "accounts"
+block = "users"
+number = "1.1"
+title = "Create and delete accounts"
+
+[[syllabus]]
+id = "services"
+block = "network"
+title = "Publish services"
 
 [[learner-data]]
 id = "registration-key"

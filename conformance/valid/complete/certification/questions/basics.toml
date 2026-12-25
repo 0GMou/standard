@@ -7,6 +7,7 @@ variables = ["people"]
 [[questions]]
 id = "one"
 kind = "single"
+covers = ["accounts"]
 text = "Which number does the administrator have?"
 answer = "zero"
 explanation = "It is always 0."

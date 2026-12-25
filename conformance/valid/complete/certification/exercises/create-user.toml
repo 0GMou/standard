@@ -1,6 +1,7 @@
 block = "users"
 title = "Create a user"
 scenario = "one-server"
+covers = ["accounts"]
 minutes = 5
 statement = "Create the user `{{var.user}}` with number {{var.number}} in the group `{{var.team}}`."
 hints = ["Read the help of `useradd`.", "The option is `-u`."]
@@ -14,6 +15,10 @@ run = "useradd -m -u {{var.number}} -G {{var.team}} {{var.user}}"
 id = "exists"
 title = "The user {{var.user}} exists"
 points = 2
+advice = "Review [the accounts](lessons/accounts.md)."
+
+[objectives.x-review]
+reviewer = "Example Author"
 
 [[objectives.checks]]
 use = "member"

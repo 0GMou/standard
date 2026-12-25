@@ -8,4 +8,4 @@ replace = 'points = 0'
 [[expected]]
 code = "out-of-range"
 file = "questions/basics.toml"
-line = 26
+line = 27

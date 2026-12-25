@@ -8,4 +8,4 @@ replace = 'number = "many" }'
 [[expected]]
 code = "wrong-type"
 file = "exercises/create-user.toml"
-line = 18
+line = 23

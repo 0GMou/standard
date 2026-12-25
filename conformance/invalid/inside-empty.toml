@@ -21,7 +21,21 @@ find = '''
 statement ='''
 replace = '''
 console = ["blank"]
+clean = ["blank"]
 statement ='''
+
+[[changes]]
+file = "labs/rollout.toml"
+find = '''
+empty = true'''
+replace = '''
+empty = true
+pages = [{ id = "panel", title = "Panel", port = 80 }]'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "labs/rollout.toml"
+line = 18
 
 [[expected]]
 code = "unsupported-by-system"
@@ -36,4 +50,14 @@ line = 4
 [[expected]]
 code = "unsupported-by-system"
 file = "exercises/install-by-network.toml"
-line = 15
+line = 5
+
+[[expected]]
+code = "conflicting-keys"
+file = "exercises/install-by-network.toml"
+line = 5
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/install-by-network.toml"
+line = 16

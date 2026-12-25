@@ -8,4 +8,4 @@ replace = 'grading = "partial"'
 [[expected]]
 code = "invalid-value"
 file = "questions/basics.toml"
-line = 13
+line = 14

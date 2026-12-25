@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+use super::practice::EMPTY;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -146,6 +147,17 @@ fn lab_rules(
                 let pointer = format!("/machines/{index}/{amount}");
                 diagnostics.push(lab.diagnostic(Code::IdealBelowMinimum, &pointer, &[]));
             }
+        }
+        if machine["learner-access"] == false && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let keys = ["`pages`, `learner-access = false`"];
+            diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+        }
+        // The application could not enter to bring them.
+        if machine["empty"] == true && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let code = Code::UnsupportedBySystem;
+            diagnostics.push(lab.diagnostic(code, &pointer, &["pages", EMPTY]));
         }
         for (position, interface) in list(&machine["interfaces"]).iter().enumerate() {
             let pointer = format!("/machines/{index}/interfaces/{position}");

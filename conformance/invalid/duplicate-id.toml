@@ -8,4 +8,4 @@ replace = 'id = "one"'
 [[expected]]
 code = "duplicate-id"
 file = "questions/basics.toml"
-line = 34
+line = 35

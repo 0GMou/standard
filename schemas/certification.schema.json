@@ -35,6 +35,7 @@
       "items": { "type": "string", "minLength": 1 }
     },
     "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "report": { "description": "Page where whoever finds a mistake can tell it.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/httpsUrl" },
     "blocks": {
       "description": "Thematic blocks, in order.",
       "type": "array",
@@ -47,6 +48,24 @@
           "id": { "description": "Identifier used by lessons, questions and exercises.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
           "description": { "description": "What it covers.", "$ref": "common.schema.json#/$defs/markdown" }
+        }
+      }
+    },
+    "syllabus": {
+      "description": "What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "title": "Point of the syllabus",
+        "type": "object",
+        "required": ["id", "block", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier used by `covers`.", "$ref": "common.schema.json#/$defs/id" },
+          "block": { "description": "Block in which it is shown.", "$ref": "common.schema.json#/$defs/id", "x-ref": "block" },
+          "number": { "description": "How the original document calls it, such as `2.1`.", "type": "string", "minLength": 1, "maxLength": 20 },
+          "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" }
         }
       }
     },

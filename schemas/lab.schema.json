@@ -112,6 +112,25 @@
         },
         "nested-virtualization": { "description": "Whether it runs virtual machines inside.", "type": "boolean", "default": false },
         "learner-access": { "description": "`false` hides the way in, as with a machine that must be reached from another one.", "type": "boolean", "default": true },
+        "pages": {
+          "description": "Web pages that the machine serves, such as the one of a server that the learner configures. The application opens them in the browser of the learner, without giving them the network of the lab.",
+          "x-since": "0.3",
+          "type": "array",
+          "default": [],
+          "items": {
+            "title": "Page",
+            "type": "object",
+            "required": ["id", "title", "port"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "description": "Identifier, unique in the machine.", "$ref": "common.schema.json#/$defs/id" },
+              "title": { "description": "What the learner sees.", "$ref": "common.schema.json#/$defs/title" },
+              "port": { "description": "Port in which the machine serves it.", "$ref": "common.schema.json#/$defs/integerOrTemplate" },
+              "scheme": { "description": "With `https`, the browser warns the learner if it does not know the certificate.", "enum": ["http", "https"], "default": "http" },
+              "path": { "description": "Where it starts.", "type": "string", "pattern": "^/[!-~]*$", "default": "/" }
+            }
+          }
+        },
         "learner-user": { "description": "User with which the learner logs in.", "type": "string", "pattern": "^[a-z][a-z0-9-]{0,19}$", "default": "student" },
         "learner-admin": { "description": "Whether that user can act as administrator.", "type": "boolean", "default": true }
       }

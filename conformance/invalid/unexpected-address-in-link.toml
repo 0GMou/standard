@@ -8,4 +8,4 @@ replace = '{ network = "lan" }, { network = "cable", address = "10.1.0.1" }'
 [[expected]]
 code = "conflicting-keys"
 file = "labs/office.toml"
-line = 49
+line = 53

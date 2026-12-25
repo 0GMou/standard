@@ -1,0 +1,11 @@
+description = 'Only the keys that start with `x-` belong to the author.'
+
+[[changes]]
+file = "certification.toml"
+find = 'x-tracker'
+replace = 'tracker'
+
+[[expected]]
+code = "unknown-key"
+file = "certification.toml"
+line = 11

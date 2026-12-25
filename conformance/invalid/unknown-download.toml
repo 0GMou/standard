@@ -1,0 +1,11 @@
+description = 'A link to a file that does not exist.'
+
+[[changes]]
+file = "lessons/ports.md"
+find = 'files/notes.txt'
+replace = 'files/other.txt'
+
+[[expected]]
+code = "invalid-link"
+file = "lessons/ports.md"
+line = 8

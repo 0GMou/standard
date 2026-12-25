@@ -1,0 +1,11 @@
+description = 'An area that goes out of the image.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'x = 60, y = 20, width = 40'
+replace = 'x = 61, y = 20, width = 40'
+
+[[expected]]
+code = "out-of-range"
+file = "questions/case.toml"
+line = 44

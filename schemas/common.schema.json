@@ -39,6 +39,14 @@
       "$ref": "#/$defs/id",
       "x-ref": "block"
     },
+    "covers": {
+      "description": "Points of the `syllabus` of certification.toml on which it works.",
+      "x-since": "0.3",
+      "type": "array",
+      "uniqueItems": true,
+      "default": [],
+      "items": { "$ref": "#/$defs/id", "x-ref": "syllabus" }
+    },
     "variableGroups": {
       "description": "Groups of variables it uses, by file name in variables/.",
       "type": "array",

@@ -6,8 +6,8 @@ use crate::certification::Certification;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::{self, Role};
+use crate::rules::markdown;
 use crate::schema::Node;
-use crate::text;
 use crate::translation;
 
 pub fn check(
@@ -26,6 +26,15 @@ pub fn check(
             .documents()
             .map(|(name, _, document)| translation::count(Node::root(name), &document.value))
             .sum::<usize>();
+    for path in &certification.files {
+        if let Role::Translation(_, original) = folder::role(path)
+            && folder::is_loose(&original)
+            && !certification.has(&original)
+        {
+            let problem = Diagnostic::of_file(Code::TranslationMismatch, path, &[&original]);
+            diagnostics.push(problem);
+        }
+    }
     for (language, files) in &certification.translations {
         let folder = format!("translations/{language}");
         if !tag.is_match(language) || own_language == language {
@@ -65,10 +74,12 @@ pub fn check(
                 ));
             }
             for (pointer, text) in outcome.markdown {
-                used.extend(text::images(&text));
-                for problem in text::check_markdown(&text, |path| certification.has(path)) {
-                    let detail = [problem.detail.as_str()];
-                    diagnostics.push(document.diagnostic(problem.code, &pointer, &detail));
+                for problem in markdown(certification, &text, used) {
+                    diagnostics.push(document.diagnostic(
+                        problem.code,
+                        &pointer,
+                        &problem.arguments(),
+                    ));
                 }
             }
         }

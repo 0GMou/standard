@@ -9,8 +9,10 @@
     "block": { "$ref": "common.schema.json#/$defs/block" },
     "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
     "order": { "$ref": "common.schema.json#/$defs/order" },
+    "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "introduction": { "description": "Text shown with every question of the set, such as a case study.", "$ref": "common.schema.json#/$defs/markdown" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
+    "together": { "description": "Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item.", "x-since": "0.3", "type": "boolean", "default": false },
     "questions": {
       "description": "The questions.",
       "type": "array",
@@ -27,10 +29,11 @@
       "properties": {
         "id": { "description": "Identifier, unique in the set.", "$ref": "common.schema.json#/$defs/id" },
         "kind": {
-          "description": "`single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer.",
-          "enum": ["single", "multiple", "order", "match", "text"]
+          "description": "`single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3.",
+          "enum": ["single", "multiple", "order", "match", "text", "number", "gaps", "hotspot"]
         },
-        "text": { "description": "The question.", "$ref": "common.schema.json#/$defs/markdown" },
+        "covers": { "description": "Points of the `syllabus` on which it works, apart from those of its set.", "$ref": "common.schema.json#/$defs/covers" },
+        "text": { "description": "The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code.", "$ref": "common.schema.json#/$defs/markdown" },
         "options": {
           "description": "Options of `single`, `multiple` and `order`.",
           "type": "array",
@@ -41,13 +44,15 @@
             "additionalProperties": false,
             "properties": {
               "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
-              "text": { "description": "Visible text.", "$ref": "common.schema.json#/$defs/markdown" }
+              "text": { "description": "Visible text.", "$ref": "common.schema.json#/$defs/markdown" },
+              "explanation": { "description": "Why this option is right or wrong. Not in `order`.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/markdown" },
+              "credit": { "description": "Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either.", "x-since": "0.3", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
             }
           }
         },
         "answer": { "description": "Id of the right option of `single`.", "$ref": "common.schema.json#/$defs/id" },
         "answers": {
-          "description": "Ids of the right options of `multiple`.",
+          "description": "Ids of the right options of `multiple`, or of the right areas of `hotspot`.",
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
@@ -81,7 +86,63 @@
           "x-text": "plain",
           "items": { "type": "string", "minLength": 1 }
         },
-        "case-sensitive": { "description": "Whether `text` distinguishes upper and lower case.", "type": "boolean" },
+        "case-sensitive": { "description": "Whether `text` and `gaps` distinguish upper and lower case.", "type": "boolean" },
+        "value": {
+          "description": "Right answer of `number`. It can be a variable, such as `\"{{var.hosts}}\"`.",
+          "x-since": "0.3",
+          "type": ["number", "string"],
+          "pattern": "^\\{\\{.*\\}\\}$"
+        },
+        "tolerance": { "description": "How far from `value` a `number` can be and still be right.", "x-since": "0.3", "type": "number", "minimum": 0 },
+        "unit": { "description": "What a `number` measures, shown next to it.", "x-since": "0.3", "type": "string", "minLength": 1, "maxLength": 40, "x-text": "plain" },
+        "gaps": {
+          "description": "The gaps of `gaps`.",
+          "x-since": "0.3",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "accepted"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
+              "accepted": {
+                "description": "Right answers, compared without space at both ends.",
+                "type": "array",
+                "minItems": 1,
+                "x-text": "plain",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "decoys": {
+                "description": "Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones.",
+                "type": "array",
+                "minItems": 1,
+                "x-text": "plain",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "image": { "description": "Image of `hotspot`, inside assets/.", "x-since": "0.3", "type": "string", "x-ref": "asset" },
+        "areas": {
+          "description": "Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image.",
+          "x-since": "0.3",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "x", "y", "width", "height"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
+              "title": { "description": "What there is in it, for those who do not see the image. It should not give the answer away.", "$ref": "common.schema.json#/$defs/title" },
+              "x": { "description": "Left side.", "type": "number", "minimum": 0, "maximum": 100 },
+              "y": { "description": "Top side.", "type": "number", "minimum": 0, "maximum": 100 },
+              "width": { "description": "Width.", "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+              "height": { "description": "Height.", "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+            }
+          }
+        },
         "shuffle": { "description": "Whether `single` and `multiple` may show the options in another order.", "type": "boolean" },
         "explanation": { "description": "Why the answer is right.", "$ref": "common.schema.json#/$defs/markdown" },
         "grading": {
@@ -99,35 +160,56 @@
           "if": { "required": ["kind"], "properties": { "kind": { "const": "single" } } },
           "then": {
             "required": ["options", "answer"],
-            "properties": { "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "grading": { "enum": ["all-or-nothing"] }, "shuffle": { "default": true } }
+            "properties": { "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "grading": { "enum": ["all-or-nothing"] }, "shuffle": { "default": true } }
           }
         },
         {
           "if": { "required": ["kind"], "properties": { "kind": { "const": "multiple" } } },
           "then": {
             "required": ["options", "answers"],
-            "properties": { "answer": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "shuffle": { "default": true } }
+            "properties": { "options": { "items": { "properties": { "credit": false } } }, "answer": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "shuffle": { "default": true } }
           }
         },
         {
           "if": { "required": ["kind"], "properties": { "kind": { "const": "order" } } },
           "then": {
             "required": ["options"],
-            "properties": { "answer": false, "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "shuffle": false }
+            "properties": { "options": { "items": { "properties": { "credit": false, "explanation": false } } }, "answer": false, "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "shuffle": false }
           }
         },
         {
           "if": { "required": ["kind"], "properties": { "kind": { "const": "match" } } },
           "then": {
             "required": ["pairs"],
-            "properties": { "options": false, "answer": false, "answers": false, "accepted": false, "case-sensitive": false, "shuffle": false, "decoys": { "default": [] } }
+            "properties": { "options": false, "answer": false, "answers": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "shuffle": false, "decoys": { "default": [] } }
           }
         },
         {
           "if": { "required": ["kind"], "properties": { "kind": { "const": "text" } } },
           "then": {
             "required": ["accepted"],
-            "properties": { "options": false, "answer": false, "answers": false, "pairs": false, "decoys": false, "shuffle": false, "grading": { "enum": ["all-or-nothing"] }, "case-sensitive": { "default": false } }
+            "properties": { "options": false, "answer": false, "answers": false, "pairs": false, "decoys": false, "shuffle": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "grading": { "enum": ["all-or-nothing"] }, "case-sensitive": { "default": false } }
+          }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "number" } } },
+          "then": {
+            "required": ["value"],
+            "properties": { "options": false, "answer": false, "pairs": false, "decoys": false, "answers": false, "accepted": false, "case-sensitive": false, "shuffle": false, "gaps": false, "image": false, "areas": false, "grading": { "enum": ["all-or-nothing"] }, "tolerance": { "default": 0 } }
+          }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "gaps" } } },
+          "then": {
+            "required": ["gaps"],
+            "properties": { "options": false, "answer": false, "pairs": false, "decoys": false, "answers": false, "accepted": false, "shuffle": false, "value": false, "tolerance": false, "unit": false, "image": false, "areas": false, "case-sensitive": { "default": false } }
+          }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "hotspot" } } },
+          "then": {
+            "required": ["image", "areas", "answers"],
+            "properties": { "options": false, "answer": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "shuffle": false, "value": false, "tolerance": false, "unit": false, "gaps": false }
           }
         }
       ]

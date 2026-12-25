@@ -30,6 +30,10 @@ interfaces = [
   { network = "outside", address = "192.168.50.10" },
   { network = "cable" },
 ]
+pages = [
+  { id = "site", title = "The site", port = 80 },
+  { id = "panel", title = "The panel", port = 8443, scheme = "https", path = "/admin" },
+]
 
 [[machines]]
 id = "desktop"

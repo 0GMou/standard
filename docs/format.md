@@ -9,6 +9,7 @@ This document says what a certification means. The keys of each file are in the 
 - A certification is a folder of text files that describe. It is not a program. The only code it can contain runs inside the machines of its labs, never on the learner's computer.
 - Each thing is defined once and reused by its id.
 - Nothing declares which parts of the application are needed. They follow from the content.
+- The keys that start with `x-` belong to the author and their tools, in any table with known keys. Applications ignore them, whatever they have.
 - Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
 
 ## Folder
@@ -25,12 +26,12 @@ This document says what a certification means. The keys of each file are in the 
 | `images/<id>.toml` | System images for the machines |
 | `checks/<id>.toml` | Reusable checks |
 | `exams/<id>.toml` | Mock exams |
-| `assets/` | Images for the texts: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif` |
+| `assets/` | What the texts show. Images: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`. Videos: `mp4`, `webm`. Sounds: `mp3`, `ogg`, `m4a`. Subtitles: `vtt` |
 | `scripts/` | Scripts for the machines: `sh` for Linux, `ps1` for Windows |
-| `files/` | Files to copy to the machines |
+| `files/` | Files to copy to the machines, or for the learner to download |
 | `reference/` | Markdown documents that an exam allows |
 | `translations/<language>/` | Translations |
-| `README.md`, `README.<language>.md`, `LICENSE` | About the certification. Applications ignore them |
+| `README.md`, `CHANGELOG.md`, either with `.<language>`, and `LICENSE` | About the certification. Applications ignore them |
 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
@@ -50,12 +51,25 @@ Three versions are independent: that of the application, that of the standard an
 - `version` identifies the content of the certification. Two different contents never share it.
 - `revision` belongs to each question and exercise. When it goes up, an item already passed stays passed and the application must tell the learner that it has changed.
 
+## Syllabus
+
+`syllabus`, in `certification.toml`, is the list of what the learner has to know or do, such as the official objectives of an exam. Each point belongs to a block and can keep the `number` of the original document.
+
+- Lessons, sets of questions, questions and exercises say with `covers` which points they work on. A question also works on those of its set.
+- The validator warns about a point that nothing covers (`uncovered-point`).
+- An application shows how much of each point the learner has done, and after an exam, how much of each one was right. These do not change the score.
+
+`report` is the page where whoever finds a mistake can tell it. Applications show it with the certification.
+
 ## Texts
 
 Texts are Markdown where the reference says so, and plain text elsewhere.
 
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
-- Images come from `assets/`. Links lead to `https://`, `http://`, `#` or a lesson, as `lessons/<id>.md`.
+- Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
+- A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
+- Links lead to `https://`, `http://`, `#`, a lesson, as `lessons/<id>.md`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it.
+- A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 
 ### Translations
@@ -65,6 +79,7 @@ The certification is written in the language that `language` declares. `translat
 - A Markdown file is translated whole.
 - A TOML file contains only the translated texts, in the same place as in the original. A list of tables with `id` becomes a table whose keys are the ids. A list of texts is replaced whole.
 - A translated text must use the same variables as the original.
+- A file of `assets/` or `files/` can have its own translation, such as `translations/es/assets/network.svg`. The texts keep the path of the original, and the learner receives the translated one. The machines always receive the original.
 
 ```toml
 # exercises/create-user.toml
@@ -90,6 +105,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `choice`, `integer` and `string` give a random value.
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
+- `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
 - `distinct-from` prevents two variables of the group from having the same value.
 
 ### Where they are used
@@ -134,6 +150,8 @@ Networks are private to the lab. Only those with `internet = true` reach the int
 
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
+`pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
+
 ### Empty machines
 
 A machine with `empty = true` has no `image`: nothing is installed in it. It is for the exercises in which the learner prepares what installs others by the network.
@@ -141,7 +159,7 @@ A machine with `empty = true` has no `image`: nothing is installed in it. It is 
 - It starts from its disk, and while the disk has nothing, from its networks, in order. Once something is installed, it starts by itself. It can start any system, because Secure Boot is off.
 - The application does not give it an address. The one of its `interfaces`, or the one that the application chooses, is only the one that is expected: `{{machine.id.address}}` and `{{machine.id.mac}}` take it to the texts and to the steps.
 - The application cannot enter in it, before or after installing it. The learner has its console, and can turn it off and on at any moment. What `learner-user` and `learner-access` say has no effect.
-- Nothing can be prepared or checked inside it. Another machine can reach it, with `port` and `from`, or with a `command` that asks it something.
+- Nothing can be prepared or checked inside it, and it cannot have `pages` nor be in `console` or `clean`. Another machine can reach it, with `port` and `from`, or with a `command` that asks it something.
 - It only has the cards of its networks. A network with `internet` does not give it to this machine: what it needs has to come from another one, or through it.
 - Turning off or restarting the lab presses its power button, and cuts its power if nothing in it listens. Going back to a previous state includes its disk.
 - When it is the only one without a system, the steps and the checks that do not say their `machine` happen in the other one.
@@ -311,6 +329,27 @@ The application then does this:
 
 An exercise with `console` can also have `solve`. It runs right after `prepare`, before the machine is turned off, so it only has to undo what `prepare` broke. If an exam shares its machines, those of a console are only used through it until the end.
 
+### Clean machines
+
+Some exercises ask for something that does the work by itself, such as a playbook or a script. To know that it does, and not that the learner did it by hand, it has to be tried again:
+
+```toml
+clean = ["web1", "web2"]
+
+[[apply]]
+machine = "control"
+as-learner = true
+run = "cd ~/site && ansible-playbook site.yml"
+timeout-seconds = 600
+```
+
+- `clean` are the machines that are checked as the exercise gave them, after its `prepare`. The others stay as the learner left them, so what the learner made has to be in one of those (`nothing-kept`).
+- `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
+- With `reboot = true`, the restart goes after `apply`.
+- After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+
+They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
+
 ### Order
 
 The learner can start with any exercise. The application uses two keys to keep the scenario coherent:
@@ -328,6 +367,8 @@ An objective is achieved when all its checks pass. A check must not change the m
 - `procedure` looks at which programs were used. An objective can combine both.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
+
+`advice`, in an objective, says what to review when it is not achieved, with links to the lessons if they help. It is shown with the reasons, only after checking, so it can talk about the solution. In an exam, it is only shown with the full result.
 
 To reuse checks, a file in `checks/` declares its `parameters` and the exercise fills them in:
 
@@ -364,13 +405,26 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 | `order` | `options`, in the right order | `grading` |
 | `match` | `pairs` | `decoys`, `grading` |
 | `text` | `accepted` | `case-sensitive` |
+| `number` | `value` | `tolerance`, `unit` |
+| `gaps` | `gaps`, and `{{gap.id}}` in `text` | `case-sensitive`, `grading` |
+| `hotspot` | `image`, `areas`, `answers` | `grading` |
 
-The application always shuffles the options of `order` and the right side of `match`.
+- The application always shuffles the options of `order`, the right side of `match` and the choices of a gap.
+- In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
+- In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
+- A `number` is right when it is as far as `tolerance` from `value`, or less. The learner can write the decimals with a point or a comma.
+- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
+- The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
+- With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 
 ## Exams
 
-An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random.
+An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random. With `quotas`, it first takes from each set as many questions as it says.
 
+- `navigation` says whether the learner can go back: always (`free`), only inside each section (`by-section`) or never (`forward-only`).
+- A section with `duration-minutes` has its own time inside that of the exam. When it ends, what was answered stays and the next section begins. The time that is left is not added to the next one.
+- After a section with `break-minutes` the learner can rest for that long, with both clocks stopped and without seeing anything of the exam. The learner decides when to go on. The rest after the last section does not happen.
+- `allowed-material` in a section says which of the exam's material may be consulted in it. An empty list means none.
 - Hints, solutions and explanations are never shown during an exam.
 - An exercise that was picked without one it requires is prepared as in practice.
 - Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam (`not-shareable`).
@@ -389,13 +443,16 @@ An exam is divided into sections. Each one takes all its questions and exercises
    | `multiple`, with `partial` | (right options chosen - wrong options chosen) / right options, and never less than 0 |
    | `order`, with `partial` | Options in their right position / options |
    | `match`, with `partial` | Right pairs / pairs |
+   | `gaps`, with `partial` | Right gaps / gaps |
+   | `hotspot`, with `partial` | The same as `multiple`, with its areas |
+   | `single`, with an option that has `credit` | Its `credit` |
 
 2. An answered question with fraction 0 subtracts its `penalty`. A blank one gives 0.
 3. An exercise gives the points of its achieved objectives. With `all-or-nothing`, it gives them only if all are achieved.
 4. Breaking a `tool-limits` with `on-breach = "fail"` leaves the exercise, or the whole exam, with a result of 0.
 5. The result of a section is its points divided by the points it could give, without the items with `scored = false`, and never less than 0. A section where nothing counts is left out.
 6. The result of the exam is the same division over all the sections together. If they have `weight`, it is the average of their results with those weights.
-7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding.
+7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding, and no section with a `minimum` has a lower result than that percentage.
 
 Real exams do not always publish how they calculate their scale. `official = false` tells the learner that the pass mark is an estimate.
 

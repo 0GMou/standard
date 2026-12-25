@@ -215,7 +215,7 @@
         "mode": { "description": "Permissions of the copied file, in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$" },
         "substitute": { "description": "Replace the variables inside the copied file.", "type": "boolean" },
         "resource": { "description": "Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab.", "x-since": "0.3", "type": "string", "minLength": 1 },
-        "id": { "description": "Identifier of `resource`, to write `{{resource.id}}` in the properties of others.", "$ref": "#/$defs/id" },
+        "id": { "description": "Identifier of `resource`, to write `{{resource.id}}` in the `properties` and the `run` of other steps.", "$ref": "#/$defs/id" },
         "name": { "description": "Name of `resource`, as the check `cloud-resource` looks for it.", "type": "string", "minLength": 1 },
         "properties": { "description": "Properties of `resource`, as the provider calls them.", "type": "object" },
         "as-learner": { "$ref": "#/$defs/asLearner" },

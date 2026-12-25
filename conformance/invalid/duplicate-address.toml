@@ -8,4 +8,4 @@ replace = 'address = "{{var.server-ip}}"'
 [[expected]]
 code = "duplicate-address"
 file = "labs/office.toml"
-line = 42
+line = 44

@@ -133,7 +133,7 @@ fn substituted_files(
     scope: &Scope,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    for list in ["prepare", "solve"] {
+    for list in ["prepare", "solve", "apply", "release"] {
         let steps = document.value[list].as_array().into_iter().flatten();
         for (index, step) in steps.enumerate() {
             let (Some(file), Some(true)) = (step["file"].as_str(), step["substitute"].as_bool())

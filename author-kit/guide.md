@@ -95,9 +95,50 @@ admitted = [
 ]
 ```
 
-- **Ask for the disk, not for the ISO.** An ISO is the installer: it does not start a lab. The disk (`.qcow2`, `.vhdx`, `.vhd` or `.raw`) already has the system installed. Manufacturers usually publish it for virtual machines or for the cloud, with cloud-init.
+- **Ask for the disk rather than for the ISO.** An ISO is the installer, and it has to be [installed first](#installing-the-system-from-its-iso). The disk (`.qcow2`, `.vhdx`, `.vhd` or `.raw`) already has the system installed. Manufacturers usually publish it for virtual machines or for the cloud, with cloud-init.
 - **`admitted` is optional.** With that list, the application calculates the SHA-256 of the file and only admits those that are in it. Add a line for each file that you have tried, and another one when the manufacturer publishes a new one. Without the list, any disk is admitted.
 - **Copy the checksum from the official page**, and make sure that it is the one of the disk and not the one of the ISO.
+
+### Installing the system from its ISO
+
+If the manufacturer only gives the installer, or if you want to decide how the system is installed (partitions, LVM, packages, SELinux…), use `format = "iso"` and put the answers for the installer in a file of the certification. The application installs it by itself once and keeps the disk, which is used in every lab.
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Sign in with your account and download the complete ISO (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+admitted = [
+  { name = "system-10.1-x86_64-dvd.iso", checksum = "sha256:…" },
+]
+```
+
+```text
+# files/system.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC --utc
+rootpw --lock
+zerombr
+clearpart --all --initlabel
+autopart --type=lvm
+
+%packages
+@^minimal-environment
+%end
+```
+
+- **Only for the Red Hat family**, which is the one that reads [kickstart](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automatically_installing_rhel/index).
+- **Ask for the complete ISO (DVD), not for the boot one.** It is installed without a network, so `url`, `rhsm` and anything that downloads or registers the system do not work. A subscription is not needed to install it either.
+- **The application adds its own part at the end**: to install from the disc, to ask nothing, to turn off when it ends, cloud-init and the boot console. Do not write it yourself.
+- **Do not write private passwords.** The application creates the user of the learner in each lab.
+- **Leave here what is common to every lab.** What has to be repaired or configured in an exercise, such as a forgotten password or a wrong `/etc/fstab`, goes in the `prepare` steps of the scenario or of the exercise: each one then begins in its own way without installing again.
+- **If the exercises install packages**, the system without a subscription has nowhere to get them from: copy the needed ones from the disc in a `%post --nochroot`, where it is in `/run/install/repo`, and declare a repository with them.
+- **Try it whole** each time you change it: a change installs the system again.
 
 ## Other scenarios
 
@@ -108,7 +149,10 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | One or several Linux machines | As in the example, with more `[[machines]]` and a network in `[[networks]]` |
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
+| Managing a cloud from a machine, or joining both | A lab with [machines and a cloud](#machines-and-a-cloud-at-once) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
+| Something that takes long to prepare, as a cluster | A lab with [`keep-prepared`](#a-lab-that-takes-long-to-prepare) |
+| A key or a license of the learner | [`learner-data`](#data-that-the-learner-provides) in the lab |
 | A network device | An image with [`shell`](#network-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
@@ -172,6 +216,70 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 - **It can cost money to the learner.** Choose free resources whenever you can, and say it in the statement when they are not.
 - The application only does these labs with `aws`.
 
+### Machines and a cloud at once
+
+```toml
+# labs/bridge.toml
+title = "An office with a part in the cloud"
+
+[cloud]
+service = "aws"
+permissions = ["Create and delete networks and their parts, in one region"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Office and cloud"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# It goes later, so it already knows what the network is called.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Extend the office"
+scenario = "bridge"
+statement = "In the network that `/etc/remote.conf` says, create the part `desks`, with the range `10.60.30.0/24`. Write that range in `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "The part exists"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "The office knows it"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- The machines are made in the computer of the learner, in their server or in a cloud, as those of any lab.
+- **The key of the account does not reach the machines.** If one needs it, the learner copies it from the application and pastes it there. It lasts for an hour. Install in `prepare` the tool that they are going to use.
+- **Beginning an exercise again empties the account and prepares everything again.** What takes long to install goes in `prepare` of the lab, without any `resource`: that way it is only done once.
+- They cannot be used in a mock exam yet.
+
 ### A network without addresses
 
 ```toml
@@ -200,6 +308,99 @@ interfaces = [{ network = "cable" }]
 ```
 
 The cards have no address, and giving it is part of the exercise. A lab can have links and normal networks at the same time. It does not work in containers nor in a cloud.
+
+### A lab that takes long to prepare
+
+```toml
+# labs/cluster.toml
+title = "Cluster of two machines"
+keep-prepared = true
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+machine = "first"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
+timeout-seconds = 900
+```
+
+The application goes through these steps the first time, turns the machines off and keeps them. The next labs begin from there, and in seconds or a few minutes they are ready for the `prepare` of the scenario.
+
+- **Everything has to come back by itself after a restart**: enable the services, and do not leave anything only in memory or in `/tmp`.
+- **What changes each time goes in the scenario.** The variables of the lab keep the value of the first time.
+- **Wait for the end of what the steps begin**, as with `kubectl wait`: when the last one ends, the machines are turned off.
+- **It takes disk**: a copy of the disk of each machine, which the learner can delete in Settings.
+- Changing the lab, its images, `scripts/` or `files/` prepares it again.
+
+### Data that the learner provides
+
+For what only the learner has, as the key of a subscription or a license:
+
+```toml
+# certification.toml, at the end
+[[learner-data]]
+id = "activation-key"
+title = "Activation key"
+instructions = "Sign in with your account and create a key. It is for installing the packages of the exercises."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Registered server"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- The application asks for it once, before making the first lab that needs it, and keeps it in the key store of the system. It does not appear in the record, in the copies or in the certification.
+- **It reaches the steps `run` and `script` as an environment variable**: `LEARNER_` and its `id`, in capital letters and with `_`. It cannot go in the texts, in the files or in the checks.
+- **`release` gives back what the machine has outside**, and runs before it is deleted. Without it, each deleted lab would still count in the account of the learner.
+- **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab.
+- `secret = false` shows it when it is written, for what does not have to be hidden, and `pattern` tells when it does not have the right form.
+- Only ask for what is essential: the learner sees which certification asks for it and what for.
 
 ### Network devices
 

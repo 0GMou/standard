@@ -95,9 +95,50 @@ admitted = [
 ]
 ```
 
-- **Pide el disco, no la ISO.** Una ISO es el instalador: no arranca un laboratorio. El disco (`.qcow2`, `.vhdx`, `.vhd` o `.raw`) ya tiene el sistema instalado. Los fabricantes suelen publicarlo para máquinas virtuales o para la nube, con cloud-init.
+- **Pide el disco mejor que la ISO.** Una ISO es el instalador, y hay que [instalarla antes](#instalar-el-sistema-desde-su-iso). El disco (`.qcow2`, `.vhdx`, `.vhd` o `.raw`) ya tiene el sistema instalado. Los fabricantes suelen publicarlo para máquinas virtuales o para la nube, con cloud-init.
 - **`admitted` es opcional.** Con esa lista, la aplicación calcula el SHA-256 del archivo y solo admite los que estén en ella. Añade una línea por cada archivo que hayas probado, y otra cuando el fabricante publique uno nuevo. Sin la lista, se admite cualquier disco.
 - **Copia la huella de la página oficial**, y comprueba que es la del disco y no la de la ISO.
+
+### Instalar el sistema desde su ISO
+
+Si el fabricante solo da el instalador, o si quieres decidir cómo queda instalado el sistema (particiones, LVM, paquetes, SELinux…), usa `format = "iso"` y pon las respuestas del instalador en un archivo de la certificación. La aplicación lo instala sola una vez y guarda el disco, que sirve para todos los laboratorios.
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Entra con tu cuenta y descarga la ISO completa (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+admitted = [
+  { name = "system-10.1-x86_64-dvd.iso", checksum = "sha256:…" },
+]
+```
+
+```text
+# files/system.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC --utc
+rootpw --lock
+zerombr
+clearpart --all --initlabel
+autopart --type=lvm
+
+%packages
+@^minimal-environment
+%end
+```
+
+- **Solo para la familia de Red Hat**, que es la que lee [kickstart](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automatically_installing_rhel/index).
+- **Pide la ISO completa (DVD), no la de arranque.** Se instala sin red, así que no sirven `url`, `rhsm` ni nada que descargue o registre el sistema. Tampoco hace falta una suscripción para instalarlo.
+- **La aplicación añade lo suyo al final**: instalar desde el disco, no preguntar nada, apagar al terminar, cloud-init y la consola de arranque. No lo pongas tú.
+- **No escribas contraseñas privadas.** El usuario del alumno lo crea la aplicación en cada laboratorio.
+- **Deja aquí lo que es común a todos los laboratorios.** Lo que hay que arreglar o configurar en un ejercicio, como una contraseña olvidada o un `/etc/fstab` equivocado, va en los pasos `prepare` del escenario o del ejercicio: así cada uno empieza de una forma sin instalar otra vez.
+- **Si los ejercicios instalan paquetes**, el sistema sin suscripción no tiene de dónde: copia los que hagan falta desde el disco en un `%post --nochroot`, donde está en `/run/install/repo`, y declara un repositorio con ellos.
+- **Pruébalo entero** cada vez que lo cambies: un cambio vuelve a instalar el sistema.
 
 ## Otros escenarios
 
@@ -108,7 +149,10 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una o varias máquinas Linux | Como en el ejemplo, con más `[[machines]]` y una red en `[[networks]]` |
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
+| Gestionar una nube desde una máquina, o unir las dos | Un laboratorio con [máquinas y nube](#máquinas-y-nube-a-la-vez) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
+| Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
+| Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
@@ -172,6 +216,70 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 - **Puede costar dinero al alumno.** Elige recursos gratuitos siempre que puedas, y dilo en el enunciado cuando no lo sean.
 - La aplicación solo hace estos laboratorios con `aws`.
 
+### Máquinas y nube a la vez
+
+```toml
+# labs/bridge.toml
+title = "Una oficina con parte en la nube"
+
+[cloud]
+service = "aws"
+permissions = ["Crear y borrar redes y sus partes, en una región"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Oficina y nube"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# Va después, así que ya sabe cómo se llama la red.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Ampliar la oficina"
+scenario = "bridge"
+statement = "En la red que dice `/etc/remote.conf`, crea la parte `desks`, con el rango `10.60.30.0/24`. Escribe ese rango en `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "La parte existe"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "La oficina la conoce"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- Las máquinas se crean en el equipo del alumno, en su servidor o en una nube, como las de cualquier laboratorio.
+- **La clave de la cuenta no llega a las máquinas.** Si hace falta en una, el alumno la copia desde la aplicación y la pega allí. Dura una hora. Instala en `prepare` la herramienta que vaya a usar.
+- **Al volver a empezar un ejercicio se vacía la cuenta y se prepara todo otra vez.** Lo que tarda en instalarse va en el `prepare` del laboratorio, sin ningún `resource`: así solo se hace una vez.
+- Todavía no se pueden usar en un simulacro.
+
 ### Una red sin direcciones
 
 ```toml
@@ -200,6 +308,99 @@ interfaces = [{ network = "cable" }]
 ```
 
 Las tarjetas no tienen dirección, y ponerla es parte del ejercicio. Un laboratorio puede tener a la vez enlaces y redes normales. No funciona en contenedores ni en una nube.
+
+### Un laboratorio que tarda en prepararse
+
+```toml
+# labs/cluster.toml
+title = "Clúster de dos máquinas"
+keep-prepared = true
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+machine = "first"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
+timeout-seconds = 900
+```
+
+La aplicación hace estos pasos la primera vez, apaga las máquinas y las guarda. Los laboratorios siguientes empiezan desde ahí, y en segundos o pocos minutos están listos para el `prepare` del escenario.
+
+- **Todo tiene que volver solo después de reiniciar**: activa los servicios y no dejes nada solo en memoria o en `/tmp`.
+- **Lo que cambia cada vez va en el escenario.** Las variables del laboratorio conservan el valor de la primera vez.
+- **Espera a que termine lo que ponen en marcha los pasos**, por ejemplo con `kubectl wait`: cuando acaba el último, las máquinas se apagan.
+- **Ocupa disco**: una copia del disco de cada máquina, que el alumno puede borrar en Ajustes.
+- Cambiar el laboratorio, sus imágenes, `scripts/` o `files/` lo prepara otra vez.
+
+### Datos que aporta el alumno
+
+Para lo que solo tiene el alumno, como la clave de una suscripción o una licencia:
+
+```toml
+# certification.toml, al final
+[[learner-data]]
+id = "activation-key"
+title = "Clave de activación"
+instructions = "Entra con tu cuenta y crea una clave. Sirve para instalar los paquetes de los ejercicios."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Servidor registrado"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- La aplicación lo pide una vez, antes de crear el primer laboratorio que lo necesita, y lo guarda en el almacén de claves de su sistema. No aparece en el registro, ni en las copias, ni en la certificación.
+- **Llega a los pasos `run` y `script` como variable de entorno**: `LEARNER_` y su `id`, en mayúsculas y con `_`. No se puede poner en los textos, en los archivos ni en las comprobaciones.
+- **`release` devuelve lo que la máquina ocupa fuera**, y se ejecuta antes de borrarla. Sin él, cada laboratorio borrado seguiría contando en la cuenta del alumno.
+- **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio.
+- `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
+- Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
 
 ### Equipos de red
 

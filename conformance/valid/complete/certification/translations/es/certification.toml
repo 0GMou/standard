@@ -7,3 +7,7 @@ description = "Cuentas y **grupos**."
 
 [syllabus.accounts]
 title = "Crear y borrar cuentas"
+
+[learner-data.registration-key]
+title = "Clave de registro"
+instructions = "Crea una en **tu cuenta**."

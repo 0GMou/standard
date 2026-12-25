@@ -16,6 +16,7 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
     for (id, lab) in &certification.data[&Kind::Lab] {
         let place = Place::new(certification, lab, id);
         place.steps("prepare", diagnostics);
+        place.steps("release", diagnostics);
     }
     for scenario in certification.data[&Kind::Scenario].values() {
         let lab = scenario.value["lab"].as_str().unwrap_or_default();
@@ -136,6 +137,14 @@ impl<'a> Place<'a> {
         let node = Node::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
+            if step.get("resource").is_some() && key == "release" {
+                let keys = ["`release`, `resource`"];
+                let conflict = self
+                    .document
+                    .diagnostic(Code::ConflictingKeys, &pointer, &keys);
+                diagnostics.push(conflict);
+                continue;
+            }
             if step.get("resource").is_some() {
                 self.resource(step, &pointer, diagnostics);
                 continue;

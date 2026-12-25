@@ -125,18 +125,19 @@ fn move_files(certification: &Certification, language: &str, name: &str, value: 
     }
 }
 
-/// Writes the machine of an action when the lab has only one.
+/// Writes the machine of an action that happens in one, when the lab has only that one.
 fn fill_machine(action: &mut Value, machines: &[Value]) {
     if let [only] = machines
         && action.get("machine").is_none()
         && action["kind"] != "cloud-resource"
+        && action.get("resource").is_none()
     {
         action["machine"] = only["id"].clone();
     }
 }
 
 fn fill_steps(value: &mut Value, machines: &[Value]) {
-    for key in ["prepare", "solve"] {
+    for key in ["prepare", "solve", "apply", "release"] {
         for step in value
             .get_mut(key)
             .and_then(Value::as_array_mut)

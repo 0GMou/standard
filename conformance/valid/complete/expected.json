@@ -18,6 +18,22 @@
     "id": "complete",
     "image": "assets/card.svg",
     "language": "en",
+    "learner-data": [
+      {
+        "id": "registration-key",
+        "instructions": "Create one in **your account**.",
+        "pattern": "[A-Z0-9-]+",
+        "secret": true,
+        "title": "Registration key",
+        "url": "https://example.com/keys"
+      },
+      {
+        "id": "organization",
+        "instructions": "The number of your account.",
+        "secret": false,
+        "title": "Organization"
+      }
+    ],
     "license": "Apache-2.0",
     "report": "https://example.com/problems",
     "sources": [
@@ -444,6 +460,74 @@
       ],
       "variables": []
     },
+    "join-network": {
+      "apply": [],
+      "block": "network",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "cloud-resource",
+              "name": "near",
+              "properties": {},
+              "resource": "network",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "network",
+          "points": 1,
+          "title": "The network exists"
+        },
+        {
+          "checks": [
+            {
+              "contains": "near",
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "path": "/etc/near",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "file",
+          "points": 1,
+          "title": "The server knows it"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "bridge",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "id": "near",
+          "name": "near",
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo near > /etc/near; echo {{resource.near}} {{resource.far}} > /etc/both",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create the network `near`, and write its name in `/etc/near`.",
+      "title": "Join the server to the network",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
     "publish-service": {
       "apply": [],
       "block": "network",
@@ -707,6 +791,21 @@
           "kind": "cloud",
           "reference": "linux-1.0",
           "service": "example-cloud"
+        },
+        {
+          "format": "iso",
+          "id": "installer",
+          "installation": {
+            "disk-gib": 10,
+            "kickstart": "files/linux.ks"
+          },
+          "instructions": "Download the complete installer.",
+          "kind": "learner",
+          "providers": [
+            "hyper-v",
+            "kvm"
+          ],
+          "url": "https://example.com/linux-installer"
         }
       ],
       "title": "Example Linux"
@@ -759,16 +858,71 @@
         ],
         "service": "example-cloud"
       },
+      "keep-prepared": false,
+      "learner-data": [],
       "machines": [],
       "networks": [],
       "prepare": [],
       "providers": [
         "cloud:example-cloud"
       ],
+      "release": [],
       "title": "Cloud account",
       "variables": []
     },
+    "bridge": {
+      "cloud": {
+        "permissions": [
+          "Create and delete networks"
+        ],
+        "resources": [
+          "network"
+        ],
+        "service": "example-cloud"
+      },
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false,
+          "pages": []
+        }
+      ],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "cloud:example-cloud",
+        "container",
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "release": [],
+      "title": "One server and the cloud",
+      "variables": []
+    },
     "office": {
+      "keep-prepared": true,
+      "learner-data": [
+        "registration-key",
+        "organization"
+      ],
       "machines": [
         {
           "cpus": {
@@ -900,12 +1054,22 @@
         "hyper-v",
         "kvm"
       ],
+      "release": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "registration-tool --remove",
+          "timeout-seconds": 60
+        }
+      ],
       "title": "Office",
       "variables": [
         "net"
       ]
     },
     "single": {
+      "keep-prepared": false,
+      "learner-data": [],
       "machines": [
         {
           "cpus": {
@@ -944,6 +1108,7 @@
         "kvm",
         "proxmox"
       ],
+      "release": [],
       "title": "One server",
       "variables": []
     }
@@ -1253,6 +1418,29 @@
     "reference/summary.md": "# Summary\n\nCommands to manage accounts.\n"
   },
   "scenarios": {
+    "bridge": {
+      "lab": "bridge",
+      "prepare": [
+        {
+          "as-learner": false,
+          "id": "far",
+          "name": "far",
+          "properties": {
+            "range": "10.0.0.0/16"
+          },
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo {{resource.far}} > /etc/far",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "A server that knows the cloud",
+      "variables": []
+    },
     "cloud": {
       "lab": "account",
       "prepare": [

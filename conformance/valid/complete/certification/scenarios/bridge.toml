@@ -1,0 +1,11 @@
+title = "A server that knows the cloud"
+lab = "bridge"
+
+[[prepare]]
+resource = "network"
+id = "far"
+name = "far"
+properties = { range = "10.0.0.0/16" }
+
+[[prepare]]
+run = "echo {{resource.far}} > /etc/far"

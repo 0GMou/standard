@@ -19,6 +19,13 @@ Identity of the certification and its blocks.
 | `id` | string | required | Permanent identifier. Changing it creates a different certification. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
+| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Since version 0.3. |
+| `learner-data[].id` | string | required | Identifier used by the labs. |
+| `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
+| `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
+| `learner-data[].secret` | boolean | `true` | Whether it is hidden when it is written and in what the machines say. |
+| `learner-data[].title` | text | required | Visible name. Translatable. |
+| `learner-data[].url` | string |  | Official page to get it. |
 | `license` | string | required | SPDX identifier of the license of the content. |
 | `report` | string |  | Page where whoever finds a mistake can tell it. Since version 0.3. |
 | `sources` | list |  | Where the facts come from. |
@@ -234,6 +241,8 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | string | required | Cloud provider, in lower case. |
+| `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. Since version 0.3. |
+| `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. Since version 0.3. |
 | `machines` | list |  | Machines of the lab. |
 | `networks` | list |  | Private networks of the lab. |
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
@@ -241,6 +250,7 @@ Machines and networks. A lab can serve many scenarios.
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
 | `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. Since version 0.3. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. |
+| `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Since version 0.3. |
 | `title` | text | required | Visible name. Translatable. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
 
@@ -331,16 +341,19 @@ A disk that the application downloads.
 
 ### Source `learner`
 
-A disk that the learner gets and gives to the application, because it cannot be shared.
+A disk, or an installer, that the learner gets and gives to the application, because it cannot be shared.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `admitted` | list |  | The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here. Since version 0.3. |
+| `admitted` | list |  | The only files that are admitted. Omit it to admit any. A new file of the manufacturer is not admitted until it is here. Since version 0.3. |
 | `admitted[].checksum` | string | required | Checksum of the file, as `sha256:` and the hexadecimal value. |
 | `admitted[].name` | string | required | Name of the file in the official page, which the learner sees. |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
+| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`, in a `linux` image with `cloud-init`. Since version 0.3. |
+| `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. |
+| `installation.kickstart` | reference to file | required | Answers for the installer of the systems of the Red Hat family, inside files/. |
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `url` | string | required | Official page to get it from. |
@@ -424,7 +437,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
 | `file` | reference to file |  | File to copy to the machine, inside files/. |
-| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the properties of others. |
+| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the `properties` and the `run` of other steps. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
@@ -615,6 +628,7 @@ A local user account.
 | `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
 | `nothing-kept` | All the machines are `clean`, so nothing of what the learner has done would be checked. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
+| `unclosed-section` | The section … has no `%end`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
 | `cloud-needed` | The lab does not declare `cloud`. |
 | `unsupported-by-system` | … does not work in a machine with system …. |
@@ -638,6 +652,8 @@ A local user account.
 
 | Code | Message |
 | --- | --- |
+| `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
+| `offline-installation` | … needs a network, and the system is installed without any. |
 | `unused-file` | Nothing uses this file. |
 | `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |
 | `empty-block` | The block … has no content. |

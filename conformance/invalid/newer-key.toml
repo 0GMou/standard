@@ -37,6 +37,11 @@ line = 27
 
 [[expected]]
 code = "newer-key"
+file = "certification.toml"
+line = 38
+
+[[expected]]
+code = "newer-key"
 file = "exams/parts.toml"
 line = 11
 
@@ -92,6 +97,11 @@ line = 20
 
 [[expected]]
 code = "newer-key"
+file = "exercises/join-network.toml"
+line = 7
+
+[[expected]]
+code = "newer-key"
 file = "exercises/recover-access.toml"
 line = 6
 
@@ -107,18 +117,38 @@ line = 5
 
 [[expected]]
 code = "newer-key"
+file = "images/linux.toml"
+line = 33
+
+[[expected]]
+code = "newer-key"
 file = "images/windows.toml"
 line = 13
 
 [[expected]]
 code = "newer-key"
 file = "labs/office.toml"
-line = 15
+line = 2
 
 [[expected]]
 code = "newer-key"
 file = "labs/office.toml"
-line = 31
+line = 3
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 17
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 33
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 60
 
 [[expected]]
 code = "newer-key"
@@ -179,6 +209,11 @@ line = 53
 code = "newer-key"
 file = "questions/case.toml"
 line = 54
+
+[[expected]]
+code = "newer-key"
+file = "scenarios/bridge.toml"
+line = 5
 
 [[expected]]
 code = "newer-key"

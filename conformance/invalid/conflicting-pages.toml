@@ -10,4 +10,4 @@ pages = [{ id = "site", title = "Site", port = 80 }]'''
 [[expected]]
 code = "conflicting-keys"
 file = "labs/office.toml"
-line = 51
+line = 53

@@ -114,7 +114,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
 | `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
-| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in `properties` |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -151,6 +151,27 @@ A network with `kind = "link"` is only the cable between its machines: it has no
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
+### Preparations that take long
+
+With `keep-prepared = true`, the machines are only prepared once, as when several of them form a cluster:
+
+- When the steps `prepare` of the lab end for the first time, the application turns its machines off and keeps their disks. The next labs begin from a copy of them, and only go through the steps of the scenario and of the exercise.
+- The values of the variables of the lab are kept too, so they are the same in all of them, and so are the names and the addresses of the machines. What has to be different each time goes in the scenario.
+- The machines start again before the scenario is prepared, so everything that `prepare` leaves has to work after a restart.
+- A change in the lab, in its images, or in `scripts/` or `files/` prepares it again.
+- It only saves time. An application that cannot do it in an environment, or that has no space, runs `prepare` in each lab.
+
+### What the learner provides
+
+Some labs need something that only the learner has, as the key of a subscription. The certification explains it in `[[learner-data]]` of `certification.toml`, and each lab says which ones it needs in `learner-data`. An application must:
+
+- Say which certification asks for it and what for, before asking for it, and do not make the lab without it.
+- Keep it in the key store of the system, never in a file, in a record or in the copies. If it is `secret`, it must hide it in everything that the steps write.
+- Give it only to the steps `run` and `script` of the labs that ask for it, and of their scenarios and exercises, as the environment variable `LEARNER_ID`, in capital letters and with `_` instead of `-`. It is never written in the text of a command, and the checks do not receive it.
+- Run `release` in the machines before deleting them, also when the lab could not be finished. If a step fails, the machines are deleted anyway, and the learner is told.
+
+What the steps leave in the disks of the machines stays there until the lab is deleted.
+
 ### Images and environments
 
 Each image lists its `sources`:
@@ -162,7 +183,7 @@ Each image lists its `sources`:
 | `container` | `container` |
 | `cloud` | `cloud:<service>` |
 
-With `learner`, an application must check that the file is a whole disk with the system already installed, and not its installer (`iso`), before using it. If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
+With `learner`, an application must check that the file is what `format` says before using it: a whole disk with the system already installed, or its installer (`iso`). If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
 
 ```toml
 [[sources]]
@@ -179,6 +200,26 @@ admitted = [
 ```
 
 An application may let the learner use a disk of their own in place of any `disk` source, if they ask for it.
+
+An installer needs `installation`, which says how the system is installed without anyone in front:
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Sign in with your account and download the complete installer (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+```
+
+The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
+
+- The answers are untrusted, as the scripts are: they only reach that machine, which has no network and none of the folders of the computer. The installer must have all the packages.
+- After the answers of the certification it adds its own, which win: to ask nothing, to install from the disc itself, to turn the machine off at the end, and what it needs for the first start of each lab, which is cloud-init. It also removes what must be different in each machine, such as its keys and its identifier.
+- The disk is only used if the installation says that it has ended well. If it fails, takes too long, is cancelled or the computer turns off, the disk is deleted and the next time it starts from the beginning.
+- A change in the answers or in the installer is another image.
 
 A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
 
@@ -233,7 +274,13 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 - The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
-A lab with `cloud` and with machines at the same time is not supported by any application yet.
+A lab can have `cloud` and machines at the same time, for what is managed from a computer or joins both sides:
+
+- The machines run in any environment that can have them, and what the steps with `resource` make is in the account. Each check looks at its own side.
+- The steps run in the order in which they are written, whichever side they are for. The `run` of one that comes later can name with `{{resource.id}}` what another one has made.
+- The application does not take the key of the account to the machines. If an exercise needs it there, the learner copies it from the application. A machine that has to reach the account needs a network with `internet`.
+- Going back to a previous state empties the account, so the machines go back to their beginning too, and everything is prepared again. If `prepare` of the lab makes no `resource`, their beginning is how it leaves them, and it does not run again.
+- A mock exam with one of these labs is not supported by any application yet.
 
 An image of a provider can have a larger disk than the one that a machine asks for. Then the machine has the disk of the image, and costs what that disk costs.
 
@@ -243,7 +290,7 @@ The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `c
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 

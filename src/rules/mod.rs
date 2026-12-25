@@ -256,6 +256,12 @@ fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
     }
 }
 
+/// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
+fn is_command(pointer: &str) -> bool {
+    let parts: Vec<_> = pointer.split('/').collect();
+    matches!(parts[..], ["", "prepare" | "solve", _, "run"])
+}
+
 /// What the texts of a document may refer to.
 #[derive(Clone, Default)]
 struct Scope<'a> {
@@ -304,7 +310,7 @@ impl Scope<'_> {
             &mut |pointer, value, _| {
                 let scope = match pointer {
                     "/title" => &nothing,
-                    pointer if pointer.contains("/properties/") => self,
+                    pointer if pointer.contains("/properties/") || is_command(pointer) => self,
                     _ => &without_resources,
                 };
                 for (placeholder, written) in

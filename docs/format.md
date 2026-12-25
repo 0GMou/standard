@@ -209,7 +209,7 @@ node = "iol-xe"
 
 - All the machines of the lab have to be in the simulator, also the computers that go with the devices, and all of them are used through their console.
 - A simulator does not keep the memory of a device. To go back to a previous state, the application deletes what the device has and gives it the text that `configuration` wrote then. Only what is in that text comes back. In a Cisco switch, for example, the VLANs are in it with `vtp mode transparent`, and the keys of SSH never are.
-- Before saving a lab or keeping one of its states, the application runs `save`.
+- Before saving a lab or keeping one of its states, the application runs `save`. A device without `save` keeps nothing on its own, so the application gives it back what `configuration` wrote each time it is turned off.
 - The simulator decides the memory and the processors of each device. Those of the lab only tell the application how much has to be free.
 - The free edition of `cml` turns on 5 devices at once, and 5 more computers. A lab for everyone has to fit in that.
 

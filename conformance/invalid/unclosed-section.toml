@@ -1,0 +1,11 @@
+description = 'Answers for an installer in which a section never ends.'
+
+[[changes]]
+file = "files/linux.ks"
+find = "%end\n"
+replace = ""
+
+[[expected]]
+code = "unclosed-section"
+file = "files/linux.ks"
+line = 8

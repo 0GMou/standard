@@ -22,3 +22,12 @@ kind = "cloud"
 service = "example-cloud"
 reference = "linux-1.0"
 architecture = "arm64"
+
+[[sources]]
+id = "installer"
+kind = "learner"
+providers = ["hyper-v", "kvm"]
+url = "https://example.com/linux-installer"
+format = "iso"
+instructions = "Download the complete installer."
+installation = { kickstart = "files/linux.ks", disk-gib = 10 }

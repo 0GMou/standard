@@ -304,16 +304,19 @@ A disk that the application downloads.
 
 ### Source `learner`
 
-A disk that the learner gets and gives to the application, because it cannot be shared.
+A disk, or an installer, that the learner gets and gives to the application, because it cannot be shared.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `admitted` | list |  | The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here. Since version 0.3. |
+| `admitted` | list |  | The only files that are admitted. Omit it to admit any. A new file of the manufacturer is not admitted until it is here. Since version 0.3. |
 | `admitted[].checksum` | string | required | Checksum of the file, as `sha256:` and the hexadecimal value. |
 | `admitted[].name` | string | required | Name of the file in the official page, which the learner sees. |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
+| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`, in a `linux` image with `cloud-init`. Since version 0.3. |
+| `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. |
+| `installation.kickstart` | reference to file | required | Answers for the installer of the systems of the Red Hat family, inside files/. |
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `url` | string | required | Official page to get it from. |
@@ -595,6 +598,7 @@ A local user account.
 | `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
 | `missing-shell` | A `simulator` source needs `os = "other"` and a `shell` with `configuration`. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
+| `unclosed-section` | The section … has no `%end`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
 | `cloud-needed` | The lab does not declare `cloud`. |
 | `unsupported-by-system` | … does not work in a machine with system …. |
@@ -618,6 +622,8 @@ A local user account.
 
 | Code | Message |
 | --- | --- |
+| `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
+| `offline-installation` | … needs a network, and the system is installed without any. |
 | `unused-file` | Nothing uses this file. |
 | `empty-block` | The block … has no content. |
 | `missing-translation` | Texts without translation: …. They will be shown in the original language. |

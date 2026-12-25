@@ -92,9 +92,50 @@ admitted = [
 ]
 ```
 
-- **Ask for the disk, not for the ISO.** An ISO is the installer: it does not start a lab. The disk (`.qcow2`, `.vhdx`, `.vhd` or `.raw`) already has the system installed. Manufacturers usually publish it for virtual machines or for the cloud, with cloud-init.
+- **Ask for the disk rather than for the ISO.** An ISO is the installer, and it has to be [installed first](#installing-the-system-from-its-iso). The disk (`.qcow2`, `.vhdx`, `.vhd` or `.raw`) already has the system installed. Manufacturers usually publish it for virtual machines or for the cloud, with cloud-init.
 - **`admitted` is optional.** With that list, the application calculates the SHA-256 of the file and only admits those that are in it. Add a line for each file that you have tried, and another one when the manufacturer publishes a new one. Without the list, any disk is admitted.
 - **Copy the checksum from the official page**, and make sure that it is the one of the disk and not the one of the ISO.
+
+### Installing the system from its ISO
+
+If the manufacturer only gives the installer, or if you want to decide how the system is installed (partitions, LVM, packages, SELinux…), use `format = "iso"` and put the answers for the installer in a file of the certification. The application installs it by itself once and keeps the disk, which is used in every lab.
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Sign in with your account and download the complete ISO (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+admitted = [
+  { name = "system-10.1-x86_64-dvd.iso", checksum = "sha256:…" },
+]
+```
+
+```text
+# files/system.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC --utc
+rootpw --lock
+zerombr
+clearpart --all --initlabel
+autopart --type=lvm
+
+%packages
+@^minimal-environment
+%end
+```
+
+- **Only for the Red Hat family**, which is the one that reads [kickstart](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automatically_installing_rhel/index).
+- **Ask for the complete ISO (DVD), not for the boot one.** It is installed without a network, so `url`, `rhsm` and anything that downloads or registers the system do not work. A subscription is not needed to install it either.
+- **The application adds its own part at the end**: to install from the disc, to ask nothing, to turn off when it ends, cloud-init and the boot console. Do not write it yourself.
+- **Do not write private passwords.** The application creates the user of the learner in each lab.
+- **Leave here what is common to every lab.** What has to be repaired or configured in an exercise, such as a forgotten password or a wrong `/etc/fstab`, goes in the `prepare` steps of the scenario or of the exercise: each one then begins in its own way without installing again.
+- **If the exercises install packages**, the system without a subscription has nowhere to get them from: copy the needed ones from the disc in a `%post --nochroot`, where it is in `/run/install/repo`, and declare a repository with them.
+- **Try it whole** each time you change it: a change installs the system again.
 
 ## Other scenarios
 

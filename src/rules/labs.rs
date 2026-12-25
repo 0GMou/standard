@@ -14,6 +14,7 @@ use crate::text;
 pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
     for image in certification.data[&Kind::Image].values() {
         image_rules(image, diagnostics);
+        installation_rules(certification, image, diagnostics);
     }
     for (id, lab) in &certification.data[&Kind::Lab] {
         lab_rules(certification, id, lab, diagnostics);
@@ -44,6 +45,87 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
         && list(&value["sources"]).iter().any(is_disk)
     {
         diagnostics.push(image.diagnostic(Code::MissingCredentials, "", &[]));
+    }
+}
+
+/// Installers that the application starts by itself.
+fn installation_rules(
+    certification: &Certification,
+    image: &Document,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let value = &image.value;
+    let is_known = value["os"] == "linux" && value["initialization"] == "cloud-init";
+    for (index, source) in list(&value["sources"]).iter().enumerate() {
+        let pointer = format!("/sources/{index}");
+        let is_installer = source["format"] == "iso";
+        let Some(installation) = source.get("installation") else {
+            if is_installer {
+                let pointer = format!("{pointer}/format");
+                diagnostics.push(image.diagnostic(Code::NotInstallable, &pointer, &[]));
+            }
+            continue;
+        };
+        let pointer = format!("{pointer}/installation");
+        let mut conflict = |keys: String| {
+            diagnostics.push(image.diagnostic(Code::ConflictingKeys, &pointer, &[&keys]));
+        };
+        if !is_installer {
+            conflict(format!("`installation`, `format = {}`", source["format"]));
+        }
+        if !is_known {
+            conflict("`installation`, `os`, `initialization`".to_string());
+        }
+        let file = installation["kickstart"].as_str().unwrap_or_default();
+        kickstart_rules(certification, file, diagnostics);
+    }
+}
+
+/// What would only be noticed in the middle of an installation.
+fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut Vec<Diagnostic>) {
+    const SECTIONS: [&str; 8] = [
+        "%pre",
+        "%pre-install",
+        "%post",
+        "%onerror",
+        "%traceback",
+        "%packages",
+        "%addon",
+        "%certificate",
+    ];
+    const ONLINE: [&str; 7] = [
+        "nfs",
+        "url",
+        "ostreesetup",
+        "ostreecontainer",
+        "realm",
+        "rdp",
+        "rhsm",
+    ];
+    let content = match crate::folder::read_text(&certification.root, file) {
+        Ok(content) => content,
+        Err(problem) => return diagnostics.push(problem),
+    };
+    let mut report = |code, line, argument: &str| {
+        let mut found = Diagnostic::of_file(code, file, &[argument]);
+        found.line = line;
+        diagnostics.push(found);
+    };
+    let mut open = None;
+    for (index, line) in content.lines().enumerate() {
+        let word = line.split_whitespace().next().unwrap_or_default();
+        if word == "%end" {
+            open = None;
+        } else if SECTIONS.contains(&word) {
+            if let Some((name, line)) = open.replace((word, index + 1)) {
+                report(Code::UnclosedSection, line, name);
+            }
+        } else if open.is_none() && ONLINE.contains(&word) {
+            report(Code::OfflineInstallation, index + 1, word);
+        }
+    }
+    if let Some((name, line)) = open {
+        report(Code::UnclosedSection, line, name);
     }
 }
 

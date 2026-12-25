@@ -1,0 +1,11 @@
+description = 'A disk with the system already installed cannot be installed.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'format = "iso"'
+replace = 'format = "raw"'
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/linux.toml"
+line = 33

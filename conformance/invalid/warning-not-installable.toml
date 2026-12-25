@@ -1,0 +1,11 @@
+description = 'An installer that nobody says how to install. It is accepted.'
+
+[[changes]]
+file = "images/windows.toml"
+find = 'format = "vhdx"'
+replace = 'format = "iso"'
+
+[[expected]]
+code = "not-installable"
+file = "images/windows.toml"
+line = 11

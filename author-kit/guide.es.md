@@ -92,9 +92,50 @@ admitted = [
 ]
 ```
 
-- **Pide el disco, no la ISO.** Una ISO es el instalador: no arranca un laboratorio. El disco (`.qcow2`, `.vhdx`, `.vhd` o `.raw`) ya tiene el sistema instalado. Los fabricantes suelen publicarlo para máquinas virtuales o para la nube, con cloud-init.
+- **Pide el disco mejor que la ISO.** Una ISO es el instalador, y hay que [instalarla antes](#instalar-el-sistema-desde-su-iso). El disco (`.qcow2`, `.vhdx`, `.vhd` o `.raw`) ya tiene el sistema instalado. Los fabricantes suelen publicarlo para máquinas virtuales o para la nube, con cloud-init.
 - **`admitted` es opcional.** Con esa lista, la aplicación calcula el SHA-256 del archivo y solo admite los que estén en ella. Añade una línea por cada archivo que hayas probado, y otra cuando el fabricante publique uno nuevo. Sin la lista, se admite cualquier disco.
 - **Copia la huella de la página oficial**, y comprueba que es la del disco y no la de la ISO.
+
+### Instalar el sistema desde su ISO
+
+Si el fabricante solo da el instalador, o si quieres decidir cómo queda instalado el sistema (particiones, LVM, paquetes, SELinux…), usa `format = "iso"` y pon las respuestas del instalador en un archivo de la certificación. La aplicación lo instala sola una vez y guarda el disco, que sirve para todos los laboratorios.
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Entra con tu cuenta y descarga la ISO completa (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+admitted = [
+  { name = "system-10.1-x86_64-dvd.iso", checksum = "sha256:…" },
+]
+```
+
+```text
+# files/system.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC --utc
+rootpw --lock
+zerombr
+clearpart --all --initlabel
+autopart --type=lvm
+
+%packages
+@^minimal-environment
+%end
+```
+
+- **Solo para la familia de Red Hat**, que es la que lee [kickstart](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/automatically_installing_rhel/index).
+- **Pide la ISO completa (DVD), no la de arranque.** Se instala sin red, así que no sirven `url`, `rhsm` ni nada que descargue o registre el sistema. Tampoco hace falta una suscripción para instalarlo.
+- **La aplicación añade lo suyo al final**: instalar desde el disco, no preguntar nada, apagar al terminar, cloud-init y la consola de arranque. No lo pongas tú.
+- **No escribas contraseñas privadas.** El usuario del alumno lo crea la aplicación en cada laboratorio.
+- **Deja aquí lo que es común a todos los laboratorios.** Lo que hay que arreglar o configurar en un ejercicio, como una contraseña olvidada o un `/etc/fstab` equivocado, va en los pasos `prepare` del escenario o del ejercicio: así cada uno empieza de una forma sin instalar otra vez.
+- **Si los ejercicios instalan paquetes**, el sistema sin suscripción no tiene de dónde: copia los que hagan falta desde el disco en un `%post --nochroot`, donde está en `/run/install/repo`, y declara un repositorio con ellos.
+- **Pruébalo entero** cada vez que lo cambies: un cambio vuelve a instalar el sistema.
 
 ## Otros escenarios
 

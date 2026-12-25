@@ -129,7 +129,7 @@
     },
     "learner": {
       "title": "Source `learner`",
-      "description": "A disk that the learner gets and gives to the application, because it cannot be shared.",
+      "description": "A disk, or an installer, that the learner gets and gives to the application, because it cannot be shared.",
       "type": "object",
       "required": ["id", "providers", "url", "format", "instructions"],
       "additionalProperties": false,
@@ -141,9 +141,20 @@
         "url": { "description": "Official page to get it from.", "$ref": "common.schema.json#/$defs/httpsUrl" },
         "format": { "$ref": "#/$defs/format" },
         "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" },
+        "installation": {
+          "x-since": "0.3",
+          "description": "How the application installs the system by itself. It only goes with `format = \"iso\"`, in a `linux` image with `cloud-init`.",
+          "type": "object",
+          "required": ["kickstart"],
+          "additionalProperties": false,
+          "properties": {
+            "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
+            "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "default": 20 }
+          }
+        },
         "admitted": {
           "x-since": "0.3",
-          "description": "The only files that are admitted. Omit it to admit any disk. A new file of the manufacturer is not admitted until it is here.",
+          "description": "The only files that are admitted. Omit it to admit any. A new file of the manufacturer is not admitted until it is here.",
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,

@@ -587,6 +587,21 @@
           "kind": "cloud",
           "reference": "linux-1.0",
           "service": "example-cloud"
+        },
+        {
+          "format": "iso",
+          "id": "installer",
+          "installation": {
+            "disk-gib": 10,
+            "kickstart": "files/linux.ks"
+          },
+          "instructions": "Download the complete installer.",
+          "kind": "learner",
+          "providers": [
+            "hyper-v",
+            "kvm"
+          ],
+          "url": "https://example.com/linux-installer"
         }
       ],
       "title": "Example Linux"

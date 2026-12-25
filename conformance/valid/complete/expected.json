@@ -415,6 +415,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": false,
           "run": "echo root:$(uuidgen) | chpasswd",
           "timeout-seconds": 60
         }

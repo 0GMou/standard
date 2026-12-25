@@ -157,7 +157,7 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 
 - La aplicación crea lo de `prepare`, corrige lo que hay en la cuenta y lo borra al terminar. `{{resource.id}}` es lo que identifica en la nube a un recurso ya creado.
 - Un ejercicio que lleva `requires` parte de lo que dejó el anterior. Si el alumno se lo salta, la aplicación lo crea con su `solve`.
-- `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos.
+- `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos. La aplicación rechaza los que gestionan claves o permisos, como `AWS::IAM::Role`.
 - **Puede costar dinero al alumno.** Elige recursos gratuitos siempre que puedas, y dilo en el enunciado cuando no lo sean.
 - La aplicación solo hace estos laboratorios con `aws`.
 

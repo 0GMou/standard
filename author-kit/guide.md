@@ -157,7 +157,7 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 
 - The application makes what is in `prepare`, grades what there is in the account and deletes it at the end. `{{resource.id}}` is what identifies in the cloud a resource that is already made.
 - An exercise with `requires` goes on from what the previous one left. If the learner skips it, the application makes it with its `solve`.
-- `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions.
+- `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions. The application refuses those that manage keys or permissions, as `AWS::IAM::Role`.
 - **It can cost money to the learner.** Choose free resources whenever you can, and say it in the statement when they are not.
 - The application only does these labs with `aws`.
 

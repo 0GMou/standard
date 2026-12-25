@@ -210,8 +210,9 @@ name = "desks"
 properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 ```
 
-- `resource` must be in `resources`. The application makes it with `properties` and calls it `name`. With `aws`, it adds the tag `Name` if no property has that name.
+- `resource` must be in `resources`. The application makes it with `properties` and calls it `name`, and with the same permissions that the learner has in the lab. With `aws`, it adds the tag `Name` if no property has that name.
 - `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
+- The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
 A lab with `cloud` and with machines at the same time is not supported by any application yet.

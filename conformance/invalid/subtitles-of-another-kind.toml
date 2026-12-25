@@ -1,0 +1,15 @@
+description = 'A video whose subtitles are not subtitles.'
+
+[[changes]]
+file = "lessons/ports.md"
+find = '"assets/tour.vtt"'
+replace = '"assets/diagram.svg"'
+
+[[expected]]
+code = "invalid-link"
+file = "lessons/ports.md"
+line = 6
+
+[[expected]]
+code = "unused-file"
+file = "assets/tour.vtt"

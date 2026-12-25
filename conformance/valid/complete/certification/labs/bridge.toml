@@ -1,0 +1,13 @@
+title = "One server and the cloud"
+
+[cloud]
+service = "example-cloud"
+permissions = ["Create and delete networks"]
+resources = ["network"]
+
+[[machines]]
+id = "server"
+image = "linux"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 10

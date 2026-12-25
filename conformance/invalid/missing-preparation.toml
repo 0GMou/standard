@@ -1,0 +1,13 @@
+description = 'A lab that keeps a preparation that it does not have.'
+
+[[changes]]
+file = "labs/single.toml"
+find = 'title = "One server"'
+replace = '''
+title = "One server"
+keep-prepared = true'''
+
+[[expected]]
+code = "missing-key"
+file = "labs/single.toml"
+line = 1

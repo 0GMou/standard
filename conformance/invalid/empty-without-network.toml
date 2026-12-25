@@ -1,0 +1,14 @@
+description = 'An empty machine starts by the network, so it needs one.'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = '''
+interfaces = [{ network = "rack", address = "10.80.0.20" }]
+'''
+replace = '''
+'''
+
+[[expected]]
+code = "missing-key"
+file = "labs/rollout.toml"
+line = 15

@@ -8,4 +8,4 @@ replace = 'answers = ["first", "first"]'
 [[expected]]
 code = "duplicate-value"
 file = "questions/basics.toml"
-line = 23
+line = 24

@@ -1,0 +1,11 @@
+description = 'A value of a variable without its pair.'
+
+[[changes]]
+file = "variables/services.toml"
+find = 'web = 80, names = 53'
+replace = 'web = 80'
+
+[[expected]]
+code = "missing-key"
+file = "variables/services.toml"
+line = 8

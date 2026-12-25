@@ -7,6 +7,101 @@ replace = 'standard = "0.2"'
 
 [[expected]]
 code = "newer-key"
+file = "CHANGELOG.md"
+line = 1
+
+[[expected]]
+code = "newer-key"
+file = "assets/tour.vtt"
+line = 1
+
+[[expected]]
+code = "newer-key"
+file = "assets/tour.webm"
+line = 1
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 10
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 11
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 27
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 38
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 11
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 12
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 13
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 14
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 20
+
+[[expected]]
+code = "newer-key"
+file = "exams/parts.toml"
+line = 21
+
+[[expected]]
+code = "newer-key"
+file = "exercises/automate-group.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "exercises/automate-group.toml"
+line = 11
+
+[[expected]]
+code = "newer-key"
+file = "exercises/create-user.toml"
+line = 4
+
+[[expected]]
+code = "newer-key"
+file = "exercises/create-user.toml"
+line = 18
+
+[[expected]]
+code = "newer-key"
+file = "exercises/create-user.toml"
+line = 20
+
+[[expected]]
+code = "newer-key"
+file = "exercises/join-network.toml"
+line = 7
+
+[[expected]]
+code = "newer-key"
 file = "exercises/recover-access.toml"
 line = 6
 
@@ -33,7 +128,97 @@ line = 13
 [[expected]]
 code = "newer-key"
 file = "labs/office.toml"
-line = 15
+line = 2
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 3
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 17
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 33
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 60
+
+[[expected]]
+code = "newer-key"
+file = "labs/rollout.toml"
+line = 17
+
+[[expected]]
+code = "newer-key"
+file = "questions/basics.toml"
+line = 10
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 6
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 12
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 18
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 19
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 20
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 31
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 40
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 42
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 53
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 54
+
+[[expected]]
+code = "newer-key"
+file = "scenarios/bridge.toml"
+line = 5
 
 [[expected]]
 code = "newer-key"
@@ -54,3 +239,18 @@ line = 26
 code = "newer-key"
 file = "exercises/publish-service.toml"
 line = 6
+
+[[expected]]
+code = "newer-key"
+file = "translations/es/assets/diagram.svg"
+line = 1
+
+[[expected]]
+code = "newer-key"
+file = "translations/es/assets/tour.vtt"
+line = 1
+
+[[expected]]
+code = "newer-key"
+file = "variables/services.toml"
+line = 7

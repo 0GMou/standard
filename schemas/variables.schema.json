@@ -10,14 +10,15 @@
     "variable": {
       "type": "object",
       "required": ["type"],
-      "properties": { "type": { "enum": ["choice", "integer", "string", "network", "address", "text"] } },
+      "properties": { "type": { "enum": ["choice", "integer", "string", "network", "address", "text", "lookup"] } },
       "allOf": [
         { "if": { "required": ["type"], "properties": { "type": { "const": "choice" } } }, "then": { "$ref": "#/$defs/choice" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "integer" } } }, "then": { "$ref": "#/$defs/integer" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "string" } } }, "then": { "$ref": "#/$defs/string" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "network" } } }, "then": { "$ref": "#/$defs/network" } },
         { "if": { "required": ["type"], "properties": { "type": { "const": "address" } } }, "then": { "$ref": "#/$defs/address" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "text" } } }, "then": { "$ref": "#/$defs/text" } }
+        { "if": { "required": ["type"], "properties": { "type": { "const": "text" } } }, "then": { "$ref": "#/$defs/text" } },
+        { "if": { "required": ["type"], "properties": { "type": { "const": "lookup" } } }, "then": { "$ref": "#/$defs/lookup" } }
       ]
     },
     "distinctFrom": {
@@ -111,6 +112,23 @@
       "properties": {
         "type": true,
         "value": { "description": "Text with `{{var.name}}` where a value goes.", "type": "string", "minLength": 1 }
+      }
+    },
+    "lookup": {
+      "title": "Variable `lookup`",
+      "description": "The value that goes with that of another variable, such as the port of each service.",
+      "type": "object",
+      "required": ["from", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "type": true,
+        "from": { "description": "Name of a `choice` variable of the same group.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/id" },
+        "values": {
+          "description": "The value for each one of those of `from`.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": ["string", "integer"] }
+        }
       }
     }
   }

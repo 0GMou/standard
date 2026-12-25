@@ -1,0 +1,14 @@
+description = 'A lesson about a point that is not in the syllabus.'
+
+[[changes]]
+file = "lessons/ports.toml"
+content = '''
+block = "network"
+title = "Ports"
+covers = ["storage"]
+'''
+
+[[expected]]
+code = "unknown-reference"
+file = "lessons/ports.toml"
+line = 3

@@ -1,0 +1,27 @@
+title = "Exam by parts"
+duration-minutes = 60
+pass = { score = 60, official = false }
+navigation = "by-section"
+
+[[sections]]
+id = "case"
+title = "Case"
+questions = ["case"]
+count = 1
+minimum = 50
+duration-minutes = 20
+break-minutes = 5
+allowed-material = []
+
+[[sections]]
+id = "rest"
+title = "Rest"
+questions = ["basics"]
+quotas = { basics = 2 }
+allowed-material = ["manual"]
+
+[[allowed-material]]
+id = "manual"
+kind = "website"
+title = "Manual"
+url = "https://example.com/manual"

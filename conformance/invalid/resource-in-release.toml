@@ -1,0 +1,16 @@
+description = 'Something that is made in the cloud when the machines are deleted.'
+
+[[changes]]
+file = "labs/account.toml"
+find = 'resources = ["network"]'
+replace = '''
+resources = ["network"]
+
+[[release]]
+resource = "network"
+name = "office"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "labs/account.toml"
+line = 8

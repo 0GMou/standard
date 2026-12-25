@@ -1,0 +1,11 @@
+description = 'What was used in a machine that is checked as it was at the beginning.'
+
+[[changes]]
+file = "exercises/automate-group.toml"
+find = '{ kind = "group", machine = "server", name = "night" }'
+replace = '{ kind = "procedure", machine = "server", used = [{ program = "groupadd" }] }'
+
+[[expected]]
+code = "conflicting-keys"
+file = "exercises/automate-group.toml"
+line = 19

@@ -1,0 +1,63 @@
+description = 'Nothing can be done nor checked inside an empty machine.'
+
+[[changes]]
+file = "scenarios/rollout.toml"
+find = '''
+run = "echo'''
+replace = '''
+machine = "blank"
+run = "echo'''
+
+[[changes]]
+file = "exercises/install-by-network.toml"
+find = '''
+checks = [{ kind = "command",'''
+replace = '''
+checks = [{ kind = "command", machine = "blank",'''
+
+[[changes]]
+file = "exercises/install-by-network.toml"
+find = '''
+statement ='''
+replace = '''
+console = ["blank"]
+clean = ["blank"]
+statement ='''
+
+[[changes]]
+file = "labs/rollout.toml"
+find = '''
+empty = true'''
+replace = '''
+empty = true
+pages = [{ id = "panel", title = "Panel", port = 80 }]'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "labs/rollout.toml"
+line = 18
+
+[[expected]]
+code = "unsupported-by-system"
+file = "scenarios/rollout.toml"
+line = 4
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/install-by-network.toml"
+line = 4
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/install-by-network.toml"
+line = 5
+
+[[expected]]
+code = "conflicting-keys"
+file = "exercises/install-by-network.toml"
+line = 5
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/install-by-network.toml"
+line = 16

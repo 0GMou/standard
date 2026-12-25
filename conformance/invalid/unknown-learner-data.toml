@@ -1,0 +1,11 @@
+description = 'A lab that asks for something that the certification does not explain.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '"organization"'
+replace = '"account"'
+
+[[expected]]
+code = "unknown-reference"
+file = "labs/office.toml"
+line = 3

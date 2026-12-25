@@ -8,4 +8,4 @@ replace = ' }'
 [[expected]]
 code = "parameter-mismatch"
 file = "exercises/create-user.toml"
-line = 18
+line = 23

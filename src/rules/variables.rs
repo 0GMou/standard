@@ -10,6 +10,7 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::Kind;
 use crate::network::{Network, last_host};
+use crate::schema::plain;
 use crate::text::{self, Placeholder};
 
 pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
@@ -132,7 +133,7 @@ fn substituted_files(
     scope: &Scope,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    for list in ["prepare", "solve"] {
+    for list in ["prepare", "solve", "apply", "release"] {
         let steps = document.value[list].as_array().into_iter().flatten();
         for (index, step) in steps.enumerate() {
             let (Some(file), Some(true)) = (step["file"].as_str(), step["substitute"].as_bool())
@@ -195,6 +196,19 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
                 let maximum = variable["maximum"].as_u64().unwrap_or_default();
                 if last.is_some_and(|last| u128::from(maximum) > last) {
                     report(Code::ImpossibleRange, name, "maximum", &[]);
+                }
+            }
+            "lookup" => {
+                let from = variable["from"].as_str().unwrap_or_default();
+                let source = variables.get(from).filter(|v| v["type"] == "choice");
+                let Some(source) = source else {
+                    report(Code::UnknownVariable, name, "from", &[from]);
+                    continue;
+                };
+                for value in list(&source["values"]).iter().map(plain) {
+                    if variable["values"].get(&value).is_none() {
+                        report(Code::MissingKey, name, "values", &[&value]);
+                    }
                 }
             }
             "text" => {

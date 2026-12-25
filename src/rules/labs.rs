@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+use super::practice::EMPTY;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -155,6 +156,17 @@ fn lab_rules(
                 diagnostics.push(lab.diagnostic(Code::IdealBelowMinimum, &pointer, &[]));
             }
         }
+        if machine["learner-access"] == false && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let keys = ["`pages`, `learner-access = false`"];
+            diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+        }
+        // The application could not enter to bring them.
+        if machine["empty"] == true && !list(&machine["pages"]).is_empty() {
+            let pointer = format!("/machines/{index}/pages");
+            let code = Code::UnsupportedBySystem;
+            diagnostics.push(lab.diagnostic(code, &pointer, &["pages", EMPTY]));
+        }
         for (position, interface) in list(&machine["interfaces"]).iter().enumerate() {
             let pointer = format!("/machines/{index}/interfaces/{position}");
             let name = interface["network"].as_str().unwrap_or_default();
@@ -182,6 +194,24 @@ fn lab_rules(
             }
             if !addresses.insert((name, address)) {
                 diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+            }
+        }
+    }
+    let known = list(&certification.manifest.value["learner-data"]);
+    for (index, name) in strings(&lab.value["learner-data"]).enumerate() {
+        if !known.iter().any(|datum| datum["id"] == name) {
+            let pointer = format!("/learner-data/{index}");
+            let arguments = [name, "[[learner-data]]"];
+            diagnostics.push(lab.diagnostic(Code::UnknownReference, &pointer, &arguments));
+        }
+    }
+    // What is in the account cannot be kept with the machines.
+    if lab.value["keep-prepared"] == true {
+        for (index, step) in list(&lab.value["prepare"]).iter().enumerate() {
+            if step["resource"].is_string() {
+                let pointer = format!("/prepare/{index}/resource");
+                let keys = ["`keep-prepared`, `resource`"];
+                diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
             }
         }
     }
@@ -226,6 +256,9 @@ pub fn providers(certification: &Certification, lab: &str) -> BTreeSet<String> {
         .and_then(|lab| lab.value["cloud"]["service"].as_str())
         .map(|service| BTreeSet::from([format!("cloud:{service}")]));
     let machines = certification.machines(lab).iter().filter_map(|machine| {
+        if machine["empty"] == true {
+            return Some(["hyper-v", "kvm", "proxmox"].map(String::from).into());
+        }
         let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
         let sources = list(&image.value["sources"]).iter();
         Some(sources.flat_map(source_providers).collect())

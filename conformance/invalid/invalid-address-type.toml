@@ -8,4 +8,4 @@ replace = 'address = "{{var.port}}"'
 [[expected]]
 code = "invalid-address"
 file = "labs/office.toml"
-line = 27
+line = 29

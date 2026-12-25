@@ -19,12 +19,21 @@ Identity of the certification and its blocks.
 | `id` | string | required | Permanent identifier. Changing it creates a different certification. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
+| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Since version 0.3. |
+| `learner-data[].id` | string | required | Identifier used by the labs. |
+| `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
+| `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
+| `learner-data[].secret` | boolean | `true` | Whether it is hidden when it is written and in what the machines say. |
+| `learner-data[].title` | text | required | Visible name. Translatable. |
+| `learner-data[].url` | string |  | Official page to get it. |
 | `license` | string | required | SPDX identifier of the license of the content. |
+| `report` | string |  | Page where whoever finds a mistake can tell it. Since version 0.3. |
 | `sources` | list |  | Where the facts come from. |
 | `sources[].checked` | string | required | Date on which it was last read. |
 | `sources[].title` | string | required | Name of the source. |
 | `sources[].url` | string | required | Address of the source. |
 | `standard` | string | required | Version of the standard it is written for. |
+| `syllabus` | list |  | What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes. Since version 0.3. |
 | `title` | text | required | Name on the catalog card. Translatable. |
 | `version` | string | required | Version of the certification, as three numbers. Raise it on every published change. |
 
@@ -35,6 +44,7 @@ A theory lesson. Its text is in lessons/<id>.md.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `minutes` | integer |  | Estimated reading time. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `title` | text | required | Visible name. Translatable. |
@@ -46,10 +56,12 @@ A set of questions of one block.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `introduction` | Markdown |  | Text shown with every question of the set, such as a case study. Translatable. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `questions` | list | required | The questions. |
 | `title` | text | required | Visible name. Translatable. |
+| `together` | boolean | `false` | Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item. Since version 0.3. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
 
 ### Question
@@ -58,14 +70,29 @@ A set of questions of one block.
 | --- | --- | --- | --- |
 | `accepted` | list of text |  | Accepted answers of `text`, compared without space at both ends. Translatable. |
 | `answer` | string |  | Id of the right option of `single`. |
-| `answers` | list |  | Ids of the right options of `multiple`. |
-| `case-sensitive` | boolean |  | Whether `text` distinguishes upper and lower case. |
+| `answers` | list |  | Ids of the right options of `multiple`, or of the right areas of `hotspot`. |
+| `areas` | list |  | Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image. Since version 0.3. |
+| `areas[].height` | number | required | Height. |
+| `areas[].id` | string | required | Identifier, unique in the question. |
+| `areas[].title` | text | required | What there is in it, for those who do not see the image. It should not give the answer away. Translatable. |
+| `areas[].width` | number | required | Width. |
+| `areas[].x` | number | required | Left side. |
+| `areas[].y` | number | required | Top side. |
+| `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
+| `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Since version 0.3. |
 | `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
+| `gaps` | list |  | The gaps of `gaps`. Since version 0.3. |
+| `gaps[].accepted` | list of text | required | Right answers, compared without space at both ends. Translatable. |
+| `gaps[].decoys` | list of text |  | Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones. Translatable. |
+| `gaps[].id` | string | required | Identifier, unique in the question. |
 | `grading` | `all-or-nothing`, `partial` | `all-or-nothing` | `partial` gives part of the points for a partly right answer. See the scoring rules. |
 | `id` | string | required | Identifier, unique in the set. |
-| `kind` | `single`, `multiple`, `order`, `match`, `text` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. |
+| `image` | reference to asset |  | Image of `hotspot`, inside assets/. Since version 0.3. |
+| `kind` | `single`, `multiple`, `order`, `match`, `text`, `number`, `gaps`, `hotspot` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3. |
 | `options` | list |  | Options of `single`, `multiple` and `order`. |
+| `options[].credit` | number |  | Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either. Since version 0.3. |
+| `options[].explanation` | Markdown |  | Why this option is right or wrong. Not in `order`. Translatable. Since version 0.3. |
 | `options[].id` | string | required | Identifier, unique in the question. |
 | `options[].text` | Markdown | required | Visible text. Translatable. |
 | `pairs` | list |  | Right pairs of `match`. |
@@ -77,7 +104,10 @@ A set of questions of one block.
 | `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
 | `scored` | boolean | `true` | `false` shows the question in an exam without counting it and without telling the learner. |
 | `shuffle` | boolean |  | Whether `single` and `multiple` may show the options in another order. |
-| `text` | Markdown | required | The question. Translatable. |
+| `text` | Markdown | required | The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code. Translatable. |
+| `tolerance` | number |  | How far from `value` a `number` can be and still be right. Since version 0.3. |
+| `unit` | text |  | What a `number` measures, shown next to it. Translatable. Since version 0.3. |
+| `value` | number or string |  | Right answer of `number`. It can be a variable, such as `"{{var.hosts}}"`. Since version 0.3. |
 
 ## `exercises/<id>.toml`
 
@@ -85,8 +115,11 @@ A practical exercise.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `apply` | list |  | Steps that run what the learner has made, such as a playbook, before each check. If one fails, no objective is achieved. Since version 0.3. |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check. Since version 0.3. |
 | `console` | list |  | Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. Since version 0.3. |
 | `credentials[].machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `credentials[].password` | string | required | Its password, which the statement has to give. |
@@ -165,6 +198,15 @@ A whole number, such as a port or a numeric id.
 | `maximum` | integer | required | Highest value, included. |
 | `minimum` | integer | required | Lowest value, included. |
 
+### Variable `lookup`
+
+The value that goes with that of another variable, such as the port of each service.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `from` | string | required | Name of a `choice` variable of the same group. Since version 0.3. |
+| `values` | table | required | The value for each one of those of `from`. |
+
 ### Variable `network`
 
 A network inside a larger one, written as `10.20.30.0/24`.
@@ -203,6 +245,8 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | string | required | Cloud provider, in lower case. |
+| `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. Since version 0.3. |
+| `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. Since version 0.3. |
 | `machines` | list |  | Machines of the lab. |
 | `networks` | list |  | Private networks of the lab. |
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
@@ -210,6 +254,7 @@ Machines and networks. A lab can serve many scenarios.
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
 | `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. Since version 0.3. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. |
+| `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Since version 0.3. |
 | `title` | text | required | Visible name. Translatable. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
 
@@ -221,10 +266,11 @@ Machines and networks. A lab can serve many scenarios.
 | `cpus.ideal` | integer | required | Amount to give when the computer has room for it. |
 | `cpus.minimum` | integer | required | Below this amount the lab must not start. |
 | `disk-gib` | integer | required | Largest size of the system disk. |
+| `empty` | integer or variable |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. Since version 0.3. |
 | `extra-disks` | list |  | Additional empty disks. |
 | `extra-disks[].size-gib` | integer | required | Size of the disk. |
 | `id` | string | required | Identifier and host name. |
-| `image` | reference to image | required | File name in images/, without extension. |
+| `image` | reference to image |  | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. |
 | `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |
 | `interfaces[].network` | string | required | Network of the lab. |
@@ -235,6 +281,7 @@ Machines and networks. A lab can serve many scenarios.
 | `memory-mib.ideal` | integer | required | Amount to give when the computer has room for it. |
 | `memory-mib.minimum` | integer | required | Below this amount the lab must not start. |
 | `nested-virtualization` | boolean | `false` | Whether it runs virtual machines inside. |
+| `pages` | list |  | Web pages that the machine serves, such as the one of a server that the learner configures. The application opens them in the browser of the learner, without giving them the network of the lab. Since version 0.3. |
 
 ## `images/<id>.toml`
 
@@ -358,7 +405,7 @@ A mock exam. Hints and solutions are never shown during it.
 | `instructions` | Markdown |  | Text shown before it starts. Translatable. |
 | `internet` | `allowed`, `lab-offline`, `computer-offline` | `allowed` | `allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts. |
 | `max-restores` | integer |  | Times that the learner may restore the lab. Without it, there is no limit. |
-| `navigation` | `free`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. |
+| `navigation` | `free`, `by-section`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. `by-section` allows it inside each section, but not to the previous ones, since version 0.3. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `pass` | table | required | Pass mark. |
 | `pass.maximum` | number | `100` | Highest score of the scale. With 0 and 100, the score is a percentage. |
@@ -411,7 +458,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
 | `file` | reference to file |  | File to copy to the machine, inside files/. |
-| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the properties of others. |
+| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the `properties` and the `run` of other steps. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
@@ -583,13 +630,16 @@ A local user account.
 | `unknown-reference` | … does not exist. Expected: …. |
 | `invalid-regex` | The regular expression is not valid. |
 | `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |
-| `invalid-link` | The link or image … is not allowed. Images go in assets/, and links lead to https://, http://, # or lessons/. |
+| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. |
 | `malformed-variable` | … is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces. |
 | `misplaced-variable` | … cannot be used here. |
 | `unknown-variable` | … is not in any of the declared groups of variables. |
 | `variable-conflict` | The variable … comes from two groups: …. |
 | `variable-cycle` | The variable … depends on itself. |
 | `impossible-range` | No value can meet these limits. |
+| `not-a-number` | … is not always a number. |
+| `misplaced-gap` | … must be exactly once in the text of the question. |
+| `misplaced-credit` | The right option already gives all the points. |
 | `invalid-network` | … is not a network, such as 10.20.30.0/24. |
 | `invalid-address` | … is not an address of the network …. |
 | `duplicate-address` | Another machine already has the address …. |
@@ -598,6 +648,7 @@ A local user account.
 | `no-common-provider` | No environment can run all the machines of this lab. |
 | `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
 | `missing-shell` | A `simulator` source needs `os = "other"` and a `shell` with `configuration`. |
+| `nothing-kept` | All the machines are `clean`, so nothing of what the learner has done would be checked. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `unclosed-section` | The section … has no `%end`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
@@ -626,5 +677,7 @@ A local user account.
 | `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
 | `offline-installation` | … needs a network, and the system is installed without any. |
 | `unused-file` | Nothing uses this file. |
+| `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |
 | `empty-block` | The block … has no content. |
+| `uncovered-point` | Nothing covers the point … of the syllabus. |
 | `missing-translation` | Texts without translation: …. They will be shown in the original language. |

@@ -1,0 +1,11 @@
+description = 'Some of the questions of a case that is taken whole.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = 'count = 1'
+replace = 'quotas = { case = 1 }'
+
+[[expected]]
+code = "conflicting-keys"
+file = "exams/parts.toml"
+line = 10

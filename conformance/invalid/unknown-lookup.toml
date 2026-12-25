@@ -1,0 +1,11 @@
+description = 'A variable that depends on one that is not a choice.'
+
+[[changes]]
+file = "variables/services.toml"
+find = 'from = "service"'
+replace = 'from = "service-port"'
+
+[[expected]]
+code = "unknown-variable"
+file = "variables/services.toml"
+line = 7

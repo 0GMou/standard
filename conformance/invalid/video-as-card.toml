@@ -1,0 +1,15 @@
+description = 'The card of the catalog can only be an image.'
+
+[[changes]]
+file = "certification.toml"
+find = 'assets/card.svg'
+replace = 'assets/tour.webm'
+
+[[expected]]
+code = "unknown-reference"
+file = "certification.toml"
+line = 7
+
+[[expected]]
+code = "unused-file"
+file = "assets/card.svg"

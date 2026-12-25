@@ -79,6 +79,12 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
         return None;
     }
 
+    let standard = manifest.as_ref().and_then(|manifest| {
+        let standard = manifest.value["standard"].as_str();
+        standard.map(str::to_string)
+    });
+    let standard = standard.as_deref();
+
     let files = folder::list(root, diagnostics);
     let mut data: BTreeMap<Kind, BTreeMap<String, Document>> =
         Kind::ALL.map(|kind| (kind, BTreeMap::new())).into();
@@ -86,7 +92,14 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     let mut translations: BTreeMap<String, Translation> = BTreeMap::new();
     for path in &files {
         let role = folder::role(path);
-        if matches!(role, Role::Manifest | Role::About | Role::Loose) {
+        if let Some(since) = newer(folder::since(path), standard) {
+            diagnostics.push(Diagnostic::of_file(Code::NewerKey, path, &[path, since]));
+        }
+        if folder::is_loose(path) {
+            subtitles(root, path, diagnostics);
+            continue;
+        }
+        if matches!(role, Role::Manifest | Role::About) {
             continue;
         }
         let text = match folder::read_text(root, path) {
@@ -117,8 +130,8 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
         };
         match role {
             Role::Data(kind, id) => {
-                diagnostics.extend(schema::validate(kind.schema(), &document));
-                newer_keys(manifest.as_ref(), kind.schema(), &document, diagnostics);
+                let mut document = document;
+                structure(kind.schema(), &mut document, standard, diagnostics);
                 data.entry(kind).or_default().insert(id, document);
             }
             Role::Translation(language, original) => {
@@ -145,8 +158,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     }
 
     let mut manifest = manifest?;
-    diagnostics.extend(schema::validate("certification", &manifest));
-    newer_keys(Some(&manifest), "certification", &manifest, diagnostics);
+    structure("certification", &mut manifest, standard, diagnostics);
     if has_errors(diagnostics) {
         return None;
     }
@@ -166,30 +178,60 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     })
 }
 
-/// Keys that did not exist in the version for which the certification is written. The applications that
-/// only know that one would reject it without saying why.
-fn newer_keys(
-    manifest: Option<&Document>,
+/// The version that something needs, if it did not exist in the one for which the certification is
+/// written. The applications that only know that one would reject it without saying why.
+pub(crate) fn newer(since: Option<&'static str>, standard: Option<&str>) -> Option<&'static str> {
+    since.filter(|since| standard.is_some_and(|standard| version(since) > version(standard)))
+}
+
+/// Checks the form of a file, and forgets the keys that only its author understands.
+fn structure(
     name: &str,
-    document: &Document,
+    document: &mut Document,
+    standard: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let standard = manifest.and_then(|manifest| manifest.value["standard"].as_str());
-    let Some(standard) = standard else {
+    let root = Node::root(name);
+    for pointer in schema::drop_own_keys(root, &mut document.value) {
+        report_newer(
+            document,
+            &pointer,
+            newer(Some("0.3"), standard),
+            diagnostics,
+        );
+    }
+    diagnostics.extend(schema::validate(name, document));
+    schema::visit(root, &document.value, &mut |pointer, _, nodes| {
+        let since = schema::keyword(nodes, "x-since").and_then(Value::as_str);
+        report_newer(document, pointer, newer(since, standard), diagnostics);
+    });
+}
+
+fn report_newer(
+    document: &Document,
+    pointer: &str,
+    since: Option<&str>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    if let Some(since) = since {
+        let key = pointer.rsplit('/').next().unwrap_or_default();
+        diagnostics.push(document.diagnostic(Code::NewerKey, pointer, &[key, since]));
+    }
+}
+
+fn subtitles(root: &Path, path: &str, diagnostics: &mut Vec<Diagnostic>) {
+    const START: &str = "WEBVTT";
+    if !path.ends_with(".vtt") {
         return;
-    };
-    schema::visit(
-        Node::root(name),
-        &document.value,
-        &mut |pointer, _, nodes| {
-            let since = schema::keyword(nodes, "x-since").and_then(Value::as_str);
-            let Some(since) = since.filter(|since| version(since) > version(standard)) else {
-                return;
-            };
-            let key = pointer.rsplit('/').next().unwrap_or_default();
-            diagnostics.push(document.diagnostic(Code::NewerKey, pointer, &[key, since]));
-        },
-    );
+    }
+    match folder::read_text(root, path) {
+        Ok(text) if text.trim_start_matches('\u{feff}').starts_with(START) => {}
+        Ok(_) => {
+            let arguments = [path, START];
+            diagnostics.push(Diagnostic::of_file(Code::InvalidFormat, path, &arguments));
+        }
+        Err(diagnostic) => diagnostics.push(diagnostic),
+    }
 }
 
 pub fn unsupported_standard(document: &Document) -> Option<Diagnostic> {

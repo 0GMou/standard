@@ -8,4 +8,4 @@ replace = 'answer = "two"'
 [[expected]]
 code = "unknown-reference"
 file = "questions/basics.toml"
-line = 11
+line = 12

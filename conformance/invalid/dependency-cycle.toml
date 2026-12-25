@@ -10,4 +10,4 @@ requires = ["set-permissions"]'''
 [[expected]]
 code = "dependency-cycle"
 file = "exercises/create-user.toml"
-line = 9
+line = 10

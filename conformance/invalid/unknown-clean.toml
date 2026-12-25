@@ -1,0 +1,12 @@
+description = 'A machine to check clean that does not exist.'
+
+[[changes]]
+file = "exercises/automate-group.toml"
+find = 'clean = ["server"]'
+replace = '''
+clean = ["server", "other"]'''
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/automate-group.toml"
+line = 5

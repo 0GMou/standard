@@ -1,0 +1,22 @@
+block = "network"
+title = "Join the server to the network"
+scenario = "bridge"
+statement = "Create the network `near`, and write its name in `/etc/near`."
+
+[[solve]]
+resource = "network"
+id = "near"
+name = "near"
+
+[[solve]]
+run = "echo near > /etc/near; echo {{resource.near}} {{resource.far}} > /etc/both"
+
+[[objectives]]
+id = "network"
+title = "The network exists"
+checks = [{ kind = "cloud-resource", resource = "network", name = "near" }]
+
+[[objectives]]
+id = "file"
+title = "The server knows it"
+checks = [{ kind = "file", path = "/etc/near", contains = "near" }]

@@ -5,6 +5,7 @@ pub use labs::providers;
 mod exams;
 mod labs;
 mod practice;
+mod questions;
 mod translations;
 mod variables;
 
@@ -13,12 +14,12 @@ use std::collections::BTreeSet;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::certification::{Certification, list, strings};
+use crate::certification::{Certification, list, newer, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
-use crate::folder::{self, Kind, Role};
+use crate::folder::{self, Asset, Kind, Role};
 use crate::schema::{self, Node};
-use crate::text::{self, Placeholder};
+use crate::text::{self, Placeholder, TextProblem};
 
 pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
@@ -33,7 +34,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         .any(|found| found.code == Code::UnknownReference)
     {
         for questions in certification.data[&Kind::Questions].values() {
-            question_rules(questions, &mut diagnostics);
+            questions::check(certification, questions, &mut diagnostics);
         }
         variables::check(certification, &mut diagnostics);
         labs::check(certification, &mut diagnostics);
@@ -42,6 +43,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     }
     translations::check(certification, &mut used, &mut diagnostics);
     content(certification, &used, &mut diagnostics);
+    syllabus(certification, &mut diagnostics);
     diagnostics
 }
 
@@ -54,7 +56,7 @@ fn document_rules(
     used: &mut BTreeSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let blocks = list(&certification.manifest.value["blocks"]);
+    let manifest = &certification.manifest.value;
     schema::visit(
         Node::root(name),
         &document.value,
@@ -73,10 +75,12 @@ fn document_rules(
                         usize::MAX => pointer.to_string(),
                         index => join(pointer, &index.to_string()),
                     };
-                    used.extend(text::images(text));
-                    for problem in text::check_markdown(text, |path| certification.has(path)) {
-                        let detail = [problem.detail.as_str()];
-                        diagnostics.push(document.diagnostic(problem.code, &pointer, &detail));
+                    for problem in markdown(certification, text, used) {
+                        diagnostics.push(document.diagnostic(
+                            problem.code,
+                            &pointer,
+                            &problem.arguments(),
+                        ));
                     }
                 }
             }
@@ -91,9 +95,14 @@ fn document_rules(
             let Some(target) = schema::keyword(nodes, "x-ref").and_then(Value::as_str) else {
                 return;
             };
-            let (found, expected) = if target == "block" {
-                let found = blocks.iter().any(|block| block["id"] == text);
-                (found, "[[blocks]]".to_string())
+            let in_manifest = match target {
+                "block" => Some("blocks"),
+                "syllabus" => Some("syllabus"),
+                _ => None,
+            };
+            let (found, expected) = if let Some(name) = in_manifest {
+                let found = list(&manifest[name]).iter().any(|item| item["id"] == text);
+                (found, format!("[[{name}]]"))
             } else if let Some(kind) = Kind::from_schema(target) {
                 let path = kind.path(text);
                 let found = certification.has(&path);
@@ -106,7 +115,9 @@ fn document_rules(
                     .expect("known kind of reference");
                 used.insert(text.to_string());
                 let inside = text.starts_with(&format!("{folder}/"));
-                (inside && certification.has(text), format!("{folder}/…"))
+                let is_right = target != "asset" || folder::asset(text) == Asset::Image;
+                let found = inside && is_right && certification.has(text);
+                (found, format!("{folder}/…"))
             };
             if !found {
                 let arguments = [text, expected.as_str()];
@@ -133,6 +144,24 @@ fn duplicate_ids(
     }
 }
 
+/// Problems of a Markdown text, and the files that it uses.
+fn markdown(
+    certification: &Certification,
+    text: &str,
+    used: &mut BTreeSet<String>,
+) -> Vec<TextProblem> {
+    let mut problems = text::check_markdown(text, |path| certification.has(path));
+    let standard = certification.manifest.value["standard"].as_str();
+    for mention in text::mentions(text) {
+        used.extend(mention.files().map(str::to_string));
+        let since = newer(text::since(&mention.target), standard);
+        if let (Some(since), false) = (since, mention.is_shown) {
+            problems.push(mention.newer(since));
+        }
+    }
+    problems
+}
+
 /// Lessons and reference documents.
 fn texts(
     certification: &Certification,
@@ -153,44 +182,21 @@ fn texts(
         .iter()
         .map(|(path, text)| (path.clone(), text));
     for (path, text) in original.chain(translated) {
-        used.extend(text::images(text));
         let lines = Lines::new(text);
-        let mut report = |code, offset, detail: &str| {
+        let mut report = |code, offset, arguments: &[&str]| {
             let (line, column) = lines.position(offset);
             diagnostics.push(Diagnostic {
                 line,
                 column,
-                ..Diagnostic::of_file(code, path.clone(), &[detail])
+                ..Diagnostic::of_file(code, path.clone(), arguments)
             });
         };
-        for problem in text::check_markdown(text, |path| certification.has(path)) {
-            report(problem.code, problem.offset, &problem.detail);
+        for problem in markdown(certification, text, used) {
+            report(problem.code, problem.offset, &problem.arguments());
         }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
-            report(Code::MisplacedVariable, offset, written);
-        }
-    }
-}
-
-fn question_rules(document: &Document, diagnostics: &mut Vec<Diagnostic>) {
-    for (index, question) in list(&document.value["questions"]).iter().enumerate() {
-        let options = list(&question["options"]);
-        let mut verify = |answer: &str, key: &str| {
-            if !options.iter().any(|option| option["id"] == answer) {
-                let pointer = format!("/questions/{index}/{key}");
-                diagnostics.push(document.diagnostic(
-                    Code::UnknownReference,
-                    &pointer,
-                    &[answer, "options"],
-                ));
-            }
-        };
-        if let Some(answer) = question["answer"].as_str() {
-            verify(answer, "answer");
-        }
-        for (position, answer) in strings(&question["answers"]).enumerate() {
-            verify(answer, &format!("answers/{position}"));
+            report(Code::MisplacedVariable, offset, &[written]);
         }
     }
 }
@@ -230,6 +236,32 @@ fn content(
     }
 }
 
+/// Points of the syllabus on which nothing works.
+fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+    let mut covered = BTreeSet::new();
+    for kind in Kind::ALL.into_iter().filter(|kind| kind.is_content()) {
+        for document in certification.data[&kind].values() {
+            let questions = list(&document.value["questions"]).iter();
+            let all = questions.chain([&document.value]);
+            covered.extend(all.flat_map(|item| strings(&item["covers"])));
+        }
+    }
+    let manifest = &certification.manifest;
+    for (index, point) in list(&manifest.value["syllabus"]).iter().enumerate() {
+        let id = point["id"].as_str().unwrap_or_default();
+        if !covered.contains(id) {
+            let pointer = format!("/syllabus/{index}");
+            diagnostics.push(manifest.diagnostic(Code::UncoveredPoint, &pointer, &[id]));
+        }
+    }
+}
+
+/// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
+fn is_command(pointer: &str) -> bool {
+    let parts: Vec<_> = pointer.split('/').collect();
+    matches!(parts[..], ["", "prepare" | "solve", _, "run"])
+}
+
 /// What the texts of a document may refer to.
 #[derive(Clone, Default)]
 struct Scope<'a> {
@@ -250,7 +282,7 @@ impl Scope<'_> {
             Placeholder::Parameter(name) => {
                 (self.parameters.contains(name), !self.parameters.is_empty())
             }
-            Placeholder::MachineAddress(name) => {
+            Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
             Placeholder::Resource(name) => {
@@ -278,7 +310,7 @@ impl Scope<'_> {
             &mut |pointer, value, _| {
                 let scope = match pointer {
                     "/title" => &nothing,
-                    pointer if pointer.contains("/properties/") => self,
+                    pointer if pointer.contains("/properties/") || is_command(pointer) => self,
                     _ => &without_resources,
                 };
                 for (placeholder, written) in

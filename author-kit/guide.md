@@ -26,16 +26,19 @@ How to create a certification: a complete course with theory, questions, practic
 
 ## Try it in the application
 
-1. Write the index, which is what the application reads:
+1. In **Catalog**, choose **Link a catalog** and write the path of the folder `my-catalog`.
+2. Install the certification. From then on, what you save in the folder is seen in the application after a couple of seconds, without changing `version` or writing the index. If there is a mistake, the page says it, with its file and its line, and you still see the last version that was right.
+3. In each exercise, choose **Try the solution**. The application prepares it, checks it, runs its `solve` steps and checks it again. It has to fail at the beginning, and everything has to be achieved at the end.
+4. Do the exercises as a learner too, following your own written solution.
 
-   ```sh
-   validator index .
-   ```
+To try all the exercises in a row, for example before publishing, use the application from a terminal:
 
-2. In **Catalog**, choose **Link a catalog** and write the path of the folder `my-catalog`.
-3. Install the certification and do each exercise as a learner. Grade it before solving it, to see that it fails, and again afterwards.
+```sh
+platform --test my-catalog
+platform --test my-catalog --only my-certification/create-user
+```
 
-When you change something, raise `version` in `certification.toml`, write the index again and choose **Check for news** in **Catalog**.
+It says how each one went and ends with an error if any of them fails, so it is also of use in a continuous integration service that has virtual machines. It does not touch what you have in the application. In the PowerShell of Windows, add `| Out-Host` to see what it says. What `procedure` looks at cannot be tried like this, because it depends on the programs that a person uses.
 
 ## Create it with an AI
 
@@ -53,7 +56,7 @@ Then run `validator check` and give it the errors until there are none. The vali
 
 ## Order of work
 
-1. **Blocks**, in `certification.toml`: the topics.
+1. **Blocks**, in `certification.toml`: the topics. If the exam publishes its objectives, copy them in [`syllabus`](#the-syllabus).
 2. **Theory**, in `lessons/`: a `.toml` with the block and title, and a `.md` with the text.
 3. **Questions**, in `questions/`.
 4. **Practice**: first the image, then the lab, the variables, the scenario and the exercises.
@@ -146,14 +149,25 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | One or several Linux machines | As in the example, with more `[[machines]]` and a network in `[[networks]]` |
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
+| Managing a cloud from a machine, or joining both | A lab with [machines and a cloud](#machines-and-a-cloud-at-once) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
+| Something that takes long to prepare, as a cluster | A lab with [`keep-prepared`](#a-lab-that-takes-long-to-prepare) |
+| A key or a license of the learner | [`learner-data`](#data-that-the-learner-provides) in the lab |
 | A network device | An image with [`shell`](#network-devices) |
 | Cisco devices | An image of a [simulator](#cisco-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
+| Automating something, as with Ansible or a script | An exercise that is checked in [clean machines](#checking-in-clean-machines) |
+| Seeing the page of a server or a panel in the browser | [`pages`](#pages-of-a-machine) in the machine |
+| Parts with their own time, rests or a minimum in each one | A [mock exam by parts](#mock-exams-by-parts) |
+| A case with several questions that go together | `together = true` in the set of questions |
+| Calculations, half written commands or pointing at a drawing | The [kinds of question](#kinds-of-question) `number`, `gaps` and `hotspot` |
 | A machine that does not start, or whose `root` password nobody knows | `console = ["server"]` in the exercise, and break it in `prepare` |
+| Installing other machines by the network (PXE) | A machine with [`empty = true`](#an-empty-machine-that-is-installed-by-the-network) |
 | Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
+
+[“The lighthouse of Cantil”](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) is an invented certification that uses almost everything that follows.
 
 ### The account of the learner in a cloud
 
@@ -200,9 +214,73 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 
 - The application makes what is in `prepare`, grades what there is in the account and deletes it at the end. `{{resource.id}}` is what identifies in the cloud a resource that is already made.
 - An exercise with `requires` goes on from what the previous one left. If the learner skips it, the application makes it with its `solve`.
-- `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions. The application refuses those that manage keys or permissions, as `AWS::IAM::Role`.
+- `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions. The application refuses those that manage keys or permissions, as `AWS::IAM::Role`, and those that cannot exist without a role, as `AWS::Lambda::Function`, because the key of the lab cannot give one. Also `AWS::SSM::Association` and `AWS::SSM::MaintenanceWindowTask`, which run commands in machines that the learner already had. With a type that can have a role, as `AWS::EC2::Instance`, the lab is not opened if the learner already has something of that type with one, or if AWS does not say whether it has it, as with `AWS::EC2::LaunchTemplate`.
 - **It can cost money to the learner.** Choose free resources whenever you can, and say it in the statement when they are not.
 - The application only does these labs with `aws`.
+
+### Machines and a cloud at once
+
+```toml
+# labs/bridge.toml
+title = "An office with a part in the cloud"
+
+[cloud]
+service = "aws"
+permissions = ["Create and delete networks and their parts, in one region"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Office and cloud"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# It goes later, so it already knows what the network is called.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Extend the office"
+scenario = "bridge"
+statement = "In the network that `/etc/remote.conf` says, create the part `desks`, with the range `10.60.30.0/24`. Write that range in `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "The part exists"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "The office knows it"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- The machines are made in the computer of the learner, in their server or in a cloud, as those of any lab.
+- **The key of the account does not reach the machines.** If one needs it, the learner copies it from the application and pastes it there. It lasts for an hour. Install in `prepare` the tool that they are going to use.
+- **Beginning an exercise again empties the account and prepares everything again.** What takes long to install goes in `prepare` of the lab, without any `resource`: that way it is only done once.
+- They cannot be used in a mock exam yet.
 
 ### A network without addresses
 
@@ -232,6 +310,168 @@ interfaces = [{ network = "cable" }]
 ```
 
 The cards have no address, and giving it is part of the exercise. A lab can have links and normal networks at the same time. It does not work in containers nor in a cloud.
+
+### A lab that takes long to prepare
+
+```toml
+# labs/cluster.toml
+title = "Cluster of two machines"
+keep-prepared = true
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+machine = "first"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
+timeout-seconds = 900
+```
+
+The application goes through these steps the first time, turns the machines off and keeps them. The next labs begin from there, and in seconds or a few minutes they are ready for the `prepare` of the scenario.
+
+- **Everything has to come back by itself after a restart**: enable the services, and do not leave anything only in memory or in `/tmp`.
+- **What changes each time goes in the scenario.** The variables of the lab keep the value of the first time.
+- **Wait for the end of what the steps begin**, as with `kubectl wait`: when the last one ends, the machines are turned off.
+- **It takes disk**: a copy of the disk of each machine, which the learner can delete in Settings.
+- Changing the lab, its images, `scripts/` or `files/` prepares it again.
+
+### Data that the learner provides
+
+For what only the learner has, as the key of a subscription or a license:
+
+```toml
+# certification.toml, at the end
+[[learner-data]]
+id = "activation-key"
+title = "Activation key"
+instructions = "Sign in with your account and create a key. It is for installing the packages of the exercises."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Registered server"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- The application asks for it once, before making the first lab that needs it, and keeps it in the key store of the system. It does not appear in the record, in the copies or in the certification.
+- **It reaches the steps `run` and `script` as an environment variable**: `LEARNER_` and its `id`, in capital letters and with `_`. It cannot go in the texts, in the files or in the checks.
+- **`release` gives back what the machine has outside**, and runs before it is deleted. Without it, each deleted lab would still count in the account of the learner. It has ten minutes in all, whatever its steps ask for, and then the lab is deleted in any case.
+- **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab. When the learner changes or deletes the data, what was kept with it is deleted.
+- `secret = false` shows it when it is written, for what does not have to be hidden, and `pattern` tells when it does not have the right form.
+- Only ask for what is essential: the learner sees which certification asks for it and what for.
+
+### An empty machine that is installed by the network
+
+```toml
+# labs/rollout.toml
+title = "A server and an empty machine"
+
+[[networks]]
+id = "rack"
+cidr = "10.70.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 12
+interfaces = [{ network = "rack" }]
+
+[[machines]]
+id = "blank"
+empty = true
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 2048, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "rack", address = "10.70.0.20" }]
+```
+
+```toml
+# scenarios/rollout.toml
+title = "A new machine"
+lab = "rollout"
+
+# What is not asked for is already done.
+[[prepare]]
+run = "apt-get update && apt-get install --yes dnsmasq && systemctl stop dnsmasq"
+timeout-seconds = 300
+```
+
+```toml
+# exercises/install-by-network.toml
+block = "accounts"
+title = "Install a machine by the network"
+scenario = "rollout"
+minutes = 60
+statement = """
+Prepare `server` so that `blank`, whose card is `{{machine.blank.mac}}`, installs itself by the network.
+It has to end with the address `{{machine.blank.address}}` and accept SSH.
+Turn it on when the server is ready, and grade when it has ended."""
+
+[[objectives]]
+id = "reserved"
+title = "Its address is reserved"
+checks = [{ kind = "command", run = "grep -rqi '{{machine.blank.mac}}.*{{machine.blank.address}}' /etc/dnsmasq.conf /etc/dnsmasq.d" }]
+
+[[objectives]]
+id = "installed"
+title = "It is installed and accepts SSH"
+checks = [{ kind = "port", machine = "blank", from = "server", port = 22, retry-seconds = 120 }]
+```
+
+- **It starts from its disk and, while that has nothing, from its networks.** It uses UEFI, without Secure Boot. The learner turns it off and on from the application.
+- **The application cannot enter in it**, before or after. It is checked from another machine: with `port` and `from`, or with a `command` that asks it something, for example by SSH.
+- Nobody gives it its `address`: it is the one that the server of the learner has to give it.
+- **It has no internet**, even if its network does. The packages have to come from the server or go through it.
+- It receives the memory of `minimum`. Installers often ask for 2 GiB or more.
+- In Hyper-V its screen can be seen. In the other environments there is only a text console: ask in the statement for the start to have `console=ttyS0`.
+- It works in Hyper-V, KVM and Proxmox, not in containers nor in a cloud.
 
 ### Network devices
 
@@ -313,6 +553,191 @@ exercises = ["create-user", "share-folder"]
 
 Without `shared-machines`, each exercise has its own starting point, and a mistake in one does not affect the others. With that key, those of the same scenario happen at once in the same machines, as in the exams that have a single environment.
 
+### Mock exams by parts
+
+```toml
+# exams/watch.toml
+title = "A whole watch"
+duration-minutes = 40
+pass = { score = 60, official = false }
+navigation = "by-section"
+
+[[sections]]
+id = "theory"
+title = "Before going up"
+questions = ["basics", "lamp"]
+quotas = { basics = 2 }
+minimum = 50
+duration-minutes = 15
+break-minutes = 5
+allowed-material = []
+
+[[sections]]
+id = "practice"
+title = "In the tower"
+exercises = ["automate-web"]
+```
+
+`duration-minutes` is the time of that part, inside the whole. `break-minutes` is the rest that can be taken after it, with the clocks stopped. `minimum` is the percentage without which the exam is not passed, even if the total score is enough. `quotas` says how many questions come from each set.
+
+### Checking in clean machines
+
+```toml
+# labs/site.toml
+title = "Two web servers"
+
+[[networks]]
+id = "office"
+cidr = "10.0.0.0/24"
+
+[[machines]]
+id = "control"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.10" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+
+[[machines]]
+id = "web1"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.11" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+
+[[machines]]
+id = "web2"
+image = "debian"
+interfaces = [{ network = "office", address = "10.0.0.12" }]
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+```
+
+```toml
+# scenarios/site.toml
+title = "Two web servers"
+lab = "site"
+```
+
+```toml
+# exercises/automate-web.toml
+block = "files"
+title = "Automate the web servers"
+scenario = "site"
+statement = "Write `~/site.yml` in `control`. It has to leave `web1` and `web2` with the web service running."
+clean = ["web1", "web2"]
+
+[[apply]]
+machine = "control"
+as-learner = true
+run = "ansible-playbook ~/site.yml"
+timeout-seconds = 600
+
+[[objectives]]
+id = "running"
+title = "The service is running in both machines"
+checks = [
+  { kind = "service", machine = "web1", name = "nginx", running = true },
+  { kind = "service", machine = "web2", name = "nginx", running = true },
+]
+```
+
+When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
+
+### Pages of a machine
+
+In the lab:
+
+```toml
+[[machines]]
+id = "control"
+pages = [{ id = "panel", title = "The panel", port = 8080 }]
+```
+
+The application shows a button that opens that page in the browser of the learner, without giving internet to the lab or opening its network. With `scheme = "https"`, the browser warns if it does not know the certificate.
+
+### The syllabus
+
+In `certification.toml`:
+
+```toml
+report = "https://github.com/my-account/my-catalog/issues"
+
+[[syllabus]]
+id = "permissions"
+block = "accounts"
+number = "1.2"
+title = "Manage the permissions of the files"
+```
+
+Then each lesson, set of questions or exercise says which points it works on: `covers = ["permissions"]`. The validator warns about the points that nothing covers, and the learner sees how far they are in each one and how they did in the mock exam. `report` is the page where they can tell a mistake.
+
+### Kinds of question
+
+```toml
+# questions/lamp.toml
+block = "files"
+title = "The lamp"
+
+[[questions]]
+id = "turns"
+kind = "number"
+text = "How many times does it turn in a minute?"
+value = 15
+tolerance = 0.5
+unit = "turns"
+
+[[questions]]
+id = "order"
+kind = "gaps"
+text = "Complete the command: `systemctl {{gap.action}} --now {{gap.service}}`"
+gaps = [
+  { id = "action", accepted = ["enable"], decoys = ["start", "reload"] },
+  { id = "service", accepted = ["lamp", "lamp.service"] },
+]
+
+[[questions]]
+id = "who"
+kind = "hotspot"
+text = "Which machine turns the lamp?"
+image = "assets/plan.svg"
+answers = ["beacon"]
+areas = [
+  { id = "control", title = "Machine on the left", x = 7, y = 28, width = 26, height = 44 },
+  { id = "beacon", title = "Machine on the right", x = 67, y = 28, width = 26, height = 44 },
+]
+
+[[questions]]
+id = "best"
+kind = "single"
+text = "What is the best way to leave it ready?"
+answer = "script"
+options = [
+  { id = "script", text = "With a script", explanation = "It always gives the same result." },
+  { id = "notes", text = "By hand, with a list", explanation = "It works, but it depends on whoever follows it.", credit = 0.5 },
+]
+```
+
+A gap with `decoys` is chosen from a list, and without them it is written. The measures of an area are percentages of the image. `credit` gives part of the points to an option that works but is not the best. The other kinds are `multiple`, `order`, `match` and `text`.
+
+### What a lesson can have
+
+```markdown
+![The lamp turning at night](assets/lamp.webm "assets/lamp.vtt")
+
+> [!WARNING]
+> What is only done by hand is lost with the machine.
+
+Download the [table of signatures](files/signatures.txt) and do the [exercise](exercises/create-user.toml).
+```
+
+- Images, videos and sounds go in `assets/`, and are written in the same way. The subtitles go between quotes, and between brackets, what is said to whoever does not see them.
+- The notices are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`.
+- A link to `files/` is downloaded, and one to another lesson, some questions, an exercise or a mock exam leads to it.
+- A file of `assets/` or `files/` can have its translation, in `translations/<language>/` and with the same path.
+
 ### Which version to declare
 
 `standard` says which version of the format you use. New applications read the earlier certifications, so there is no need to change it without a reason. The reference says since which version each key exists, and the validator warns if you use one that is newer than the declared one.
@@ -320,14 +745,15 @@ Without `shared-machines`, each exercise has its own starting point, and a mista
 ## Advice
 
 - **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.
-- **One objective, one idea.** The learner sees which ones failed.
+- **One objective, one idea.** The learner sees which ones failed. With `advice` you also tell them what to review when it fails.
+- **Keep your notes in the certification itself**, with keys that start with `x-`, such as `x-reviewed = "2027-01-15"`. The application does not look at them.
 - **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`.
 - **Say the minimum you have tested.** Below it, the application does not start the lab.
 - **Do not count on the name of an extra disk.** It can be `sda` in one start and `sdb` in the next. Look for the one without partitions, or by its size, and mount it by its UUID.
 - **Use downloads of one exact version**, never the address of the latest one. Its content changes and the checksum would stop matching.
 - **Copy the checksum** that the maker of the system publishes. SHA-256 and SHA-512 are accepted.
 - **Write where the exam data comes from**, in `sources`, with the date. If the pass mark is not published, use `official = false`.
-- **Raise `version`** each time you publish, and `revision` in an item that now asks for something different.
+- **Raise `version`** each time you publish, tell the changes in `CHANGELOG.md`, and `revision` in an item that now asks for something different.
 
 ## Translate it
 

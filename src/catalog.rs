@@ -16,7 +16,7 @@ use crate::schema;
 
 pub const CATALOG: &str = "catalog.toml";
 pub const INDEX: &str = "index.json";
-const CERTIFICATIONS: &str = "certifications";
+pub const CERTIFICATIONS: &str = "certifications";
 
 pub struct Report {
     /// Content of the index, present only when there are no errors.

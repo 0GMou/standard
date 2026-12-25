@@ -10,7 +10,8 @@ use crate::certification::{Certification, list};
 use crate::expansion;
 use crate::folder::{Kind, MANIFEST};
 use crate::rules::providers;
-use crate::schema::Node;
+use crate::schema::{self, Node};
+use crate::text;
 use crate::translation;
 
 /// Resolves a certification. Texts without translation stay in the original language.
@@ -24,6 +25,9 @@ pub fn resolve(certification: &Certification, language: Option<&str>) -> Value {
             .and_then(|translation| translation.documents.get(&path));
         if let Some(translated) = translated {
             translation::apply(Node::root(name), &mut value, &translated.value);
+        }
+        if let Some(language) = language {
+            move_files(certification, language, name, &mut value);
         }
         let Some(kind) = Kind::from_schema(name) else {
             result.insert("certification".into(), value);
@@ -76,21 +80,70 @@ fn text(certification: &Certification, language: Option<&str>, path: &str) -> Va
     let translated = language
         .and_then(|language| certification.translations.get(language))
         .and_then(|translation| translation.texts.get(path));
-    json!(translated.unwrap_or(&certification.texts[path]))
+    let text = translated.unwrap_or(&certification.texts[path]);
+    json!(match language {
+        Some(language) => moved_files(certification, language, text),
+        None => text.clone(),
+    })
 }
 
-/// Writes the machine of an action when the lab has only one.
+/// The file of a translation that is shown instead of the original one.
+fn translated_file(certification: &Certification, language: &str, path: &str) -> Option<String> {
+    let translated = format!("translations/{language}/{path}");
+    certification.has(&translated).then_some(translated)
+}
+
+fn moved_files(certification: &Certification, language: &str, text: &str) -> String {
+    text::move_files(text, |path| translated_file(certification, language, path))
+}
+
+/// Puts the translated images, videos and downloads in the place of the original ones.
+fn move_files(certification: &Certification, language: &str, name: &str, value: &mut Value) {
+    let mut changes = Vec::new();
+    schema::visit(Node::root(name), value, &mut |pointer, value, nodes| {
+        let has = |keyword, expected: &str| {
+            schema::keyword(nodes, keyword).is_some_and(|found| found == expected)
+        };
+        let new = |text: &Value| {
+            let text = text.as_str().unwrap_or_default();
+            json!(moved_files(certification, language, text))
+        };
+        if has("x-ref", "asset") {
+            let path = value.as_str().unwrap_or_default();
+            let translated = translated_file(certification, language, path);
+            changes.extend(translated.map(|path| (pointer.to_string(), json!(path))));
+        } else if has("x-text", "markdown") {
+            let new = match value {
+                Value::Array(texts) => texts.iter().map(new).collect(),
+                text => new(text),
+            };
+            changes.push((pointer.to_string(), new));
+        }
+    });
+    for (pointer, new) in changes {
+        *value.pointer_mut(&pointer).expect("it has been visited") = new;
+    }
+}
+
+/// The machine in which everything happens, if only one has a system.
+pub fn only_system(machines: &[Value]) -> Option<&Value> {
+    let mut systems = machines.iter().filter(|machine| machine["empty"] != true);
+    systems.next().filter(|_| systems.next().is_none())
+}
+
+/// Writes the machine of an action that happens in one, when the lab has only that one.
 fn fill_machine(action: &mut Value, machines: &[Value]) {
-    if let [only] = machines
+    if let Some(only) = only_system(machines)
         && action.get("machine").is_none()
         && action["kind"] != "cloud-resource"
+        && action.get("resource").is_none()
     {
         action["machine"] = only["id"].clone();
     }
 }
 
 fn fill_steps(value: &mut Value, machines: &[Value]) {
-    for key in ["prepare", "solve", "credentials"] {
+    for key in ["prepare", "solve", "apply", "release", "credentials"] {
         for step in value
             .get_mut(key)
             .and_then(Value::as_array_mut)

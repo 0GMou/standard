@@ -18,7 +18,24 @@
     "id": "complete",
     "image": "assets/card.svg",
     "language": "en",
+    "learner-data": [
+      {
+        "id": "registration-key",
+        "instructions": "Crea una en **tu cuenta**.",
+        "pattern": "[A-Z0-9-]+",
+        "secret": true,
+        "title": "Clave de registro",
+        "url": "https://example.com/keys"
+      },
+      {
+        "id": "organization",
+        "instructions": "The number of your account.",
+        "secret": false,
+        "title": "Organization"
+      }
+    ],
     "license": "Apache-2.0",
+    "report": "https://example.com/problems",
     "sources": [
       {
         "checked": "2026-01-15",
@@ -27,6 +44,19 @@
       }
     ],
     "standard": "0.3",
+    "syllabus": [
+      {
+        "block": "users",
+        "id": "accounts",
+        "number": "1.1",
+        "title": "Crear y borrar cuentas"
+      },
+      {
+        "block": "network",
+        "id": "services",
+        "title": "Publish services"
+      }
+    ],
     "title": "Completa",
     "version": "1.2.3"
   },
@@ -120,12 +150,128 @@
           "program": "ansible"
         }
       ]
+    },
+    "parts": {
+      "allowed-material": [
+        {
+          "id": "manual",
+          "kind": "website",
+          "title": "Manual",
+          "url": "https://example.com/manual"
+        }
+      ],
+      "duration-minutes": 60,
+      "feedback": "blocks",
+      "internet": "allowed",
+      "navigation": "by-section",
+      "order": 0,
+      "pass": {
+        "maximum": 100,
+        "minimum": 0,
+        "official": false,
+        "score": 60
+      },
+      "pausable": false,
+      "reboot": false,
+      "sections": [
+        {
+          "allowed-material": [],
+          "break-minutes": 5,
+          "count": 1,
+          "duration-minutes": 20,
+          "exercises": [],
+          "id": "case",
+          "minimum": 50,
+          "questions": [
+            "case"
+          ],
+          "shuffle": true,
+          "title": "Case"
+        },
+        {
+          "allowed-material": [
+            "manual"
+          ],
+          "exercises": [],
+          "id": "rest",
+          "questions": [
+            "basics"
+          ],
+          "quotas": {
+            "basics": 2
+          },
+          "shuffle": true,
+          "title": "Rest"
+        }
+      ],
+      "shared-machines": false,
+      "sources": [],
+      "timer": "floating",
+      "title": "Exam by parts",
+      "tool-limits": []
     }
   },
   "exercises": {
-    "create-network": {
+    "automate-group": {
+      "apply": [
+        {
+          "as-learner": true,
+          "machine": "desktop",
+          "run": "C:\\group.ps1",
+          "timeout-seconds": 60
+        }
+      ],
       "block": "network",
+      "clean": [
+        "server"
+      ],
       "console": [],
+      "covers": [],
+      "credentials": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "group",
+              "machine": "server",
+              "name": "night"
+            }
+          ],
+          "id": "group",
+          "points": 1,
+          "title": "The group exists"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "desktop",
+          "run": "Set-Content C:\\group.ps1 'ssh server sudo groupadd night'",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Write `C:\\group.ps1` in `desktop`, which makes the group `night` in `server`. It is checked with a `server` as you found it.",
+      "title": "Automate a group",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-network": {
+      "apply": [],
+      "block": "network",
+      "clean": [],
+      "console": [],
+      "covers": [],
       "credentials": [],
       "grading": "by-objective",
       "hints": [],
@@ -164,8 +310,13 @@
       "variables": []
     },
     "create-user": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
+      "covers": [
+        "accounts"
+      ],
       "credentials": [],
       "grading": "by-objective",
       "hints": [
@@ -175,6 +326,7 @@
       "minutes": 5,
       "objectives": [
         {
+          "advice": "Repasa [las cuentas](lessons/accounts.md).",
           "checks": [
             {
               "exists": true,
@@ -271,8 +423,11 @@
       "variables": []
     },
     "delete-user": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
+      "covers": [],
       "credentials": [],
       "grading": "by-objective",
       "hints": [],
@@ -309,9 +464,138 @@
       ],
       "variables": []
     },
-    "publish-service": {
+    "install-by-network": {
+      "apply": [],
       "block": "network",
+      "clean": [],
       "console": [],
+      "covers": [],
+      "credentials": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "from": "server",
+              "kind": "port",
+              "machine": "blank",
+              "open": true,
+              "port": 22,
+              "protocol": "tcp",
+              "retry-seconds": 600
+            }
+          ],
+          "id": "installed",
+          "points": 1,
+          "title": "It lets others in"
+        },
+        {
+          "checks": [
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "server",
+              "retry-seconds": 0,
+              "run": "grep -c {{machine.blank.mac}} /etc/ethers",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "kept",
+          "points": 1,
+          "title": "The server goes on knowing it"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "rollout",
+      "scored": true,
+      "solve": [],
+      "statement": "Install `blank`, whose card is `{{machine.blank.mac}}`, with the address `{{machine.blank.address}}`.",
+      "title": "Install a machine by the network",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "join-network": {
+      "apply": [],
+      "block": "network",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "cloud-resource",
+              "name": "near",
+              "properties": {},
+              "resource": "network",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "network",
+          "points": 1,
+          "title": "The network exists"
+        },
+        {
+          "checks": [
+            {
+              "contains": "near",
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "path": "/etc/near",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "file",
+          "points": 1,
+          "title": "The server knows it"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "bridge",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "id": "near",
+          "name": "near",
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo near > /etc/near; echo {{resource.near}} {{resource.far}} > /etc/both",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create the network `near`, and write its name in `/etc/near`.",
+      "title": "Join the server to the network",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "publish-service": {
+      "apply": [],
+      "block": "network",
+      "clean": [],
+      "console": [],
+      "covers": [],
       "credentials": [
         {
           "machine": "router",
@@ -397,10 +681,13 @@
       ]
     },
     "recover-access": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [
         "server"
       ],
+      "covers": [],
       "credentials": [],
       "grading": "by-objective",
       "hints": [],
@@ -442,8 +729,11 @@
       "variables": []
     },
     "set-permissions": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
+      "covers": [],
       "credentials": [],
       "grading": "all-or-nothing",
       "hints": [],
@@ -655,16 +945,71 @@
         ],
         "service": "example-cloud"
       },
+      "keep-prepared": false,
+      "learner-data": [],
       "machines": [],
       "networks": [],
       "prepare": [],
       "providers": [
         "cloud:example-cloud"
       ],
+      "release": [],
       "title": "Cloud account",
       "variables": []
     },
+    "bridge": {
+      "cloud": {
+        "permissions": [
+          "Create and delete networks"
+        ],
+        "resources": [
+          "network"
+        ],
+        "service": "example-cloud"
+      },
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false,
+          "pages": []
+        }
+      ],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "cloud:example-cloud",
+        "container",
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "release": [],
+      "title": "One server and the cloud",
+      "variables": []
+    },
     "office": {
+      "keep-prepared": true,
+      "learner-data": [
+        "registration-key",
+        "organization"
+      ],
       "machines": [
         {
           "cpus": {
@@ -695,7 +1040,23 @@
             "ideal": 2048,
             "minimum": 1024
           },
-          "nested-virtualization": true
+          "nested-virtualization": true,
+          "pages": [
+            {
+              "id": "site",
+              "path": "/",
+              "port": 80,
+              "scheme": "http",
+              "title": "The site"
+            },
+            {
+              "id": "panel",
+              "path": "/admin",
+              "port": 8443,
+              "scheme": "https",
+              "title": "The panel"
+            }
+          ]
         },
         {
           "cpus": {
@@ -719,7 +1080,8 @@
             "ideal": 8192,
             "minimum": 4096
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         },
         {
           "cpus": {
@@ -745,7 +1107,8 @@
             "ideal": 256,
             "minimum": 256
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         }
       ],
       "networks": [
@@ -778,12 +1141,94 @@
         "hyper-v",
         "kvm"
       ],
+      "release": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "registration-tool --remove",
+          "timeout-seconds": 60
+        }
+      ],
       "title": "Office",
       "variables": [
         "net"
       ]
     },
+    "rollout": {
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [
+            {
+              "network": "rack"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false,
+          "pages": []
+        },
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "empty": true,
+          "extra-disks": [],
+          "id": "blank",
+          "interfaces": [
+            {
+              "address": "10.80.0.20",
+              "network": "rack"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 3072,
+            "minimum": 2048
+          },
+          "nested-virtualization": false,
+          "pages": []
+        }
+      ],
+      "networks": [
+        {
+          "cidr": "10.80.0.0/24",
+          "id": "rack",
+          "internet": false,
+          "kind": "ip"
+        }
+      ],
+      "prepare": [],
+      "providers": [
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "release": [],
+      "title": "A server and an empty machine",
+      "variables": []
+    },
     "single": {
+      "keep-prepared": false,
+      "learner-data": [],
       "machines": [
         {
           "cpus": {
@@ -809,7 +1254,8 @@
             "ideal": 1024,
             "minimum": 512
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         }
       ],
       "networks": [],
@@ -821,6 +1267,7 @@
         "kvm",
         "proxmox"
       ],
+      "release": [],
       "title": "One server",
       "variables": []
     }
@@ -828,21 +1275,24 @@
   "lessons": {
     "accounts": {
       "block": "users",
+      "covers": [],
       "minutes": 5,
       "order": 1,
-      "text": "# Cuentas\n\nCada cuenta tiene un número.\n",
+      "text": "# Cuentas\n\nCada cuenta tiene un número.\n\n![Esquema](translations/es/assets/diagram.svg)\n",
       "title": "Cuentas"
     },
     "ports": {
       "block": "network",
+      "covers": [],
       "order": 0,
-      "text": "A port identifies a service.\n",
+      "text": "A port identifies a service.\n\n> [!WARNING]\n> An open port that nobody uses is a door that nobody watches.\n\n![Tour of the office](assets/tour.webm \"translations/es/assets/tour.vtt\")\n\nTake [the notes](files/notes.txt), answer [the questions](questions/basics.toml), and then [publish one](exercises/publish-service.toml) and do [the exam](exams/final.toml).\n",
       "title": "Ports"
     }
   },
   "modules": [
     "deliverable",
     "exam",
+    "floating-timer",
     "hints",
     "internet-cut",
     "lab-map",
@@ -856,11 +1306,15 @@
   "questions": {
     "basics": {
       "block": "users",
+      "covers": [],
       "introduction": "The team of **{{var.team}}** has a new server.",
       "order": 2,
       "questions": [
         {
           "answer": "zero",
+          "covers": [
+            "accounts"
+          ],
           "explanation": "It is always 0.",
           "grading": "all-or-nothing",
           "id": "one",
@@ -887,6 +1341,7 @@
             "first",
             "second"
           ],
+          "covers": [],
           "grading": "partial",
           "id": "several",
           "kind": "multiple",
@@ -912,6 +1367,7 @@
           "text": "Which of these are accounts of {{var.team}}?"
         },
         {
+          "covers": [],
           "grading": "partial",
           "id": "sorted",
           "kind": "order",
@@ -932,6 +1388,7 @@
           "text": "Sort the steps."
         },
         {
+          "covers": [],
           "decoys": [
             "Registros"
           ],
@@ -962,6 +1419,7 @@
             "adduser"
           ],
           "case-sensitive": true,
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "written",
           "kind": "text",
@@ -973,8 +1431,145 @@
         }
       ],
       "title": "Fundamentos",
+      "together": false,
       "variables": [
         "people"
+      ]
+    },
+    "case": {
+      "block": "network",
+      "covers": [
+        "services"
+      ],
+      "introduction": "The office has a service of {{var.service}}.",
+      "order": 0,
+      "questions": [
+        {
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "port",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "In which port does it listen?",
+          "tolerance": 0,
+          "value": "{{var.service-port}}"
+        },
+        {
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "time",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "How long does a copy of 100 MB take at 10 MB/s?",
+          "tolerance": 0.5,
+          "unit": "segundos",
+          "value": 10
+        },
+        {
+          "case-sensitive": false,
+          "covers": [],
+          "gaps": [
+            {
+              "accepted": [
+                "add",
+                "allow"
+              ],
+              "id": "action"
+            },
+            {
+              "accepted": [
+                "tcp"
+              ],
+              "decoys": [
+                "icmp",
+                "igmp"
+              ],
+              "id": "protocol"
+            }
+          ],
+          "grading": "partial",
+          "id": "rule",
+          "kind": "gaps",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Completa la orden: `firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}`"
+        },
+        {
+          "answers": [
+            "server"
+          ],
+          "areas": [
+            {
+              "height": 60,
+              "id": "client",
+              "title": "Máquina de la izquierda",
+              "width": 40,
+              "x": 0,
+              "y": 20
+            },
+            {
+              "height": 60,
+              "id": "server",
+              "title": "Right machine",
+              "width": 40,
+              "x": 60,
+              "y": 20
+            }
+          ],
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "place",
+          "image": "translations/es/assets/diagram.svg",
+          "kind": "hotspot",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Where does the rule go?"
+        },
+        {
+          "answer": "rule",
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "best",
+          "kind": "single",
+          "options": [
+            {
+              "explanation": "Only what is needed is open.",
+              "id": "rule",
+              "text": "A rule for its port"
+            },
+            {
+              "credit": 0.5,
+              "explanation": "Funciona, pero abre más de lo necesario.",
+              "id": "group",
+              "text": "A rule for all its ports"
+            },
+            {
+              "id": "off",
+              "text": "Without a firewall"
+            }
+          ],
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "shuffle": true,
+          "text": "What is the best way to leave it open?"
+        }
+      ],
+      "title": "Un caso",
+      "together": true,
+      "variables": [
+        "services"
       ]
     }
   },
@@ -982,6 +1577,29 @@
     "reference/summary.md": "# Resumen\n\nÓrdenes para gestionar cuentas.\n"
   },
   "scenarios": {
+    "bridge": {
+      "lab": "bridge",
+      "prepare": [
+        {
+          "as-learner": false,
+          "id": "far",
+          "name": "far",
+          "properties": {
+            "range": "10.0.0.0/16"
+          },
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo {{resource.far}} > /etc/far",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "A server that knows the cloud",
+      "variables": []
+    },
     "cloud": {
       "lab": "account",
       "prepare": [
@@ -1032,6 +1650,19 @@
       "variables": [
         "people"
       ]
+    },
+    "rollout": {
+      "lab": "rollout",
+      "prepare": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo {{machine.blank.mac}} {{machine.blank.address}} > /etc/ethers",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "A new machine",
+      "variables": []
     }
   },
   "standard": "0.3",
@@ -1102,6 +1733,24 @@
       "user": {
         "type": "text",
         "value": "{{var.team}}-{{var.suffix}}"
+      }
+    },
+    "services": {
+      "service": {
+        "distinct-from": [],
+        "type": "choice",
+        "values": [
+          "web",
+          "names"
+        ]
+      },
+      "service-port": {
+        "from": "service",
+        "type": "lookup",
+        "values": {
+          "names": 53,
+          "web": 80
+        }
       }
     }
   }

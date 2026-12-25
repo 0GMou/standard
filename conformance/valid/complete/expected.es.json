@@ -1689,6 +1689,7 @@
         {
           "as-learner": false,
           "machine": "server",
+          "restart": false,
           "run": "echo {{machine.blank.mac}} {{machine.blank.address}} > /etc/ethers",
           "timeout-seconds": 60
         }

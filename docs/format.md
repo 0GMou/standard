@@ -168,7 +168,7 @@ An installer needs `installation`, which says how the system is installed withou
 [[sources]]
 kind = "learner"
 id = "official-installer"
-providers = ["hyper-v", "kvm"]
+providers = ["hyper-v", "kvm", "proxmox"]
 url = "https://vendor.example/downloads"
 format = "iso"
 instructions = "Sign in with your account and download the complete installer (DVD)."

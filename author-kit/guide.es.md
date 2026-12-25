@@ -104,7 +104,7 @@ Esto es para Linux; [Windows](#windows) no necesita ningún archivo. Si el fabri
 [[sources]]
 kind = "learner"
 id = "official-installer"
-providers = ["hyper-v", "kvm"]
+providers = ["hyper-v", "kvm", "proxmox"]
 url = "https://vendor.example/downloads"
 format = "iso"
 instructions = "Entra con tu cuenta y descarga la ISO completa (DVD)."
@@ -303,7 +303,7 @@ run = '''
 $ErrorActionPreference = 'Stop'
 Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
 $key = ConvertTo-SecureString 'Restore-2025' -AsPlainText -Force
-Install-ADDSForest -DomainName office.example -SafeModeAdministratorPassword $key -NoRebootOnCompletion -Force
+Install-ADDSForest -DomainName office.test -SafeModeAdministratorPassword $key -NoRebootOnCompletion -Force
 '''
 
 # Contesta antes de que el dominio esté listo.
@@ -313,6 +313,7 @@ timeout-seconds = 1200
 run = '''
 $ErrorActionPreference = 'Stop'
 while ($true) { try { Get-ADDomain | Out-Null; break } catch { Start-Sleep 5 } }
+while (-not (Resolve-DnsName _ldap._tcp.dc._msdcs.office.test -Type SRV -ErrorAction SilentlyContinue)) { Start-Sleep 5 }
 $key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
 New-ADUser joiner -AccountPassword $key -Enabled $true
 '''
@@ -325,8 +326,8 @@ run = '''
 $ErrorActionPreference = 'Stop'
 Set-DnsClientServerAddress -InterfaceAlias lan -ServerAddresses {{machine.dc1.address}}
 $key = ConvertTo-SecureString 'Joining-2025' -AsPlainText -Force
-$who = New-Object PSCredential 'joiner@office.example', $key
-Add-Computer -DomainName office.example -Credential $who -Force
+$who = New-Object PSCredential 'joiner@office.test', $key
+Add-Computer -DomainName office.test -Credential $who -Force
 '''
 ```
 
@@ -335,7 +336,7 @@ Add-Computer -DomainName office.example -Credential $who -Force
 block = "accounts"
 title = "Crear una unidad organizativa"
 scenario = "domain"
-statement = "En el dominio `office.example`, crea la unidad organizativa `Sales`."
+statement = "En el dominio `office.test`, crea la unidad organizativa `Sales`."
 
 [[solve]]
 machine = "dc1"
@@ -350,6 +351,7 @@ checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit 
 - **`restart = true`** va en el paso que lo necesita. No reinicies en la propia orden: la aplicación no sabría cuándo termina.
 - **`$ErrorActionPreference = 'Stop'`** hace que un paso con varias órdenes falle en la primera que falle. Sin eso solo cuenta la última.
 - **Después de crear un dominio, espera a que conteste**, como en el ejemplo.
+- **El dominio termina en `.test`.** El DNS de Windows Server 2025 no admite una zona que termine en `.example`: el dominio se crea sin ella, no se muestra ningún error y ninguna máquina puede unirse.
 - **El usuario del alumno y el administrador tienen la misma contraseña en todas las máquinas**, y la aplicación la muestra. Al crear el dominio, los de esa máquina pasan a ser sus usuarios.
 - **En una máquina que pertenece al dominio, el alumno entra con el usuario de la máquina.** En el escritorio, o escribiendo el usuario del dominio al conectarse desde un terminal, entra con el otro.
 - **Cada adaptador se llama como su red**, por ejemplo `lan`.

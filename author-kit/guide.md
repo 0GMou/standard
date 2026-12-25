@@ -397,8 +397,8 @@ run = "registration-tool --remove"
 
 - The application asks for it once, before making the first lab that needs it, and keeps it in the key store of the system. It does not appear in the record, in the copies or in the certification.
 - **It reaches the steps `run` and `script` as an environment variable**: `LEARNER_` and its `id`, in capital letters and with `_`. It cannot go in the texts, in the files or in the checks.
-- **`release` gives back what the machine has outside**, and runs before it is deleted. Without it, each deleted lab would still count in the account of the learner.
-- **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab.
+- **`release` gives back what the machine has outside**, and runs before it is deleted. Without it, each deleted lab would still count in the account of the learner. It has ten minutes in all, whatever its steps ask for, and then the lab is deleted in any case.
+- **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab. When the learner changes or deletes the data, what was kept with it is deleted.
 - `secret = false` shows it when it is written, for what does not have to be hidden, and `pattern` tells when it does not have the right form.
 - Only ask for what is essential: the learner sees which certification asks for it and what for.
 

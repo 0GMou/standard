@@ -397,8 +397,8 @@ run = "registration-tool --remove"
 
 - La aplicación lo pide una vez, antes de crear el primer laboratorio que lo necesita, y lo guarda en el almacén de claves de su sistema. No aparece en el registro, ni en las copias, ni en la certificación.
 - **Llega a los pasos `run` y `script` como variable de entorno**: `LEARNER_` y su `id`, en mayúsculas y con `_`. No se puede poner en los textos, en los archivos ni en las comprobaciones.
-- **`release` devuelve lo que la máquina ocupa fuera**, y se ejecuta antes de borrarla. Sin él, cada laboratorio borrado seguiría contando en la cuenta del alumno.
-- **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio.
+- **`release` devuelve lo que la máquina ocupa fuera**, y se ejecuta antes de borrarla. Sin él, cada laboratorio borrado seguiría contando en la cuenta del alumno. Tiene diez minutos en total, pidan lo que pidan sus pasos, y después el laboratorio se borra en cualquier caso.
+- **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio. Cuando el alumno cambia o borra el dato, se borra lo que se guardó con él.
 - `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
 - Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
 

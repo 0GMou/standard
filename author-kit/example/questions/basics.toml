@@ -1,0 +1,33 @@
+block = "files"
+title = "Basic questions"
+
+[[questions]]
+id = "group-permission"
+kind = "single"
+text = "A folder has the permissions `750`. What can the members of its group do?"
+answer = "read"
+explanation = "The second digit is that of the group: 5 is 4 (read) plus 1 (enter)."
+options = [
+  { id = "read", text = "Read it and enter it" },
+  { id = "write", text = "Read it, enter it and write in it" },
+  { id = "nothing", text = "Nothing" },
+]
+
+[[questions]]
+id = "account-files"
+kind = "multiple"
+text = "Which of these files does the system keep about accounts and groups?"
+answers = ["passwd", "group"]
+explanation = "`/etc/hosts` has names of computers."
+options = [
+  { id = "passwd", text = "`/etc/passwd`" },
+  { id = "group", text = "`/etc/group`" },
+  { id = "hosts", text = "`/etc/hosts`" },
+]
+
+[[questions]]
+id = "digit"
+kind = "text"
+text = "Which digit lets someone read and write, but not run?"
+accepted = ["6"]
+explanation = "It is 4 plus 2."

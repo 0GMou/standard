@@ -1,0 +1,17 @@
+title = "Mock exam"
+instructions = "Three questions and two exercises, without hints."
+duration-minutes = 20
+# The pass mark of this example is invented, so it is not official.
+pass = { score = 70, official = false }
+
+[[sections]]
+id = "questions"
+title = "Questions"
+questions = ["basics"]
+weight = 40
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["create-user", "share-folder"]
+weight = 60

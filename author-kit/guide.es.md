@@ -7,32 +7,49 @@ Cómo crear una certificación: un curso completo con teoría, preguntas, práct
 ## Empezar
 
 1. Instala el [validador](../README.es.md#validador), con una sola orden. Después abre una terminal en la carpeta en la que vayas a trabajar.
-2. Crea la certificación. El nombre de la carpeta es su id, en minúsculas y con guiones:
+2. Crea un catálogo, que es la carpeta de tus certificaciones, y dentro una certificación. El nombre de su carpeta es su id, en minúsculas y con guiones:
 
    ```sh
-   validator new mi-certificacion
+   validator catalog mi-catalogo
+   cd mi-catalogo
+   validator new certifications/mi-certificacion --example
    ```
 
-3. Edita los archivos con cualquier editor de texto. Cambia `language = "en"` por `language = "es"` si la escribes en español.
-4. Compruébala cuando quieras:
+   `--example` la crea con un ejemplo pequeño de todo: teoría, preguntas, dos ejercicios con su laboratorio, un simulacro y una traducción. Sin esa opción está casi vacía.
+
+3. Cambia los textos de `catalog.toml` y los archivos de la certificación, con cualquier editor de texto. Con `language = "es"` la escribes en español, y entonces sobra `translations/es/`.
+4. Compruébalo todo cuando quieras, y corrige lo que diga:
 
    ```sh
-   validator check mi-certificacion --language es
+   validator check . --language es
    ```
+
+## Probarla en la aplicación
+
+1. Genera el índice, que es lo que lee la aplicación:
+
+   ```sh
+   validator index .
+   ```
+
+2. En **Catálogo**, elige **Vincular un catálogo** y escribe la ruta de la carpeta `mi-catalogo`.
+3. Instala la certificación y haz cada ejercicio como un alumno. Corrígelo antes de resolverlo, para ver que falla, y otra vez después.
+
+Cuando cambies algo, sube `version` en `certification.toml`, genera el índice otra vez y elige **Buscar novedades** en **Catálogo**.
 
 ## Crearla con una IA
 
-Dale a la IA estos tres archivos y tu petición:
+Esta orden reúne en un solo archivo la guía, el formato, la referencia y el ejemplo completo:
 
-- esta guía;
-- el [formato](../docs/format.md);
-- la [referencia](../docs/reference.md).
+```sh
+validator guide --language es > guia-completa.md
+```
+
+Dáselo a la IA con tu petición y con estas reglas:
+
+> Sigue solo este documento. No inventes claves. Escribe preguntas originales: nunca preguntas reales de examen, ni siquiera de memoria. Si no conoces un dato, una dirección de descarga o una huella, dilo en vez de inventarlo. Entrega cada archivo con su ruta completa.
 
 Después ejecuta `validator check` y pásale los errores hasta que no quede ninguno. El validador revisa la forma, no el contenido: **alguien que conozca el tema debe revisar las respuestas y probar cada ejercicio**.
-
-Reglas útiles para añadir a tu petición:
-
-> Sigue solo el formato, la referencia y la guía. No inventes claves. Escribe preguntas originales: nunca preguntas reales de examen, ni siquiera de memoria. Si no conoces un dato, una dirección de descarga o una huella, dilo en vez de inventarlo. Entrega cada archivo con su ruta completa.
 
 ## Orden de trabajo
 
@@ -44,88 +61,19 @@ Reglas útiles para añadir a tu petición:
 
 Cada parte es opcional. Una certificación que solo tiene preguntas es válida, y la aplicación solo muestra lo que hay.
 
-## Un ejercicio completo
+## Cómo encajan las piezas de un ejercicio
 
-Son cinco archivos pequeños. Los cuatro primeros se escriben una vez y sirven para todos los ejercicios.
+El [ejemplo](example) las tiene todas. Las cuatro primeras se escriben una vez y sirven para todos los ejercicios:
 
-`images/linux.toml` dice qué sistema usar y de dónde se descarga:
+| Archivo | Qué dice |
+| --- | --- |
+| [`images/debian.toml`](example/images/debian.toml) | Qué sistema usar, de dónde se descarga y en qué entornos funciona |
+| [`labs/server.toml`](example/labs/server.toml) | Qué máquinas y redes hacen falta |
+| [`variables/people.toml`](example/variables/people.toml) | Qué cambia cada vez |
+| [`scenarios/office.toml`](example/scenarios/office.toml) | Une el laboratorio y las variables, y prepara el punto de partida |
+| [`exercises/create-user.toml`](example/exercises/create-user.toml) | El enunciado, las pistas, la solución y los objetivos que se comprueban |
 
-```toml
-title = "Linux de ejemplo"
-os = "linux"
-architecture = "x86-64"
-initialization = "cloud-init"
-
-[[sources]]
-kind = "disk"
-providers = ["hyper-v", "kvm"]
-url = "https://example.com/linux-1.0.qcow2"
-format = "qcow2"
-checksum = "sha256:<64 caracteres que publica quien hace el sistema>"
-size-mib = 300
-```
-
-`labs/one-server.toml` dice qué máquinas hacen falta:
-
-```toml
-title = "Un servidor"
-
-[[machines]]
-id = "server"
-image = "linux"
-cpus = { minimum = 1, ideal = 2 }
-memory-mib = { minimum = 512, ideal = 1024 }
-disk-gib = 10
-```
-
-`variables/people.toml` dice qué cambia cada vez:
-
-```toml
-[team]
-type = "choice"
-values = ["ventas", "soporte", "diseno"]
-
-[user]
-type = "choice"
-values = ["ana", "luis", "marta"]
-```
-
-`scenarios/office.toml` une el laboratorio y las variables:
-
-```toml
-title = "Oficina"
-lab = "one-server"
-variables = ["people"]
-```
-
-`exercises/create-user.toml` es el ejercicio:
-
-```toml
-block = "users"
-title = "Crear un usuario"
-scenario = "office"
-statement = "Crea el usuario `{{var.user}}` y añádelo al grupo `{{var.team}}`, que ya existe."
-hints = ["`useradd` crea usuarios.", "Su opción `-G` añade grupos."]
-solution = "Ejecuta `sudo useradd -m -G {{var.team}} {{var.user}}`."
-
-# Lo que debe existir antes de empezar.
-[[prepare]]
-run = "groupadd --force {{var.team}}"
-
-# Cómo lo resuelve la aplicación si el alumno se lo salta y otro ejercicio lo necesita.
-[[solve]]
-run = "useradd -m -G {{var.team}} {{var.user}}"
-
-[[objectives]]
-id = "user-exists"
-title = "El usuario {{var.user}} existe"
-checks = [{ kind = "user", name = "{{var.user}}" }]
-
-[[objectives]]
-id = "in-group"
-title = "Pertenece al grupo {{var.team}}"
-checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
-```
+En un ejercicio, `prepare` es lo que debe existir antes de empezar, y `solve` es cómo lo resuelve la aplicación si el alumno se lo salta y otro ejercicio lo necesita. Cada objetivo tiene sus comprobaciones, y las que se repiten van en `checks/`, como [`private-folder.toml`](example/checks/private-folder.toml).
 
 ## Consejos
 
@@ -145,33 +93,9 @@ Repite la ruta del archivo dentro de `translations/<idioma>/` y escribe solo los
 
 ## Publicarla
 
-Un catálogo es un repositorio público con esta forma:
-
-```
-catalog.toml
-index.json
-certifications/
-  mi-certificacion/
-```
-
-Escribe `catalog.toml`:
-
-```toml
-standard = "0.2"
-language = "es"
-title = "Mi catálogo"
-description = "Lo que ofrece."
-```
-
-Y genera el índice cada vez que cambie algo:
-
-```sh
-validator index .
-```
-
-Añade un archivo `.gitattributes` con la línea `* text=auto eol=lf`, para que los archivos sean iguales en todos los sistemas y coincidan con el índice.
-
-Los alumnos añaden la dirección de tu repositorio en la aplicación.
+1. Ejecuta `validator index .` cada vez que cambie algo.
+2. Sube el catálogo a un repositorio público, por ejemplo de GitHub, con todos sus archivos, también `.gitattributes`: hace que sean iguales en todos los sistemas y coincidan con el índice.
+3. Los alumnos vinculan la dirección de tu repositorio en **Catálogo**.
 
 ## Qué no puedes incluir
 

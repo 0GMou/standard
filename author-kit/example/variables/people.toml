@@ -1,0 +1,12 @@
+# Each lab gets one value of each.
+[team]
+type = "choice"
+values = ["sales", "support", "design"]
+
+[user]
+type = "choice"
+values = ["ana", "luis", "marta"]
+
+[folder]
+type = "text"
+value = "/srv/{{var.team}}"

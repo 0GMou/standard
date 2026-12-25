@@ -1,0 +1,11 @@
+description = 'A container image whose reference would be read as an option.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'reference = "registry.'
+replace = 'reference = "-registry.'
+
+[[expected]]
+code = "invalid-format"
+file = "images/linux.toml"
+line = 17

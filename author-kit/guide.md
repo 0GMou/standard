@@ -7,32 +7,49 @@ How to create a certification: a complete course with theory, questions, practic
 ## Start
 
 1. Install the [validator](../README.md#validator), with a single command. Then open a terminal in the folder where you are going to work.
-2. Create the certification. The name of the folder is its id, in lower case and with hyphens:
+2. Create a catalog, which is the folder of your certifications, and a certification inside. The name of its folder is its id, in lower case and with hyphens:
 
    ```sh
-   validator new my-certification
+   validator catalog my-catalog
+   cd my-catalog
+   validator new certifications/my-certification --example
    ```
 
-3. Edit the files with any text editor.
-4. Check it as often as you want:
+   `--example` creates it with a small example of everything: theory, questions, two exercises with their lab, a mock exam and a translation. Without that option it is almost empty.
+
+3. Change the texts of `catalog.toml` and the files of the certification, with any text editor. If you do not want the translation, delete `translations/`.
+4. Check it all as often as you want, and correct what it says:
 
    ```sh
-   validator check my-certification
+   validator check .
    ```
+
+## Try it in the application
+
+1. Write the index, which is what the application reads:
+
+   ```sh
+   validator index .
+   ```
+
+2. In **Catalog**, choose **Link a catalog** and write the path of the folder `my-catalog`.
+3. Install the certification and do each exercise as a learner. Grade it before solving it, to see that it fails, and again afterwards.
+
+When you change something, raise `version` in `certification.toml`, write the index again and choose **Check for news** in **Catalog**.
 
 ## Create it with an AI
 
-Give the AI these three files and your request:
+This command puts the guide, the format, the reference and the complete example in a single file:
 
-- this guide;
-- the [format](../docs/format.md);
-- the [reference](../docs/reference.md).
+```sh
+validator guide > complete-guide.md
+```
+
+Give it to the AI with your request and these rules:
+
+> Follow only this document. Do not invent keys. Write original questions: never real exam questions, not even from memory. If you do not know a fact, a download address or a checksum, say so instead of inventing it. Give each file with its full path.
 
 Then run `validator check` and give it the errors until there are none. The validator checks the form, not the content: **have someone who knows the subject review the answers, and try each exercise**.
-
-Useful rules to add to your request:
-
-> Follow only the format, the reference and the guide. Do not invent keys. Write original questions: never real exam questions, not even from memory. If you do not know a fact, a download address or a checksum, say so instead of inventing it. Give each file with its full path.
 
 ## Order of work
 
@@ -44,88 +61,19 @@ Useful rules to add to your request:
 
 Each part is optional. A certification with only questions is valid, and the application only shows what it has.
 
-## A complete exercise
+## How the parts of an exercise fit
 
-Five small files. The first four are written once and serve every exercise.
+The [example](example) has them all. The first four are written once and serve every exercise:
 
-`images/linux.toml` says which system to use and where to download it:
+| File | What it says |
+| --- | --- |
+| [`images/debian.toml`](example/images/debian.toml) | Which system to use, where to download it and in which environments it works |
+| [`labs/server.toml`](example/labs/server.toml) | Which machines and networks are needed |
+| [`variables/people.toml`](example/variables/people.toml) | What changes each time |
+| [`scenarios/office.toml`](example/scenarios/office.toml) | Joins the lab and the variables, and prepares the starting point |
+| [`exercises/create-user.toml`](example/exercises/create-user.toml) | The statement, the hints, the solution and the objectives that are checked |
 
-```toml
-title = "Example Linux"
-os = "linux"
-architecture = "x86-64"
-initialization = "cloud-init"
-
-[[sources]]
-kind = "disk"
-providers = ["hyper-v", "kvm"]
-url = "https://example.com/linux-1.0.qcow2"
-format = "qcow2"
-checksum = "sha256:<64 characters published by whoever makes the system>"
-size-mib = 300
-```
-
-`labs/one-server.toml` says which machines are needed:
-
-```toml
-title = "One server"
-
-[[machines]]
-id = "server"
-image = "linux"
-cpus = { minimum = 1, ideal = 2 }
-memory-mib = { minimum = 512, ideal = 1024 }
-disk-gib = 10
-```
-
-`variables/people.toml` says what changes each time:
-
-```toml
-[team]
-type = "choice"
-values = ["sales", "support", "design"]
-
-[user]
-type = "choice"
-values = ["ana", "luis", "marta"]
-```
-
-`scenarios/office.toml` joins the lab and the variables:
-
-```toml
-title = "Office"
-lab = "one-server"
-variables = ["people"]
-```
-
-`exercises/create-user.toml` is the exercise:
-
-```toml
-block = "users"
-title = "Create a user"
-scenario = "office"
-statement = "Create the user `{{var.user}}` and add it to the group `{{var.team}}`, which already exists."
-hints = ["`useradd` creates users.", "Its option `-G` adds groups."]
-solution = "Run `sudo useradd -m -G {{var.team}} {{var.user}}`."
-
-# What must exist before starting.
-[[prepare]]
-run = "groupadd --force {{var.team}}"
-
-# How the application solves it, when the learner skips it and another exercise needs it.
-[[solve]]
-run = "useradd -m -G {{var.team}} {{var.user}}"
-
-[[objectives]]
-id = "user-exists"
-title = "The user {{var.user}} exists"
-checks = [{ kind = "user", name = "{{var.user}}" }]
-
-[[objectives]]
-id = "in-group"
-title = "It belongs to the group {{var.team}}"
-checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
-```
+In an exercise, `prepare` is what must exist before starting, and `solve` is how the application does it if the learner skips it and another exercise needs it. Each objective has its checks, and those that are repeated go in `checks/`, as [`private-folder.toml`](example/checks/private-folder.toml).
 
 ## Advice
 
@@ -145,33 +93,9 @@ Repeat the path of the file inside `translations/<language>/` and write only the
 
 ## Publish it
 
-A catalog is a public repository with this form:
-
-```
-catalog.toml
-index.json
-certifications/
-  my-certification/
-```
-
-Write `catalog.toml`:
-
-```toml
-standard = "0.2"
-language = "en"
-title = "My catalog"
-description = "What it offers."
-```
-
-And generate the index each time something changes:
-
-```sh
-validator index .
-```
-
-Add a `.gitattributes` file with the line `* text=auto eol=lf`, so that the files are the same on every system and match the index.
-
-Learners add the address of your repository in the application.
+1. Run `validator index .` each time something changes.
+2. Upload the catalog to a public repository, for example on GitHub, with all its files, also `.gitattributes`: it makes them the same on every system, so that they match the index.
+3. Learners link the address of your repository in **Catalog**.
 
 ## What you cannot include
 

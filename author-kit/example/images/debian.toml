@@ -1,0 +1,20 @@
+# The same system for two kinds of environment. The first one is a whole computer, and the second one a
+# container, which starts in a moment.
+title = "Debian 13"
+os = "linux"
+architecture = "x86-64"
+initialization = "cloud-init"
+
+[[sources]]
+kind = "disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz"
+format = "raw"
+packaging = "tar-xz"
+checksum = "sha512:fa99a94c20404b39599616709aecb30b5fdc44097d140d81f1d69073b9d17dbf5ecc7118fbf546c5e9237e5f0a1626cd96ef8a4efbb07757393e8b35d0f6197e"
+size-mib = 218
+
+[[sources]]
+kind = "container"
+reference = "docker.io/library/debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c"
+size-mib = 48

@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use serde_json::json;
 use standard::diagnostic::{Diagnostic, Language, has_errors};
-use standard::{catalog, certification, conformance, reference, resolution, template};
+use standard::{catalog, certification, conformance, guide, reference, resolution, template};
 
 const HELP: &str = "\
 Checks certifications written in the open standard.
@@ -14,14 +14,18 @@ Checks certifications written in the open standard.
 Usage:
   validator check <folder> [--language en|es] [--json]
       Checks a certification, or a catalog with all its certifications.
-  validator new <folder>
-      Creates a certification from the empty template.
+  validator catalog <folder>
+      Creates an empty catalog, the folder that has the certifications.
+  validator new <folder> [--example]
+      Creates a certification from the empty template, or from the complete example.
   validator index <folder>
       Checks a catalog and writes its index.
   validator resolve <folder> [--language <tag>]
       Prints the complete form of a certification as JSON.
   validator export-conformance <conformance folder> <new folder>
       Writes every conformance case as a complete folder.
+  validator guide [--language en|es]
+      Prints everything that is needed to write certifications, to read it or to give it to an AI.
   validator reference
       Prints the reference of the format.
   validator version
@@ -67,11 +71,7 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
     let mut output = io::stdout().lock();
     match positional.as_slice() {
         ["check", folder] => {
-            let language = match options.language {
-                None => Language::default(),
-                Some(tag) => Language::from_tag(tag)
-                    .ok_or_else(|| Failure::Usage(format!("Unknown language: {tag}")))?,
-            };
+            let language = options.known_language()?;
             let folder = existing(folder)?;
             let diagnostics = if folder.join(catalog::CATALOG).is_file() {
                 catalog::check(folder)
@@ -82,8 +82,21 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
             Ok(!has_errors(&diagnostics))
         }
         ["new", folder] => {
-            template::create(Path::new(folder))?;
+            let files = match options.example {
+                true => template::EXAMPLE,
+                false => template::EMPTY,
+            };
+            template::create(Path::new(folder), files)?;
             writeln!(output, "{folder}")?;
+            Ok(true)
+        }
+        ["catalog", folder] => {
+            template::create_catalog(Path::new(folder))?;
+            writeln!(output, "{folder}")?;
+            Ok(true)
+        }
+        ["guide"] => {
+            write!(output, "{}", guide::write(options.known_language()?))?;
             Ok(true)
         }
         ["index", folder] => {
@@ -137,6 +150,18 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
 struct Options<'a> {
     language: Option<&'a str>,
     json: bool,
+    example: bool,
+}
+
+impl Options<'_> {
+    /// The language of the messages, which are not in every language.
+    fn known_language(&self) -> Result<Language, Failure> {
+        match self.language {
+            None => Ok(Language::default()),
+            Some(tag) => Language::from_tag(tag)
+                .ok_or_else(|| Failure::Usage(format!("Unknown language: {tag}"))),
+        }
+    }
 }
 
 fn split(arguments: &[String]) -> Result<(Vec<&str>, Options<'_>), Failure> {
@@ -146,6 +171,7 @@ fn split(arguments: &[String]) -> Result<(Vec<&str>, Options<'_>), Failure> {
     while let Some(argument) = arguments.next() {
         match argument {
             "--json" => options.json = true,
+            "--example" => options.example = true,
             "--language" => {
                 let value = arguments.next();
                 options.language =

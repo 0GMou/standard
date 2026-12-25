@@ -1,0 +1,10 @@
+# A check that several exercises can use.
+parameters = ["path", "owner", "group"]
+
+[[checks]]
+kind = "file"
+path = "{{param.path}}"
+type = "directory"
+owner = "{{param.owner}}"
+group = "{{param.group}}"
+mode = "770"

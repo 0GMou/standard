@@ -1,0 +1,11 @@
+description = 'An address that is a variable of another type.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'address = "{{var.server-ip}}"'
+replace = 'address = "{{var.port}}"'
+
+[[expected]]
+code = "invalid-address"
+file = "labs/office.toml"
+line = 23

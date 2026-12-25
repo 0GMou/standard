@@ -1,0 +1,24 @@
+title = "Preguntas básicas"
+
+[questions.group-permission]
+text = "Una carpeta tiene los permisos `750`. ¿Qué pueden hacer los miembros de su grupo?"
+explanation = "La segunda cifra es la del grupo: 5 es 4 (leer) más 1 (entrar)."
+
+[questions.group-permission.options]
+read.text = "Leerla y entrar en ella"
+write.text = "Leerla, entrar en ella y escribir"
+nothing.text = "Nada"
+
+[questions.account-files]
+text = "¿Cuáles de estos archivos guarda el sistema sobre las cuentas y los grupos?"
+explanation = "`/etc/hosts` contiene nombres de equipos."
+
+[questions.account-files.options]
+passwd.text = "`/etc/passwd`"
+group.text = "`/etc/group`"
+hosts.text = "`/etc/hosts`"
+
+[questions.digit]
+text = "¿Qué cifra permite leer y escribir, pero no ejecutar?"
+accepted = ["6"]
+explanation = "Es 4 más 2."

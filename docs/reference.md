@@ -220,7 +220,7 @@ Machines and networks. A lab can serve many scenarios.
 | `id` | string | required | Identifier and host name. |
 | `image` | reference to image | required | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. |
-| `interfaces[].address` | string |  | Fixed IP address or `address` variable. Without it, the application assigns one. |
+| `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. |
 | `interfaces[].network` | string | required | Network of the lab. |
 | `learner-access` | boolean | `true` | `false` hides the way in, as with a machine that must be reached from another one. |
 | `learner-admin` | boolean | `true` | Whether that user can act as administrator. |

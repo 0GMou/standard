@@ -1,0 +1,8 @@
+title = "Usuarios de un servidor"
+description = "Crea cuentas en un servidor Linux y comparte una carpeta entre ellas."
+
+[blocks.accounts]
+title = "Cuentas y grupos"
+
+[blocks.files]
+title = "Permisos de los archivos"

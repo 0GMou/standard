@@ -26,8 +26,9 @@ cargo install --locked --git https://github.com/0GMou/standard
 To update it, repeat the command. It is used like this:
 
 ```sh
-validator new my-certification     # create one from the empty template
-validator check my-certification   # check it
+validator new my-certification --example   # create one with an example of everything
+validator check my-certification           # check it
+validator guide                            # show the complete guide
 ```
 
 To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`:

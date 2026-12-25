@@ -1,0 +1,10 @@
+title = "Crear un usuario"
+statement = "Crea el usuario `{{var.user}}`, con carpeta personal, y añádelo al grupo `{{var.team}}`."
+hints = ["`useradd` crea usuarios.", "Su opción `-m` crea la carpeta personal, y `-G` añade grupos."]
+solution = "Ejecuta `sudo useradd -m -G {{var.team}} {{var.user}}`."
+
+[objectives.exists]
+title = "El usuario {{var.user}} existe, con carpeta personal"
+
+[objectives.in-group]
+title = "Pertenece al grupo {{var.team}}"

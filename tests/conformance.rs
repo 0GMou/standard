@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use standard::certification::check;
 use standard::conformance::{Expected, cases, valid};
-use standard::diagnostic::{Code, Diagnostic, Severity};
-use standard::{catalog, reference, resolution, template};
+use standard::diagnostic::{Code, Diagnostic, Language, Severity};
+use standard::{catalog, guide, reference, resolution, template};
 
 const CATALOG: &str = "standard = \"0.2\"\nlanguage = \"en\"\ntitle = \"T\"\ndescription = \"D\"\n";
 
@@ -122,29 +122,57 @@ fn every_code_has_a_case() {
 }
 
 #[test]
-fn template_is_a_valid_certification() {
-    let folder = workspace("template").join("new-one");
-    template::create(&folder).unwrap();
-    let report = check(&folder);
-    assert_eq!(report.diagnostics, Vec::new());
-    let certification = report.certification.unwrap();
-    let resolved = resolution::resolve(&certification, None);
-    assert_eq!(resolved["certification"]["id"], "new-one");
-    assert!(template::create(&folder).is_err(), "it must not overwrite");
+fn what_authors_start_from_is_valid() {
+    for (name, files) in [
+        ("template", template::EMPTY),
+        ("example", template::EXAMPLE),
+    ] {
+        let folder = workspace(name).join("new-one");
+        template::create(&folder, files).unwrap();
+        let report = check(&folder);
+        assert_eq!(report.diagnostics, Vec::new());
+        let certification = report.certification.unwrap();
+        let resolved = resolution::resolve(&certification, None);
+        assert_eq!(resolved["certification"]["id"], "new-one");
+        let again = template::create(&folder, files);
+        assert!(again.is_err(), "it must not overwrite");
 
-    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("author-kit/template");
-    let embedded: BTreeSet<_> = template::FILES
-        .iter()
-        .map(|(path, _)| path.to_string())
-        .collect();
-    assert_eq!(certification.files, embedded);
-    assert_eq!(check(&source).certification.unwrap().files, embedded);
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("author-kit");
+        let embedded: BTreeSet<_> = files.iter().map(|(path, _)| path.to_string()).collect();
+        assert_eq!(certification.files, embedded);
+        let source = check(&source.join(name)).certification.unwrap();
+        assert_eq!(source.files, embedded);
+    }
+}
+
+#[test]
+fn a_new_catalog_only_needs_its_index() {
+    let folder = workspace("new-catalog").join("one");
+    template::create_catalog(&folder).unwrap();
+    let certification = folder.join("certifications/first");
+    template::create(&certification, template::EXAMPLE).unwrap();
+    let report = catalog::read(&folder);
+    assert_eq!(report.diagnostics, Vec::new());
+    fs::write(folder.join("index.json"), report.index.unwrap()).unwrap();
+    assert_eq!(catalog::check(&folder), Vec::new());
+}
+
+#[test]
+fn the_guide_has_everything() {
+    for language in [Language::English, Language::Spanish] {
+        let guide = guide::write(language);
+        for (path, content) in template::EXAMPLE {
+            assert!(guide.contains(&format!("\n`{path}`:\n")) && guide.contains(content));
+            assert!(!content.contains("````"), "{path}");
+        }
+        assert!(guide.contains(&reference::write()));
+    }
 }
 
 #[test]
 fn unreadable_and_large_files_are_rejected() {
     let folder = workspace("files").join("one");
-    template::create(&folder).unwrap();
+    template::create(&folder, template::EMPTY).unwrap();
     fs::write(folder.join("lessons/first-lesson.md"), [0xff, 0xfe]).unwrap();
     fs::write(folder.join("LICENSE"), vec![b'a'; 1024 * 1024 + 1]).unwrap();
     let codes: Vec<_> = check(&folder)
@@ -159,7 +187,7 @@ fn unreadable_and_large_files_are_rejected() {
 #[test]
 fn links_are_rejected() {
     let folder = workspace("links").join("one");
-    template::create(&folder).unwrap();
+    template::create(&folder, template::EMPTY).unwrap();
     std::os::unix::fs::symlink("/etc", folder.join("files")).unwrap();
     std::os::unix::fs::symlink("/etc/hostname", folder.join("assets/name.svg")).unwrap();
     let codes: Vec<_> = check(&folder)
@@ -198,7 +226,7 @@ fn catalog_index_follows_its_certifications() {
     assert_eq!(codes(&folder), []);
 
     let certification = folder.join("certifications/one");
-    template::create(&certification).unwrap();
+    template::create(&certification, template::EMPTY).unwrap();
     assert_eq!(codes(&folder), [Code::OutdatedIndex]);
     write_index(&folder);
     assert_eq!(codes(&folder), []);

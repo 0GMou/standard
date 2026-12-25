@@ -26,8 +26,9 @@ cargo install --locked --git https://github.com/0GMou/standard
 Para actualizarlo, repite la orden. Se usa así:
 
 ```sh
-validator new mi-certificacion                   # crea una desde la plantilla vacía
+validator new mi-certificacion --example         # crea una con un ejemplo de todo
 validator check mi-certificacion --language es   # la revisa
+validator guide --language es                    # muestra la guía completa
 ```
 
 Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`:

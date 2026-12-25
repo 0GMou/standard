@@ -92,20 +92,29 @@ fn has_variables(text: &str) -> bool {
     text::placeholders(text).next().is_some()
 }
 
-/// Whether an address is inside a network, as far as it can be known before generating the values.
+/// Whether an address is always inside a network, whatever values the variables get. The addresses reach
+/// the systems of the learner, so nothing else can be written in their place.
 fn belongs(certification: &Certification, lab: &Document, address: &str, cidr: &str) -> bool {
     let variable = |name: &str| {
         strings(&lab.value["variables"])
             .filter_map(|group| certification.get(Kind::Variables, group))
             .find_map(|group| group.value.get(name))
     };
-    match (text::single_variable(address), text::single_variable(cidr)) {
-        // An unknown variable already has its own problem.
-        (Some(address), Some(network)) => variable(address)
-            .is_none_or(|variable| variable["type"] != "address" || variable["network"] == network),
-        _ if has_variables(address) || has_variables(cidr) => true,
-        _ => Network::parse(cidr).is_none_or(|network| network.admits(address)),
-    }
+    // A network that is not valid already has its own problem, as an unknown variable has.
+    let is_inside = |address: &str| match Network::parse(cidr) {
+        Some(network) => network.admits(address),
+        None => !has_variables(cidr) && !has_variables(address),
+    };
+    let Some(name) = text::single_variable(address) else {
+        return is_inside(address);
+    };
+    variable(name).is_none_or(|variable| match variable["type"].as_str() {
+        Some("address") => variable["network"].as_str() == text::single_variable(cidr),
+        Some("choice") => list(&variable["values"])
+            .iter()
+            .all(|value| value.as_str().is_some_and(is_inside)),
+        _ => false,
+    })
 }
 
 /// Environments that can run every machine of a lab. A cloud one carries its service.

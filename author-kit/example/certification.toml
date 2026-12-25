@@ -1,0 +1,17 @@
+# A small certification with everything: theory, questions, two exercises, a mock exam and a translation.
+standard = "0.2"
+id = "my-certification"
+version = "0.1.0"
+language = "en"
+title = "Users of a server"
+description = "Create accounts on a Linux server and share a folder between them."
+image = "assets/card.svg"
+license = "CC-BY-SA-4.0"
+
+[[blocks]]
+id = "accounts"
+title = "Accounts and groups"
+
+[[blocks]]
+id = "files"
+title = "Permissions of the files"

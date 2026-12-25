@@ -1,0 +1,25 @@
+block = "accounts"
+title = "Create a user"
+order = 1
+scenario = "office"
+minutes = 5
+statement = "Create the user `{{var.user}}`, with a home folder, and add it to the group `{{var.team}}`."
+hints = ["`useradd` creates users.", "Its option `-m` creates the home folder, and `-G` adds groups."]
+solution = "Run `sudo useradd -m -G {{var.team}} {{var.user}}`."
+
+# How the application does it if the learner skips it and another exercise needs it.
+[[solve]]
+run = "useradd -m -G {{var.team}} {{var.user}}"
+
+[[objectives]]
+id = "exists"
+title = "The user {{var.user}} exists, with a home folder"
+checks = [
+  { kind = "user", name = "{{var.user}}" },
+  { kind = "file", path = "/home/{{var.user}}", type = "directory", owner = "{{var.user}}" },
+]
+
+[[objectives]]
+id = "in-group"
+title = "It belongs to the group {{var.team}}"
+checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]

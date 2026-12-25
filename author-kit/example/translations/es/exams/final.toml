@@ -1,0 +1,8 @@
+title = "Simulacro"
+instructions = "Tres preguntas y dos ejercicios, sin pistas."
+
+[sections.questions]
+title = "Preguntas"
+
+[sections.practice]
+title = "Práctica"

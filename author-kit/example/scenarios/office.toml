@@ -1,0 +1,7 @@
+title = "The new office"
+introduction = "You look after the server of the team **{{var.team}}**, whose group already exists."
+lab = "server"
+variables = ["people"]
+
+[[prepare]]
+run = "groupadd --force {{var.team}}"

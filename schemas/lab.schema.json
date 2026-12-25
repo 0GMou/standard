@@ -88,7 +88,7 @@
             "additionalProperties": false,
             "properties": {
               "network": { "description": "Network of the lab.", "$ref": "common.schema.json#/$defs/hostId" },
-              "address": { "description": "Fixed IP address or `address` variable. Without it, the application assigns one.", "type": "string", "minLength": 1 }
+              "address": { "description": "Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one.", "type": "string", "minLength": 1 }
             }
           }
         },

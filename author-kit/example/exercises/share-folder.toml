@@ -1,0 +1,18 @@
+block = "files"
+title = "Share a folder"
+order = 2
+scenario = "office"
+minutes = 5
+requires = ["create-user"]
+statement = "Create the folder `{{var.folder}}`. It must belong to `{{var.user}}` and to the group `{{var.team}}`: both can do everything in it, and nobody else can enter."
+hints = ["You need `mkdir`, `chown` and `chmod`."]
+solution = "Run `sudo install -d -o {{var.user}} -g {{var.team}} -m 770 {{var.folder}}`."
+
+[[solve]]
+run = "install -d -o {{var.user}} -g {{var.team}} -m 770 {{var.folder}}"
+
+[[objectives]]
+id = "folder"
+title = "The folder has the right owner, group and permissions"
+points = 2
+checks = [{ use = "private-folder", with = { path = "{{var.folder}}", owner = "{{var.user}}", group = "{{var.team}}" } }]

@@ -89,7 +89,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
-        "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$" },
+        "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$" },
         "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1 }
       }
     },

@@ -257,7 +257,7 @@ format = "qcow2"
 instructions = "Sign in and download the disk for virtual machines."
 ```
 
-`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
 
 If an exercise makes the learner change a password of the device, write it in the exercise. Without it, the application could not enter to check:
 
@@ -278,7 +278,8 @@ architecture = "x86-64"
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
 begin = ["enable", "terminal length 0"]
-error = '^% '
+error = '^%( |[A-Z][a-z])'
+notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
 save = ["write memory"]
 configuration = "show running-config"

@@ -48,7 +48,7 @@ line = 11
 [[expected]]
 code = "newer-key"
 file = "images/appliance.toml"
-line = 25
+line = 26
 
 [[expected]]
 code = "newer-key"

@@ -257,7 +257,7 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
 
 Si un ejercicio hace que el alumno cambie una contraseña del equipo, escríbela en el ejercicio. Sin ella, la aplicación no podría entrar a comprobar:
 
@@ -278,7 +278,8 @@ architecture = "x86-64"
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
 begin = ["enable", "terminal length 0"]
-error = '^% '
+error = '^%( |[A-Z][a-z])'
+notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
 save = ["write memory"]
 configuration = "show running-config"

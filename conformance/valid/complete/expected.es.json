@@ -531,6 +531,7 @@
         ],
         "configuration": "show running-config",
         "error": "^% ",
+        "notice": "^% (Use|Warning)",
         "prompt": "[>#] ?$",
         "save": [
           "write memory"

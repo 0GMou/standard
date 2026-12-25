@@ -35,6 +35,7 @@
         "prompt": { "description": "Regular expression of what it writes when it waits for a command, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
         "begin": { "description": "Commands before the others each time that the application enters, such as the one that gives all the permissions.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
         "error": { "description": "Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise.", "type": "string", "minLength": 1, "x-regex": true },
+        "notice": { "description": "Regular expression of the lines that look like `error` and only warn of something.", "type": "string", "minLength": 1, "x-regex": true },
         "answers": {
           "description": "What it can ask before it waits for a command, such as whether to follow an assistant in its first start.",
           "type": "array",

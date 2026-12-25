@@ -203,6 +203,7 @@ credentials = { user = "admin", password = "admin" }
 prompt = '[>#] ?$'                          # it waits for a command
 begin = ["enable", "terminal length 0"]     # before any other command
 error = '^% '                               # the command was wrong
+notice = '^% (Use|Warning)'                 # it looks like an error, and only warns of something
 answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
 save = ["write memory"]                     # what it has now is not lost when it is turned off
 configuration = "show running-config"       # all that it needs to be again as it is now
@@ -210,7 +211,7 @@ configuration = "show running-config"       # all that it needs to be again as i
 
 - The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
 - What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
-- A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error`, and 0 if none does.
+- A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
 - Only `run` works in the steps, and only `command` and `procedure` in the checks.
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
 - The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.

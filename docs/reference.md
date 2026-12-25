@@ -262,6 +262,7 @@ A system image for the machines of the labs.
 | `shell.begin` | list |  | Commands before the others each time that the application enters, such as the one that gives all the permissions. |
 | `shell.configuration` | string |  | Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state. |
 | `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. |
+| `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. |
 | `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
 | `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
 | `shell.start-seconds` | integer | `600` | Longest time that it takes to start. |

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [claude/try-oci]
   pull_request:
 
 permissions:

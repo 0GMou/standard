@@ -324,6 +324,7 @@
     },
     "join-network": {
       "block": "network",
+      "console": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [

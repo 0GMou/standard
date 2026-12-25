@@ -14,6 +14,19 @@ size-mib = 300
 '''
 replace = ''
 
+[[changes]]
+file = "images/linux.toml"
+find = '''
+[[sources]]
+id = "installer"
+kind = "learner"
+providers = ["hyper-v", "kvm"]
+url = "https://example.com/linux-installer"
+format = "iso"
+instructions = "Download the complete installer."
+installation = { kickstart = "files/linux.ks", disk-gib = 10 }'''
+replace = ''
+
 [[expected]]
 code = "no-console"
 file = "exercises/recover-access.toml"

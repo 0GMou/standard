@@ -11,4 +11,4 @@ run = "echo root:$(uuidgen) | chpasswd"
 [[objectives]]
 id = "password"
 title = "The new password works"
-checks = [{ kind = "script", script = "scripts/member.sh" }]
+checks = [{ kind = "user", name = "root", password = "{{var.user}}-1" }]

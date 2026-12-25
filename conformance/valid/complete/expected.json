@@ -397,12 +397,11 @@
         {
           "checks": [
             {
-              "as-learner": false,
-              "kind": "script",
+              "exists": true,
+              "kind": "user",
               "machine": "server",
-              "retry-seconds": 0,
-              "script": "scripts/member.sh",
-              "timeout-seconds": 60
+              "name": "root",
+              "password": "{{var.user}}-1"
             }
           ],
           "id": "password",

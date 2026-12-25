@@ -531,6 +531,7 @@ A local user account.
 | `home` | string |  | Home directory. Only for `linux` machines. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `name` | string | required | User name. |
+| `password` | string |  | Password with which the user enters. A locked account does not have it. Only for `linux` machines. Since version 0.3. |
 | `shell` | string |  | Login shell. Only for `linux` machines. |
 | `uid` | integer or variable |  | Numeric id. Only for `linux` machines. |
 

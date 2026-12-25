@@ -145,6 +145,28 @@ fn what_authors_start_from_is_valid() {
     }
 }
 
+/// Those of the guides that begin with their path.
+#[test]
+fn the_files_of_the_guides_go_with_the_example() {
+    for guide in ["guide.md", "guide.es.md"] {
+        let folder = workspace(guide).join("new-one");
+        template::create(&folder, template::EXAMPLE).unwrap();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("author-kit");
+        let text = fs::read_to_string(source.join(guide)).unwrap();
+        let mut written = 0;
+        for block in text.split("```toml\n# ").skip(1) {
+            let (path, content) = block.split_once('\n').unwrap();
+            let content = content.split("```").next().unwrap();
+            fs::write(folder.join(path), content).unwrap();
+            written += 1;
+        }
+        assert_eq!(written, 6);
+        // Some are of no use without the rest of a lab, and none is translated.
+        let problems = found(&check(&folder).diagnostics, Severity::Error);
+        assert_eq!(problems, BTreeSet::new(), "{guide}");
+    }
+}
+
 #[test]
 fn a_new_catalog_only_needs_its_index() {
     let folder = workspace("new-catalog").join("one");

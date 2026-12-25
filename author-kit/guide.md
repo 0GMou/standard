@@ -96,6 +96,146 @@ admitted = [
 - **`admitted` is optional.** With that list, the application calculates the SHA-256 of the file and only admits those that are in it. Add a line for each file that you have tried, and another one when the manufacturer publishes a new one. Without the list, any disk is admitted.
 - **Copy the checksum from the official page**, and make sure that it is the one of the disk and not the one of the ISO.
 
+## Other scenarios
+
+Each file begins with its path, and goes with the example. Every key is in the [reference](../docs/reference.md).
+
+| What the exam asks for | How it is written |
+| --- | --- |
+| One or several Linux machines | As in the example, with more `[[machines]]` and a network in `[[networks]]` |
+| A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
+| Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
+| A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
+| A network device | An image with [`shell`](#network-devices) |
+| Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
+| Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
+| That it still works after a restart | `reboot = true` in the exercise |
+| Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
+
+### The account of the learner in a cloud
+
+```toml
+# labs/account.toml
+title = "Your account"
+
+[cloud]
+service = "aws"
+permissions = ["Create and delete networks and their parts, in one region"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+```
+
+```toml
+# scenarios/account.toml
+title = "Your account"
+lab = "account"
+
+# It exists when the exercise begins.
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "network"
+name = "office"
+properties = { CidrBlock = "10.20.0.0/16" }
+```
+
+```toml
+# exercises/divide-network.toml
+block = "accounts"
+title = "Divide a network"
+scenario = "account"
+statement = "In the network `office`, create the part `desks`, with the range `10.20.30.0/24`."
+
+[[solve]]
+resource = "AWS::EC2::Subnet"
+name = "desks"
+properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
+
+[[objectives]]
+id = "desks"
+title = "The part exists"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.20.30.0/24" } }]
+```
+
+- The application makes what is in `prepare`, grades what there is in the account and deletes it at the end. `{{resource.id}}` is what identifies in the cloud a resource that is already made.
+- An exercise with `requires` goes on from what the previous one left. If the learner skips it, the application makes it with its `solve`.
+- `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions.
+- **It can cost money to the learner.** Choose free resources whenever you can, and say it in the statement when they are not.
+- The application only does these labs with `aws`.
+
+### A network without addresses
+
+```toml
+# labs/cable.toml
+title = "Two machines and a cable"
+
+[[networks]]
+id = "cable"
+kind = "link"
+
+[[machines]]
+id = "left"
+image = "debian"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 4
+interfaces = [{ network = "cable" }]
+
+[[machines]]
+id = "right"
+image = "debian"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 4
+interfaces = [{ network = "cable" }]
+```
+
+The cards have no address, and giving it is part of the exercise. A lab can have links and normal networks at the same time. It does not work in containers nor in a cloud.
+
+### Network devices
+
+```toml
+# images/switch.toml
+title = "Switch"
+os = "other"
+architecture = "x86-64"
+credentials = { user = "admin", password = "admin" }
+
+[shell]
+prompt = '[>#] ?$'
+begin = ["enable", "terminal length 0"]
+error = '^%'
+
+[[sources]]
+kind = "learner"
+id = "official-disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://vendor.example/downloads"
+format = "qcow2"
+instructions = "Sign in and download the disk for virtual machines."
+```
+
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. The steps and the checks are commands, as `run = "show vlan brief"`. **The application does not do labs with these images yet:** the format already admits them, so that they can be written.
+
+### Mock exams on the same machines
+
+```toml
+# exams/one-server.toml
+title = "One server"
+duration-minutes = 60
+pass = { score = 70, official = false }
+shared-machines = true
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["create-user", "share-folder"]
+```
+
+Without `shared-machines`, each exercise has its own starting point, and a mistake in one does not affect the others. With that key, those of the same scenario happen at once in the same machines, as in the exams that have a single environment.
+
+### Which version to declare
+
+`standard` says which version of the format you use. New applications read the earlier certifications, so there is no need to change it without a reason. The reference says since which version each key exists, and the validator warns if you use one that is newer than the declared one.
+
 ## Advice
 
 - **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.

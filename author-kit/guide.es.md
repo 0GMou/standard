@@ -96,6 +96,146 @@ admitted = [
 - **`admitted` es opcional.** Con esa lista, la aplicación calcula el SHA-256 del archivo y solo admite los que estén en ella. Añade una línea por cada archivo que hayas probado, y otra cuando el fabricante publique uno nuevo. Sin la lista, se admite cualquier disco.
 - **Copia la huella de la página oficial**, y comprueba que es la del disco y no la de la ISO.
 
+## Otros escenarios
+
+Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves están en la [referencia](../docs/reference.md).
+
+| Lo que pide el examen | Cómo se escribe |
+| --- | --- |
+| Una o varias máquinas Linux | Como en el ejemplo, con más `[[machines]]` y una red en `[[networks]]` |
+| Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
+| Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
+| Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
+| Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
+| Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
+| Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
+| Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
+| Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
+
+### La cuenta del alumno en una nube
+
+```toml
+# labs/account.toml
+title = "Tu cuenta"
+
+[cloud]
+service = "aws"
+permissions = ["Crear y borrar redes y sus partes, en una región"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+```
+
+```toml
+# scenarios/account.toml
+title = "Tu cuenta"
+lab = "account"
+
+# Ya existe cuando empieza el ejercicio.
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "network"
+name = "office"
+properties = { CidrBlock = "10.20.0.0/16" }
+```
+
+```toml
+# exercises/divide-network.toml
+block = "accounts"
+title = "Dividir una red"
+scenario = "account"
+statement = "En la red `office`, crea la parte `desks`, con el rango `10.20.30.0/24`."
+
+[[solve]]
+resource = "AWS::EC2::Subnet"
+name = "desks"
+properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
+
+[[objectives]]
+id = "desks"
+title = "La parte existe"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.20.30.0/24" } }]
+```
+
+- La aplicación crea lo de `prepare`, corrige lo que hay en la cuenta y lo borra al terminar. `{{resource.id}}` es lo que identifica en la nube a un recurso ya creado.
+- Un ejercicio que lleva `requires` parte de lo que dejó el anterior. Si el alumno se lo salta, la aplicación lo crea con su `solve`.
+- `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos.
+- **Puede costar dinero al alumno.** Elige recursos gratuitos siempre que puedas, y dilo en el enunciado cuando no lo sean.
+- La aplicación solo hace estos laboratorios con `aws`.
+
+### Una red sin direcciones
+
+```toml
+# labs/cable.toml
+title = "Dos máquinas y un cable"
+
+[[networks]]
+id = "cable"
+kind = "link"
+
+[[machines]]
+id = "left"
+image = "debian"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 4
+interfaces = [{ network = "cable" }]
+
+[[machines]]
+id = "right"
+image = "debian"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 4
+interfaces = [{ network = "cable" }]
+```
+
+Las tarjetas no tienen dirección, y ponerla es parte del ejercicio. Un laboratorio puede tener a la vez enlaces y redes normales. No funciona en contenedores ni en una nube.
+
+### Equipos de red
+
+```toml
+# images/switch.toml
+title = "Conmutador"
+os = "other"
+architecture = "x86-64"
+credentials = { user = "admin", password = "admin" }
+
+[shell]
+prompt = '[>#] ?$'
+begin = ["enable", "terminal length 0"]
+error = '^%'
+
+[[sources]]
+kind = "learner"
+id = "official-disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://vendor.example/downloads"
+format = "qcow2"
+instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
+```
+
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. **La aplicación todavía no hace laboratorios con estas imágenes:** el formato ya las admite, para que se puedan ir escribiendo.
+
+### Simulacros en las mismas máquinas
+
+```toml
+# exams/one-server.toml
+title = "Un servidor"
+duration-minutes = 60
+pass = { score = 70, official = false }
+shared-machines = true
+
+[[sections]]
+id = "practice"
+title = "Práctica"
+exercises = ["create-user", "share-folder"]
+```
+
+Sin `shared-machines`, cada ejercicio tiene su propio punto de partida, y un error en uno no afecta a los demás. Con esa clave, los del mismo escenario ocurren a la vez en las mismas máquinas, como en los exámenes que tienen un solo entorno.
+
+### Qué versión declarar
+
+`standard` dice qué versión del formato usas. Las aplicaciones nuevas leen las certificaciones anteriores, así que no hay que cambiarla sin motivo. La referencia indica desde qué versión existe cada clave, y el validador avisa si usas una más nueva que la declarada.
+
 ## Consejos
 
 - **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.

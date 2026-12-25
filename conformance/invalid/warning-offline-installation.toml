@@ -1,0 +1,13 @@
+description = 'Answers that ask for a network during the installation. It is accepted.'
+
+[[changes]]
+file = "files/linux.ks"
+find = 'autopart'
+replace = '''
+autopart
+url --url https://example.com/packages'''
+
+[[expected]]
+code = "offline-installation"
+file = "files/linux.ks"
+line = 7

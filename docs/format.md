@@ -144,7 +144,7 @@ Each image lists its `sources`:
 | `container` | `container` |
 | `cloud` | `cloud:<service>` |
 
-With `learner`, an application must check that the file is a whole disk with the system already installed, and not its installer (`iso`), before using it. If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
+With `learner`, an application must check that the file is what `format` says before using it: a whole disk with the system already installed, or its installer (`iso`). If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
 
 ```toml
 [[sources]]
@@ -161,6 +161,26 @@ admitted = [
 ```
 
 An application may let the learner use a disk of their own in place of any `disk` source, if they ask for it.
+
+An installer needs `installation`, which says how the system is installed without anyone in front:
+
+```toml
+[[sources]]
+kind = "learner"
+id = "official-installer"
+providers = ["hyper-v", "kvm"]
+url = "https://vendor.example/downloads"
+format = "iso"
+instructions = "Sign in with your account and download the complete installer (DVD)."
+installation = { kickstart = "files/system.ks", disk-gib = 20 }
+```
+
+The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
+
+- The answers are untrusted, as the scripts are: they only reach that machine, which has no network and none of the folders of the computer. The installer must have all the packages.
+- After the answers of the certification it adds its own, which win: to ask nothing, to install from the disc itself, to turn the machine off at the end, and what it needs for the first start of each lab, which is cloud-init. It also removes what must be different in each machine, such as its keys and its identifier.
+- The disk is only used if the installation says that it has ended well. If it fails, takes too long, is cancelled or the computer turns off, the disk is deleted and the next time it starts from the beginning.
+- A change in the answers or in the installer is another image.
 
 A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
 

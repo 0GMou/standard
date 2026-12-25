@@ -15,7 +15,15 @@ El formato abierto para describir una certificación (un curso completo) con arc
 
 ## Validador
 
-Revisa una certificación sin instalar la aplicación, e indica el archivo y la línea de cada problema. Descárgalo de la [página de versiones](https://github.com/0GMou/standard/releases).
+Revisa una certificación sin instalar la aplicación, e indica el archivo y la línea de cada problema. Todavía no hay descarga: la habrá con la versión 1.0.
+
+Hasta entonces se compila con una sola orden, que lo deja disponible en cualquier terminal. Requiere [Rust](https://www.rust-lang.org/tools/install) 1.88 o posterior. En Windows también hacen falta las Build Tools de Visual Studio, que ofrece el instalador de Rust; en Debian y Ubuntu, `sudo apt install build-essential`.
+
+```sh
+cargo install --locked --git https://github.com/0GMou/standard
+```
+
+Para actualizarlo, repite la orden. Se usa así:
 
 ```sh
 validator new mi-certificacion                   # crea una desde la plantilla vacía

@@ -6,7 +6,7 @@ Cómo crear una certificación: un curso completo con teoría, preguntas, práct
 
 ## Empezar
 
-1. Descarga `validator` de la [página de versiones](https://github.com/0GMou/standard/releases). Descomprímelo en la carpeta en la que vayas a trabajar y abre ahí una terminal. En los ejemplos, escribe `.\validator` en PowerShell y `./validator` en Linux.
+1. Instala el [validador](../README.es.md#validador), con una sola orden. Después abre una terminal en la carpeta en la que vayas a trabajar.
 2. Crea la certificación. El nombre de la carpeta es su id, en minúsculas y con guiones:
 
    ```sh

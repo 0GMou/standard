@@ -6,6 +6,7 @@
   "required": ["title"],
   "additionalProperties": false,
   "anyOf": [{ "required": ["machines"] }, { "required": ["cloud"] }],
+  "dependentRequired": { "keep-prepared": ["prepare"] },
   "properties": {
     "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
@@ -57,7 +58,8 @@
         }
       }
     },
-    "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" }
+    "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" },
+    "keep-prepared": { "description": "Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long.", "x-since": "0.3", "type": "boolean", "default": false }
   },
   "$defs": {
     "machine": {

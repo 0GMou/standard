@@ -147,6 +147,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
+| Something that takes long to prepare, as a cluster | A lab with [`keep-prepared`](#a-lab-that-takes-long-to-prepare) |
 | A network device | An image with [`shell`](#network-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
@@ -230,6 +231,34 @@ interfaces = [{ network = "cable" }]
 ```
 
 The cards have no address, and giving it is part of the exercise. A lab can have links and normal networks at the same time. It does not work in containers nor in a cloud.
+
+### A lab that takes long to prepare
+
+```toml
+# labs/cluster.toml
+title = "Cluster of two machines"
+keep-prepared = true
+
+# Its networks and machines go here.
+
+[[prepare]]
+machine = "first"
+script = "scripts/create-cluster.sh"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+script = "scripts/join-cluster.sh"
+timeout-seconds = 900
+```
+
+The application goes through these steps the first time, turns the machines off and keeps them. The next labs begin from there, and in seconds or a few minutes they are ready for the `prepare` of the scenario.
+
+- **Everything has to come back by itself after a restart**: enable the services, and do not leave anything only in memory or in `/tmp`.
+- **What changes each time goes in the scenario.** The variables of the lab keep the value of the first time.
+- **Wait for the end of what the steps begin**, as with `kubectl wait`: when the last one ends, the machines are turned off.
+- **It takes disk**: a copy of the disk of each machine, which the learner can delete in Settings.
+- Changing the lab, its images, `scripts/` or `files/` prepares it again.
 
 ### Network devices
 

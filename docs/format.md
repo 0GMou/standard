@@ -133,6 +133,16 @@ Networks are private to the lab. Only those with `internet = true` reach the int
 
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
+### Preparations that take long
+
+With `keep-prepared = true`, the machines are only prepared once, as when several of them form a cluster:
+
+- When the steps `prepare` of the lab end for the first time, the application turns its machines off and keeps their disks. The next labs begin from a copy of them, and only go through the steps of the scenario and of the exercise.
+- The values of the variables of the lab are kept too, so they are the same in all of them, and so are the names and the addresses of the machines. What has to be different each time goes in the scenario.
+- The machines start again before the scenario is prepared, so everything that `prepare` leaves has to work after a restart.
+- A change in the lab, in its images, or in `scripts/` or `files/` prepares it again.
+- It only saves time. An application that cannot do it in an environment, or that has no space, runs `prepare` in each lab.
+
 ### Images and environments
 
 Each image lists its `sources`:

@@ -578,6 +578,7 @@
         ],
         "service": "example-cloud"
       },
+      "keep-prepared": false,
       "machines": [],
       "networks": [],
       "prepare": [],
@@ -588,6 +589,7 @@
       "variables": []
     },
     "office": {
+      "keep-prepared": true,
       "machines": [
         {
           "cpus": {
@@ -707,6 +709,7 @@
       ]
     },
     "single": {
+      "keep-prepared": false,
       "machines": [
         {
           "cpus": {

@@ -147,6 +147,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
+| Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
@@ -230,6 +231,34 @@ interfaces = [{ network = "cable" }]
 ```
 
 Las tarjetas no tienen dirección, y ponerla es parte del ejercicio. Un laboratorio puede tener a la vez enlaces y redes normales. No funciona en contenedores ni en una nube.
+
+### Un laboratorio que tarda en prepararse
+
+```toml
+# labs/cluster.toml
+title = "Clúster de dos máquinas"
+keep-prepared = true
+
+# Aquí van sus redes y sus máquinas.
+
+[[prepare]]
+machine = "first"
+script = "scripts/create-cluster.sh"
+timeout-seconds = 1800
+
+[[prepare]]
+machine = "second"
+script = "scripts/join-cluster.sh"
+timeout-seconds = 900
+```
+
+La aplicación hace estos pasos la primera vez, apaga las máquinas y las guarda. Los laboratorios siguientes empiezan desde ahí, y en segundos o pocos minutos están listos para el `prepare` del escenario.
+
+- **Todo tiene que volver solo después de reiniciar**: activa los servicios y no dejes nada solo en memoria o en `/tmp`.
+- **Lo que cambia cada vez va en el escenario.** Las variables del laboratorio conservan el valor de la primera vez.
+- **Espera a que termine lo que ponen en marcha los pasos**, por ejemplo con `kubectl wait`: cuando acaba el último, las máquinas se apagan.
+- **Ocupa disco**: una copia del disco de cada máquina, que el alumno puede borrar en Ajustes.
+- Cambiar el laboratorio, sus imágenes, `scripts/` o `files/` lo prepara otra vez.
 
 ### Equipos de red
 

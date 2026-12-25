@@ -23,7 +23,7 @@ line = 13
 [[expected]]
 code = "newer-key"
 file = "labs/office.toml"
-line = 15
+line = 16
 
 [[expected]]
 code = "newer-key"
@@ -34,3 +34,8 @@ line = 5
 code = "newer-key"
 file = "scenarios/cloud.toml"
 line = 11
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 2

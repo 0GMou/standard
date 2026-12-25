@@ -177,6 +177,16 @@ fn lab_rules(
             }
         }
     }
+    // What is in the account cannot be kept with the machines.
+    if lab.value["keep-prepared"] == true {
+        for (index, step) in list(&lab.value["prepare"]).iter().enumerate() {
+            if step["resource"].is_string() {
+                let pointer = format!("/prepare/{index}/resource");
+                let keys = ["`keep-prepared`, `resource`"];
+                diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
+            }
+        }
+    }
     if providers(certification, id).is_empty() {
         diagnostics.push(lab.diagnostic(Code::NoCommonProvider, "", &[]));
     }

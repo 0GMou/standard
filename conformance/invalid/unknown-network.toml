@@ -8,4 +8,4 @@ replace = 'interfaces = [{ network = "wan" }]'
 [[expected]]
 code = "unknown-reference"
 file = "labs/office.toml"
-line = 47
+line = 48

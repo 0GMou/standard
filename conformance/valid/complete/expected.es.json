@@ -196,8 +196,63 @@
     }
   },
   "exercises": {
-    "create-network": {
+    "automate-group": {
+      "apply": [
+        {
+          "as-learner": true,
+          "machine": "desktop",
+          "run": "C:\\group.ps1",
+          "timeout-seconds": 60
+        }
+      ],
       "block": "network",
+      "clean": [
+        "server"
+      ],
+      "console": [],
+      "covers": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "group",
+              "machine": "server",
+              "name": "night"
+            }
+          ],
+          "id": "group",
+          "points": 1,
+          "title": "The group exists"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "desktop",
+          "run": "Set-Content C:\\group.ps1 'ssh server sudo groupadd night'",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Write `C:\\group.ps1` in `desktop`, which makes the group `night` in `server`. It is checked with a `server` as you found it.",
+      "title": "Automate a group",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-network": {
+      "apply": [],
+      "block": "network",
+      "clean": [],
       "console": [],
       "covers": [],
       "grading": "by-objective",
@@ -237,7 +292,9 @@
       "variables": []
     },
     "create-user": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
       "covers": [
         "accounts"
@@ -347,7 +404,9 @@
       "variables": []
     },
     "delete-user": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
       "covers": [],
       "grading": "by-objective",
@@ -386,7 +445,9 @@
       "variables": []
     },
     "publish-service": {
+      "apply": [],
       "block": "network",
+      "clean": [],
       "console": [],
       "covers": [],
       "deliverable": {
@@ -467,7 +528,9 @@
       ]
     },
     "recover-access": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [
         "server"
       ],
@@ -512,7 +575,9 @@
       "variables": []
     },
     "set-permissions": {
+      "apply": [],
       "block": "users",
+      "clean": [],
       "console": [],
       "covers": [],
       "grading": "all-or-nothing",
@@ -734,7 +799,23 @@
             "ideal": 2048,
             "minimum": 1024
           },
-          "nested-virtualization": true
+          "nested-virtualization": true,
+          "pages": [
+            {
+              "id": "site",
+              "path": "/",
+              "port": 80,
+              "scheme": "http",
+              "title": "The site"
+            },
+            {
+              "id": "panel",
+              "path": "/admin",
+              "port": 8443,
+              "scheme": "https",
+              "title": "The panel"
+            }
+          ]
         },
         {
           "cpus": {
@@ -758,7 +839,8 @@
             "ideal": 8192,
             "minimum": 4096
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         },
         {
           "cpus": {
@@ -784,7 +866,8 @@
             "ideal": 256,
             "minimum": 256
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         }
       ],
       "networks": [
@@ -848,7 +931,8 @@
             "ideal": 1024,
             "minimum": 512
           },
-          "nested-virtualization": false
+          "nested-virtualization": false,
+          "pages": []
         }
       ],
       "networks": [],

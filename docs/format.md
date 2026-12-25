@@ -9,6 +9,7 @@ This document says what a certification means. The keys of each file are in the 
 - A certification is a folder of text files that describe. It is not a program. The only code it can contain runs inside the machines of its labs, never on the learner's computer.
 - Each thing is defined once and reused by its id.
 - Nothing declares which parts of the application are needed. They follow from the content.
+- The keys that start with `x-` belong to the author and their tools, in any table with known keys. Applications ignore them, whatever they have.
 - Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
 
 ## Folder
@@ -30,7 +31,7 @@ This document says what a certification means. The keys of each file are in the 
 | `files/` | Files to copy to the machines, or for the learner to download |
 | `reference/` | Markdown documents that an exam allows |
 | `translations/<language>/` | Translations |
-| `README.md`, `README.<language>.md`, `LICENSE` | About the certification. Applications ignore them |
+| `README.md`, `CHANGELOG.md`, either with `.<language>`, and `LICENSE` | About the certification. Applications ignore them |
 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
@@ -49,6 +50,16 @@ Three versions are independent: that of the application, that of the standard an
 - Write the lowest version that has what you use: more applications accept it. The validator reports a key that is newer than the declared version (`newer-key`), and the [reference](reference.md) says since when each one exists.
 - `version` identifies the content of the certification. Two different contents never share it.
 - `revision` belongs to each question and exercise. When it goes up, an item already passed stays passed and the application must tell the learner that it has changed.
+
+## Syllabus
+
+`syllabus`, in `certification.toml`, is the list of what the learner has to know or do, such as the official objectives of an exam. Each point belongs to a block and can keep the `number` of the original document.
+
+- Lessons, sets of questions, questions and exercises say with `covers` which points they work on. A question also works on those of its set.
+- The validator warns about a point that nothing covers (`uncovered-point`).
+- An application shows how much of each point the learner has done, and after an exam, how much of each one was right. These do not change the score.
+
+`report` is the page where whoever finds a mistake can tell it. Applications show it with the certification.
 
 ## Texts
 
@@ -137,6 +148,8 @@ An application must save the generated values, together with the exact version o
 Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. An `interface` without `address` receives one from the application.
 
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
+
+`pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
 ### Images and environments
 
@@ -255,6 +268,27 @@ The application then does this:
 
 An exercise with `console` can also have `solve`. It runs right after `prepare`, before the machine is turned off, so it only has to undo what `prepare` broke. If an exam shares its machines, those of a console are only used through it until the end.
 
+### Clean machines
+
+Some exercises ask for something that does the work by itself, such as a playbook or a script. To know that it does, and not that the learner did it by hand, it has to be tried again:
+
+```toml
+clean = ["web1", "web2"]
+
+[[apply]]
+machine = "control"
+as-learner = true
+run = "cd ~/site && ansible-playbook site.yml"
+timeout-seconds = 600
+```
+
+- `clean` are the machines that are checked as the exercise gave them, after its `prepare`. The others stay as the learner left them, so what the learner made has to be in one of those (`nothing-kept`).
+- `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
+- With `reboot = true`, the restart goes after `apply`.
+- After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+
+They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
+
 ### Order
 
 The learner can start with any exercise. The application uses two keys to keep the scenario coherent:
@@ -272,6 +306,8 @@ An objective is achieved when all its checks pass. A check must not change the m
 - `procedure` looks at which programs were used. An objective can combine both.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
+
+`advice`, in an objective, says what to review when it is not achieved, with links to the lessons if they help. It is shown with the reasons, only after checking, so it can talk about the solution. In an exam, it is only shown with the full result.
 
 To reuse checks, a file in `checks/` declares its `parameters` and the exercise fills them in:
 

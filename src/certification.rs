@@ -180,10 +180,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
 
 /// The version that something needs, if it did not exist in the one for which the certification is
 /// written. The applications that only know that one would reject it without saying why.
-pub(crate) fn newer(
-    since: Option<&'static str>,
-    standard: Option<&str>,
-) -> Option<&'static str> {
+pub(crate) fn newer(since: Option<&'static str>, standard: Option<&str>) -> Option<&'static str> {
     since.filter(|since| standard.is_some_and(|standard| version(since) > version(standard)))
 }
 
@@ -196,7 +193,12 @@ fn structure(
 ) {
     let root = Node::root(name);
     for pointer in schema::drop_own_keys(root, &mut document.value) {
-        report_newer(document, &pointer, newer(Some("0.3"), standard), diagnostics);
+        report_newer(
+            document,
+            &pointer,
+            newer(Some("0.3"), standard),
+            diagnostics,
+        );
     }
     diagnostics.extend(schema::validate(name, document));
     schema::visit(root, &document.value, &mut |pointer, _, nodes| {

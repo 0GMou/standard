@@ -1,0 +1,12 @@
+description = 'An exercise whose machines are all checked as they were at the beginning.'
+
+[[changes]]
+file = "exercises/automate-group.toml"
+find = 'clean = ["server"]'
+replace = '''
+clean = ["server", "desktop", "router"]'''
+
+[[expected]]
+code = "nothing-kept"
+file = "exercises/automate-group.toml"
+line = 5

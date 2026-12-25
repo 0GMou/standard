@@ -108,7 +108,9 @@ A practical exercise.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `apply` | list |  | Steps that run what the learner has made, such as a playbook, before each check. If one fails, no objective is achieved. Since version 0.3. |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check. Since version 0.3. |
 | `console` | list |  | Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
 | `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
@@ -264,6 +266,7 @@ Machines and networks. A lab can serve many scenarios.
 | `memory-mib.ideal` | integer | required | Amount to give when the computer has room for it. |
 | `memory-mib.minimum` | integer | required | Below this amount the lab must not start. |
 | `nested-virtualization` | boolean | `false` | Whether it runs virtual machines inside. |
+| `pages` | list |  | Web pages that the machine serves, such as the one of a server that the learner configures. The application opens them in the browser of the learner, without giving them the network of the lab. Since version 0.3. |
 
 ## `images/<id>.toml`
 
@@ -610,6 +613,7 @@ A local user account.
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |
 | `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
+| `nothing-kept` | All the machines are `clean`, so nothing of what the learner has done would be checked. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
 | `cloud-needed` | The lab does not declare `cloud`. |

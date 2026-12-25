@@ -67,6 +67,16 @@ line = 21
 
 [[expected]]
 code = "newer-key"
+file = "exercises/automate-group.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "exercises/automate-group.toml"
+line = 11
+
+[[expected]]
+code = "newer-key"
 file = "exercises/create-user.toml"
 line = 4
 
@@ -104,6 +114,11 @@ line = 13
 code = "newer-key"
 file = "labs/office.toml"
 line = 15
+
+[[expected]]
+code = "newer-key"
+file = "labs/office.toml"
+line = 31
 
 [[expected]]
 code = "newer-key"

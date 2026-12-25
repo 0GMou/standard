@@ -1,0 +1,19 @@
+block = "network"
+title = "Automate a group"
+scenario = "office"
+statement = "Write `C:\\group.ps1` in `desktop`, which makes the group `night` in `server`. It is checked with a `server` as you found it."
+clean = ["server"]
+
+[[solve]]
+machine = "desktop"
+run = "Set-Content C:\\group.ps1 'ssh server sudo groupadd night'"
+
+[[apply]]
+machine = "desktop"
+as-learner = true
+run = "C:\\group.ps1"
+
+[[objectives]]
+id = "group"
+title = "The group exists"
+checks = [{ kind = "group", machine = "server", name = "night" }]

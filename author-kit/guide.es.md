@@ -121,6 +121,8 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una máquina que no arranca, o cuya contraseña de `root` no sabe nadie | `console = ["server"]` en el ejercicio, y romperla en `prepare` |
 | Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
 
+[«El faro de Cantil»](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) es una certificación inventada que usa casi todo lo que sigue.
+
 ### La cuenta del alumno en una nube
 
 ```toml

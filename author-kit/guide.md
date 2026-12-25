@@ -121,6 +121,8 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A machine that does not start, or whose `root` password nobody knows | `console = ["server"]` in the exercise, and break it in `prepare` |
 | Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
 
+[“The lighthouse of Cantil”](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) is an invented certification that uses almost everything that follows.
+
 ### The account of the learner in a cloud
 
 ```toml

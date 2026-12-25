@@ -142,6 +142,8 @@ Each image lists its `sources`:
 
 A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
 
+A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay.
+
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
 ### Cloud

@@ -132,7 +132,7 @@
           "additionalProperties": false,
           "properties": {
             "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
-            "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "default": 20 }
+            "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "maximum": 2048, "default": 20 }
           }
         },
         "admitted": {

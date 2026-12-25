@@ -175,10 +175,10 @@ instructions = "Sign in with your account and download the complete installer (D
 installation = { kickstart = "files/system.ks", disk-gib = 20 }
 ```
 
-In Windows there is no file to write, because only the edition changes. The application writes the rest:
+In Windows there is no file to write, because only the edition changes. The application writes the rest. It installs the first edition of the list that the installer has, and never judges its license:
 
 ```toml
-installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
 ```
 
 The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
@@ -186,6 +186,7 @@ The application installs it once in a machine of its own, and the disk that resu
 - The answers are untrusted, as the scripts are: they only reach that machine, which has no network and none of the folders of the computer. The installer must have all the packages.
 - After the answers of the certification it adds its own, which win: to ask nothing, to install from the disc itself, to turn the machine off at the end, and what it needs for the first start of each lab, which is cloud-init in Linux. It also removes what must be different in each machine, such as its keys and its identifier.
 - The disk is only used if the installation says that it has ended well. If it fails, takes too long, is cancelled or the computer turns off, the disk is deleted and the next time it starts from the beginning.
+- Without `admitted`, any installer that has the system is good. With it, only its checksum is looked at, and not where it comes from.
 - A change in the answers or in the installer is another image.
 
 A lab can run in the environments that all its machines have in common. An application converts the format of a disk when its environment needs another one.
@@ -204,7 +205,7 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 - `run` is a command of Windows PowerShell, and `script` is one of its scripts. As in Linux, a `run` ends as its last order does, and the errors of the previous ones do not stop it. With `$ErrorActionPreference = 'Stop'` they do.
 - What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
 - `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
-- `expires-days` and `online-activation` in the `license` of the image tell the application what it must warn the learner about.
+- An evaluation ends one day. The application asks the system when, and tells the learner.
 
 ### Network devices and other systems
 

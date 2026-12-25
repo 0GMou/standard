@@ -3,7 +3,7 @@ description = 'An edition of Windows in the installer of another system.'
 [[changes]]
 file = "images/linux.toml"
 find = 'kickstart = "files/linux.ks"'
-replace = 'edition = "Example Server"'
+replace = 'editions = ["Example Server"]'
 
 [[expected]]
 code = "conflicting-keys"

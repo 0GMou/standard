@@ -147,7 +147,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
-| Windows machines, or a domain | An image with [`edition`](#windows), and `restart = true` in the steps that need it |
+| Windows machines, or a domain | An image with [`editions`](#windows), and `restart = true` in the steps that need it |
 | A network device | An image with [`shell`](#network-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
@@ -248,19 +248,18 @@ providers = ["hyper-v"]
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
 format = "iso"
 instructions = "Choose the ISO in your language, fill in the form and download it."
-installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "en-US", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "en-US", disk-gib = 64 }
 
 [license]
-name = "Windows Server evaluation"
+name = "Windows Server"
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
-notice = "It works for 180 days, and it needs internet in the first 10 to activate itself."
-expires-days = 180
+notice = "The evaluation works for 180 days, and it needs internet in the first 10 to activate itself."
 online-activation = true
 ```
 
-- **There is no file with answers.** The application installs the edition that you name. It is written in English and exactly as the ISO has it. To see those that it has, open the ISO in Windows and run `Get-WindowsImage -ImagePath D:\sources\install.wim`, with its letter.
+- **There is no file with answers.** `editions` has those with which your exercises work, written as the ISO has them. The first one that the ISO of the learner has is installed. The word `Evaluation` is not needed: the complete one and the one to evaluate it are the same for the exercises. To see those that it has, open the ISO in Windows and run `Get-WindowsImage -ImagePath D:\sources\install.wim`, with its letter.
 - **`language` is the one of the ISO**, because each language has its own.
-- **The learner downloads it with their account.** Do not upload it anywhere: the license does not allow it.
+- **The license is up to each learner.** The application asks for no key and does not activate anything. Link only to the official page, and do not upload the ISO anywhere.
 - **Several editions are several images**, with the same ISO: one with desktop, another without it, another with the client.
 
 A domain with two servers:

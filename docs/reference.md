@@ -244,7 +244,7 @@ A system image for the machines of the labs.
 | `credentials.user` | string | required | Administrator user. |
 | `initialization` | `cloud-init`, `windows-unattend`, `none` | `none` | How the application prepares the first start. `none` needs `credentials`. |
 | `license` | table |  | Conditions that the learner must meet. Omit it when there are none. |
-| `license.expires-days` | integer |  | Days it works after the first start. |
+| `license.expires-days` | integer |  | Days it works after the first start. Windows says it itself. |
 | `license.name` | string | required | Name of the license. |
 | `license.notice` | Markdown | required | What the learner must know or do. Translatable. |
 | `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
@@ -304,9 +304,9 @@ A disk, or an installer, that the learner gets and gives to the application, bec
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
-| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `edition`, in a `windows` one with `windows-unattend`. Since version 0.3. |
+| `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `editions`, in a `windows` one with `windows-unattend`. Since version 0.3. |
 | `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. |
-| `installation.edition` | string |  | Name of the edition of Windows, in English and as the installer has it, such as `Windows Server 2025 Standard Evaluation (Desktop Experience)`. It needs `disk-gib`. |
+| `installation.editions` | list |  | Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`. |
 | `installation.kickstart` | reference to file |  | Answers for the installer of the systems of the Red Hat family, inside files/. |
 | `installation.language` | string |  | Language of that installer. `en-US` when it is omitted. |
 | `instructions` | Markdown | required | How to get it. Translatable. |

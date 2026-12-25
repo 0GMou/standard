@@ -67,7 +67,7 @@ fn installation_rules(
         let kickstart = installation["kickstart"].as_str();
         let (key, system) = match kickstart {
             Some(_) => ("kickstart", ("linux", "cloud-init")),
-            None => ("edition", ("windows", "windows-unattend")),
+            None => ("editions", ("windows", "windows-unattend")),
         };
         if value["os"] != system.0 || value["initialization"] != system.1 {
             conflict(format!("`{key}`, `os`, `initialization`"));

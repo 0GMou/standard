@@ -147,7 +147,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
-| Máquinas Windows, o un dominio | Una imagen con [`edition`](#windows), y `restart = true` en los pasos que lo necesiten |
+| Máquinas Windows, o un dominio | Una imagen con [`editions`](#windows), y `restart = true` en los pasos que lo necesiten |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
@@ -248,19 +248,18 @@ providers = ["hyper-v"]
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
 format = "iso"
 instructions = "Elige la ISO en tu idioma, rellena el formulario y descárgala."
-installation = { edition = "Windows Server 2025 Standard Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
 
 [license]
-name = "Evaluación de Windows Server"
+name = "Windows Server"
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
-notice = "Funciona 180 días, y necesita internet en los 10 primeros para activarse."
-expires-days = 180
+notice = "La evaluación funciona 180 días, y necesita internet en los 10 primeros para activarse."
 online-activation = true
 ```
 
-- **No hay archivo de respuestas.** La aplicación instala la edición que nombres. Se escribe en inglés y tal como la tiene la ISO. Para ver las que tiene, abre la ISO en Windows y ejecuta `Get-WindowsImage -ImagePath D:\sources\install.wim`, con su letra.
+- **No hay archivo de respuestas.** `editions` tiene aquellas con las que funcionan tus ejercicios, escritas como las tiene la ISO. Se instala la primera que tenga la ISO del alumno. No hace falta la palabra `Evaluation`: para los ejercicios, la completa y la de evaluación son la misma. Para ver las que tiene, abre la ISO en Windows y ejecuta `Get-WindowsImage -ImagePath D:\sources\install.wim`, con su letra.
 - **`language` es el de la ISO**, porque hay una por idioma.
-- **El alumno la descarga con su cuenta.** No la subas a ningún sitio: la licencia no lo permite.
+- **La licencia es cosa de cada alumno.** La aplicación no pide clave ni activa nada. Enlaza solo a la página oficial, y no subas la ISO a ningún sitio.
 - **Varias ediciones son varias imágenes**, con la misma ISO: una con escritorio, otra sin él, otra con el cliente.
 
 Un dominio con dos servidores:

@@ -22,7 +22,7 @@ providers = ["hyper-v"]
 url = "https://example.com/evaluation"
 format = "iso"
 instructions = "Download the installer."
-installation = { edition = "Example Server Evaluation (Desktop Experience)", language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Example Server (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
 
 [license]
 name = "Evaluation"

@@ -571,7 +571,9 @@
           "id": "installer",
           "installation": {
             "disk-gib": 64,
-            "edition": "Example Server Evaluation (Desktop Experience)",
+            "editions": [
+              "Example Server (Desktop Experience)"
+            ],
             "language": "es-ES"
           },
           "instructions": "Download the installer.",

@@ -8,7 +8,7 @@ replace = '/tcp'
 [[expected]]
 code = "misplaced-gap"
 file = "questions/case.toml"
-line = 32
+line = 33
 
 [[expected]]
 code = "translation-variables"

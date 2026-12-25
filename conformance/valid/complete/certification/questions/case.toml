@@ -3,6 +3,7 @@ title = "A case"
 introduction = "The office has a service of {{var.service}}."
 variables = ["services"]
 together = true
+covers = ["services"]
 
 [[questions]]
 id = "port"

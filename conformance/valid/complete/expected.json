@@ -19,6 +19,7 @@
     "image": "assets/card.svg",
     "language": "en",
     "license": "Apache-2.0",
+    "report": "https://example.com/problems",
     "sources": [
       {
         "checked": "2026-01-15",
@@ -27,6 +28,19 @@
       }
     ],
     "standard": "0.3",
+    "syllabus": [
+      {
+        "block": "users",
+        "id": "accounts",
+        "number": "1.1",
+        "title": "Create and delete accounts"
+      },
+      {
+        "block": "network",
+        "id": "services",
+        "title": "Publish services"
+      }
+    ],
     "title": "Complete",
     "version": "1.2.3"
   },
@@ -185,6 +199,7 @@
     "create-network": {
       "block": "network",
       "console": [],
+      "covers": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [
@@ -224,6 +239,9 @@
     "create-user": {
       "block": "users",
       "console": [],
+      "covers": [
+        "accounts"
+      ],
       "grading": "by-objective",
       "hints": [
         "Read the help of `useradd`.",
@@ -232,6 +250,7 @@
       "minutes": 5,
       "objectives": [
         {
+          "advice": "Review [the accounts](lessons/accounts.md).",
           "checks": [
             {
               "exists": true,
@@ -330,6 +349,7 @@
     "delete-user": {
       "block": "users",
       "console": [],
+      "covers": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [
@@ -368,6 +388,7 @@
     "publish-service": {
       "block": "network",
       "console": [],
+      "covers": [],
       "deliverable": {
         "checklist": [
           "It says what changed.",
@@ -450,6 +471,7 @@
       "console": [
         "server"
       ],
+      "covers": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [
@@ -492,6 +514,7 @@
     "set-permissions": {
       "block": "users",
       "console": [],
+      "covers": [],
       "grading": "all-or-nothing",
       "hints": [],
       "objectives": [
@@ -844,6 +867,7 @@
   "lessons": {
     "accounts": {
       "block": "users",
+      "covers": [],
       "minutes": 5,
       "order": 1,
       "text": "# Accounts\n\nEach account has a number.\n\n| Number | Account |\n| --- | --- |\n| 0 | administrator |\n\n![Diagram](assets/diagram.svg)\n\nContinue with [ports](lessons/ports.md) or read [the manual](https://example.com/manual).\n\nOther tools use {{ .Values.name }} and `<name>`, which mean nothing here.\n",
@@ -851,6 +875,7 @@
     },
     "ports": {
       "block": "network",
+      "covers": [],
       "order": 0,
       "text": "A port identifies a service.\n\n> [!WARNING]\n> An open port that nobody uses is a door that nobody watches.\n\n![Tour of the office](assets/tour.webm \"assets/tour.vtt\")\n\nTake [the notes](files/notes.txt), answer [the questions](questions/basics.toml), and then [publish one](exercises/publish-service.toml) and do [the exam](exams/final.toml).\n",
       "title": "Ports"
@@ -873,11 +898,15 @@
   "questions": {
     "basics": {
       "block": "users",
+      "covers": [],
       "introduction": "The team of **{{var.team}}** has a new server.",
       "order": 2,
       "questions": [
         {
           "answer": "zero",
+          "covers": [
+            "accounts"
+          ],
           "explanation": "It is always 0.",
           "grading": "all-or-nothing",
           "id": "one",
@@ -904,6 +933,7 @@
             "first",
             "second"
           ],
+          "covers": [],
           "grading": "partial",
           "id": "several",
           "kind": "multiple",
@@ -929,6 +959,7 @@
           "text": "Which of these are accounts of {{var.team}}?"
         },
         {
+          "covers": [],
           "grading": "partial",
           "id": "sorted",
           "kind": "order",
@@ -949,6 +980,7 @@
           "text": "Sort the steps."
         },
         {
+          "covers": [],
           "decoys": [
             "Logs"
           ],
@@ -979,6 +1011,7 @@
             "adduser"
           ],
           "case-sensitive": true,
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "written",
           "kind": "text",
@@ -997,10 +1030,14 @@
     },
     "case": {
       "block": "network",
+      "covers": [
+        "services"
+      ],
       "introduction": "The office has a service of {{var.service}}.",
       "order": 0,
       "questions": [
         {
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "port",
           "kind": "number",
@@ -1013,6 +1050,7 @@
           "value": "{{var.service-port}}"
         },
         {
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "time",
           "kind": "number",
@@ -1027,6 +1065,7 @@
         },
         {
           "case-sensitive": false,
+          "covers": [],
           "gaps": [
             {
               "accepted": [
@@ -1077,6 +1116,7 @@
               "y": 20
             }
           ],
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "place",
           "image": "assets/diagram.svg",
@@ -1089,6 +1129,7 @@
         },
         {
           "answer": "rule",
+          "covers": [],
           "grading": "all-or-nothing",
           "id": "best",
           "kind": "single",

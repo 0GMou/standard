@@ -8,4 +8,4 @@ replace = 'value = "{{var.service}}"'
 [[expected]]
 code = "not-a-number"
 file = "questions/case.toml"
-line = 11
+line = 12

@@ -14,13 +14,12 @@ use std::collections::BTreeSet;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::certification::{Certification, list};
+use crate::certification::{Certification, list, newer, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
 use crate::schema::{self, Node};
 use crate::text::{self, Placeholder, TextProblem};
-use crate::version;
 
 pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
@@ -44,6 +43,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     }
     translations::check(certification, &mut used, &mut diagnostics);
     content(certification, &used, &mut diagnostics);
+    syllabus(certification, &mut diagnostics);
     diagnostics
 }
 
@@ -56,7 +56,7 @@ fn document_rules(
     used: &mut BTreeSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let blocks = list(&certification.manifest.value["blocks"]);
+    let manifest = &certification.manifest.value;
     schema::visit(
         Node::root(name),
         &document.value,
@@ -95,9 +95,14 @@ fn document_rules(
             let Some(target) = schema::keyword(nodes, "x-ref").and_then(Value::as_str) else {
                 return;
             };
-            let (found, expected) = if target == "block" {
-                let found = blocks.iter().any(|block| block["id"] == text);
-                (found, "[[blocks]]".to_string())
+            let in_manifest = match target {
+                "block" => Some("blocks"),
+                "syllabus" => Some("syllabus"),
+                _ => None,
+            };
+            let (found, expected) = if let Some(name) = in_manifest {
+                let found = list(&manifest[name]).iter().any(|item| item["id"] == text);
+                (found, format!("[[{name}]]"))
             } else if let Some(kind) = Kind::from_schema(target) {
                 let path = kind.path(text);
                 let found = certification.has(&path);
@@ -149,9 +154,8 @@ fn markdown(
     let standard = certification.manifest.value["standard"].as_str();
     for mention in text::mentions(text) {
         used.extend(mention.files().map(str::to_string));
-        let newer = text::since(&mention.target)
-            .filter(|since| standard.is_some_and(|standard| version(since) > version(standard)));
-        if let (Some(since), false) = (newer, mention.is_shown) {
+        let since = newer(text::since(&mention.target), standard);
+        if let (Some(since), false) = (since, mention.is_shown) {
             problems.push(mention.newer(since));
         }
     }
@@ -228,6 +232,26 @@ fn content(
         if !items.iter().any(|item| item.value["block"] == id) {
             let pointer = format!("/blocks/{index}");
             diagnostics.push(manifest.diagnostic(Code::EmptyBlock, &pointer, &[id]));
+        }
+    }
+}
+
+/// Points of the syllabus on which nothing works.
+fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+    let mut covered = BTreeSet::new();
+    for kind in Kind::ALL.into_iter().filter(|kind| kind.is_content()) {
+        for document in certification.data[&kind].values() {
+            let questions = list(&document.value["questions"]).iter();
+            let all = questions.chain([&document.value]);
+            covered.extend(all.flat_map(|item| strings(&item["covers"])));
+        }
+    }
+    let manifest = &certification.manifest;
+    for (index, point) in list(&manifest.value["syllabus"]).iter().enumerate() {
+        let id = point["id"].as_str().unwrap_or_default();
+        if !covered.contains(id) {
+            let pointer = format!("/syllabus/{index}");
+            diagnostics.push(manifest.diagnostic(Code::UncoveredPoint, &pointer, &[id]));
         }
     }
 }

@@ -4,3 +4,6 @@ description = "Usa cada parte del formato al menos una vez."
 [blocks.users]
 title = "Usuarios"
 description = "Cuentas y **grupos**."
+
+[syllabus.accounts]
+title = "Crear y borrar cuentas"

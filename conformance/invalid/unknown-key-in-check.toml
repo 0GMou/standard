@@ -10,4 +10,4 @@ mode = "600"'''
 [[expected]]
 code = "unknown-key"
 file = "exercises/create-user.toml"
-line = 26
+line = 31

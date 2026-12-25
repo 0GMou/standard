@@ -20,11 +20,13 @@ Identity of the certification and its blocks.
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
 | `license` | string | required | SPDX identifier of the license of the content. |
+| `report` | string |  | Page where whoever finds a mistake can tell it. Since version 0.3. |
 | `sources` | list |  | Where the facts come from. |
 | `sources[].checked` | string | required | Date on which it was last read. |
 | `sources[].title` | string | required | Name of the source. |
 | `sources[].url` | string | required | Address of the source. |
 | `standard` | string | required | Version of the standard it is written for. |
+| `syllabus` | list |  | What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes. Since version 0.3. |
 | `title` | text | required | Name on the catalog card. Translatable. |
 | `version` | string | required | Version of the certification, as three numbers. Raise it on every published change. |
 
@@ -35,6 +37,7 @@ A theory lesson. Its text is in lessons/<id>.md.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `minutes` | integer |  | Estimated reading time. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `title` | text | required | Visible name. Translatable. |
@@ -46,6 +49,7 @@ A set of questions of one block.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `introduction` | Markdown |  | Text shown with every question of the set, such as a case study. Translatable. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `questions` | list | required | The questions. |
@@ -68,6 +72,7 @@ A set of questions of one block.
 | `areas[].x` | number | required | Left side. |
 | `areas[].y` | number | required | Top side. |
 | `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
+| `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Since version 0.3. |
 | `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
 | `gaps` | list |  | The gaps of `gaps`. Since version 0.3. |
@@ -105,6 +110,7 @@ A practical exercise.
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
 | `console` | list |  | Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
@@ -631,4 +637,5 @@ A local user account.
 | `unused-file` | Nothing uses this file. |
 | `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |
 | `empty-block` | The block … has no content. |
+| `uncovered-point` | Nothing covers the point … of the syllabus. |
 | `missing-translation` | Texts without translation: …. They will be shown in the original language. |

@@ -9,6 +9,7 @@
     "block": { "$ref": "common.schema.json#/$defs/block" },
     "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
     "order": { "$ref": "common.schema.json#/$defs/order" },
+    "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "minutes": { "description": "Estimated reading time.", "type": "integer", "minimum": 1 }
   }
 }

@@ -8,4 +8,4 @@ replace = 'answers = ["router"]'
 [[expected]]
 code = "unknown-reference"
 file = "questions/case.toml"
-line = 40
+line = 41

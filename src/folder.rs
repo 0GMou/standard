@@ -118,6 +118,7 @@ pub fn since(path: &str) -> Option<&'static str> {
     let is_new = match role(path) {
         Role::Loose => path.starts_with("assets/") && asset(path) != Asset::Image,
         Role::Translation(_, original) => role(&original) == Role::Loose,
+        Role::About => path.starts_with("CHANGELOG."),
         _ => false,
     };
     is_new.then_some("0.3")
@@ -133,7 +134,7 @@ pub enum Role {
     Loose,
     /// Language and path of the original.
     Translation(String, String),
-    /// Presentation and license of the folder itself.
+    /// Presentation, history and license of the folder itself.
     About,
     Unknown,
 }
@@ -142,7 +143,8 @@ pub fn role(path: &str) -> Role {
     let (folder, rest) = path.split_once('/').unwrap_or(("", path));
     let (stem, extension) = rest.rsplit_once('.').unwrap_or((rest, ""));
     if folder.is_empty() {
-        let about = path == "LICENSE" || (path.starts_with("README.") && extension == "md");
+        let is_told = path.starts_with("README.") || path.starts_with("CHANGELOG.");
+        let about = path == "LICENSE" || (is_told && extension == "md");
         return match path {
             MANIFEST => Role::Manifest,
             _ if about => Role::About,

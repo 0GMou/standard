@@ -14,6 +14,7 @@
     "license": "Apache-2.0",
     "sources": [],
     "standard": "0.2",
+    "syllabus": [],
     "title": "Minimal",
     "version": "1.0.0"
   },
@@ -24,6 +25,7 @@
   "lessons": {
     "only": {
       "block": "only",
+      "covers": [],
       "order": 0,
       "text": "One paragraph.\n",
       "title": "Only lesson"

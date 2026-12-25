@@ -7,6 +7,11 @@ replace = 'standard = "0.2"'
 
 [[expected]]
 code = "newer-key"
+file = "CHANGELOG.md"
+line = 1
+
+[[expected]]
+code = "newer-key"
 file = "assets/tour.vtt"
 line = 1
 
@@ -14,6 +19,21 @@ line = 1
 code = "newer-key"
 file = "assets/tour.webm"
 line = 1
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 10
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 11
+
+[[expected]]
+code = "newer-key"
+file = "certification.toml"
+line = 27
 
 [[expected]]
 code = "newer-key"
@@ -47,6 +67,21 @@ line = 21
 
 [[expected]]
 code = "newer-key"
+file = "exercises/create-user.toml"
+line = 4
+
+[[expected]]
+code = "newer-key"
+file = "exercises/create-user.toml"
+line = 18
+
+[[expected]]
+code = "newer-key"
+file = "exercises/create-user.toml"
+line = 20
+
+[[expected]]
+code = "newer-key"
 file = "exercises/recover-access.toml"
 line = 6
 
@@ -72,18 +107,23 @@ line = 15
 
 [[expected]]
 code = "newer-key"
+file = "questions/basics.toml"
+line = 10
+
+[[expected]]
+code = "newer-key"
 file = "questions/case.toml"
 line = 5
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 11
+line = 6
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 17
+line = 12
 
 [[expected]]
 code = "newer-key"
@@ -98,27 +138,32 @@ line = 19
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 30
+line = 20
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 39
+line = 31
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 41
+line = 40
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
-line = 52
+line = 42
 
 [[expected]]
 code = "newer-key"
 file = "questions/case.toml"
 line = 53
+
+[[expected]]
+code = "newer-key"
+file = "questions/case.toml"
+line = 54
 
 [[expected]]
 code = "newer-key"

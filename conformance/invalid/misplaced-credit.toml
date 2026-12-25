@@ -8,4 +8,4 @@ replace = 'credit = 0.5'
 [[expected]]
 code = "misplaced-credit"
 file = "questions/case.toml"
-line = 52
+line = 53

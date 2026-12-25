@@ -9,6 +9,7 @@
     "block": { "$ref": "common.schema.json#/$defs/block" },
     "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
     "order": { "$ref": "common.schema.json#/$defs/order" },
+    "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "introduction": { "description": "Text shown with every question of the set, such as a case study.", "$ref": "common.schema.json#/$defs/markdown" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
     "together": { "description": "Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item.", "x-since": "0.3", "type": "boolean", "default": false },
@@ -31,6 +32,7 @@
           "description": "`single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3.",
           "enum": ["single", "multiple", "order", "match", "text", "number", "gaps", "hotspot"]
         },
+        "covers": { "description": "Points of the `syllabus` on which it works, apart from those of its set.", "$ref": "common.schema.json#/$defs/covers" },
         "text": { "description": "The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code.", "$ref": "common.schema.json#/$defs/markdown" },
         "options": {
           "description": "Options of `single`, `multiple` and `order`.",

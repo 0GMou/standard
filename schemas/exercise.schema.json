@@ -9,6 +9,7 @@
     "block": { "$ref": "common.schema.json#/$defs/block" },
     "title": { "description": "Visible name. It cannot contain variables.", "$ref": "common.schema.json#/$defs/title" },
     "order": { "$ref": "common.schema.json#/$defs/order" },
+    "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "scenario": { "description": "File name in scenarios/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "scenario" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
     "statement": { "description": "What the learner must achieve.", "$ref": "common.schema.json#/$defs/markdown" },
@@ -67,6 +68,7 @@
         "properties": {
           "id": { "description": "Identifier, unique in the exercise.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "What the learner sees as achieved or failed.", "$ref": "common.schema.json#/$defs/title" },
+          "advice": { "description": "What to review when it is not achieved. It is shown with the reasons, so it can be about the solution.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/markdown" },
           "points": { "description": "Points when all its checks pass.", "type": "number", "exclusiveMinimum": 0, "default": 1 },
           "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" }
         }

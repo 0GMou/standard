@@ -196,6 +196,7 @@ Machines and networks. A lab can serve many scenarios.
 | --- | --- | --- | --- |
 | `cloud` | table |  | Isolated space in the learner's own cloud account. Provisional. |
 | `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
+| `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | string | required | Cloud provider, in lower case. |
 | `machines` | list |  | Machines of the lab. |
 | `networks` | list |  | Private networks of the lab. |
@@ -257,7 +258,7 @@ An image that a cloud provider already has. Provisional.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `reference` | string | required | Name or identifier of the image in that provider. |
+| `reference` | string | required | Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. |
 | `service` | string | required | Cloud provider, in lower case. |
 
 ### Source `container`
@@ -397,9 +398,9 @@ A resource in the learner's cloud account. The application asks the provider; th
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `exists` | boolean | `true` | `false` checks that it is absent. |
-| `name` | string | required | Name of the resource. |
-| `properties` | table |  | Properties that must have the given value. |
-| `resource` | string | required | Type of resource, with the name that the provider gives it. |
+| `name` | string | required | Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`. |
+| `properties` | table |  | Properties that must have the given value, as the provider calls them. One inside another is written with a dot. |
+| `resource` | string | required | Type of resource, as the provider calls it. With `aws`, the one of CloudFormation, such as `AWS::EC2::VPC`. |
 | `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
 
 ### Check `command`

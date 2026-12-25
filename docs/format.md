@@ -150,7 +150,13 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 
 `cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing.
 
-The cloud parts are **provisional**: `cloud` in labs, `cloud` as a source and the check `cloud-resource`. No application has used them yet, and they may change.
+`resources` lists the types of resources that the exercises make. The application only lets the learner make those, and it deletes everything of those types that appears in the space. Whoever writes the certification must list everything that an exercise needs, and only types that can be listed and deleted.
+
+A lab with `cloud` and with machines at the same time is not supported by any application yet.
+
+An image of a provider can have a larger disk than the one that a machine asks for. Then the machine has the disk of the image, and costs what that disk costs.
+
+The cloud parts are **provisional**: `cloud` in labs, `cloud` as a source and the check `cloud-resource`. They have only been used with simulated providers, and they may change.
 
 ## Exercises
 

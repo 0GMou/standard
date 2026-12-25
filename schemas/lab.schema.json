@@ -34,7 +34,7 @@
     "cloud": {
       "description": "Isolated space in the learner's own cloud account. Provisional.",
       "type": "object",
-      "required": ["service", "permissions"],
+      "required": ["service", "permissions", "resources"],
       "additionalProperties": false,
       "properties": {
         "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
@@ -42,6 +42,13 @@
           "description": "What the lab needs to manage, shown to the learner before installing.",
           "type": "array",
           "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "resources": {
+          "description": "Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         }
       }

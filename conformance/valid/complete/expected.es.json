@@ -538,6 +538,9 @@
         "permissions": [
           "Create and delete networks"
         ],
+        "resources": [
+          "network"
+        ],
         "service": "example-cloud"
       },
       "machines": [],

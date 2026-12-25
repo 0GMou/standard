@@ -411,11 +411,11 @@
       "additionalProperties": false,
       "properties": {
         "kind": true,
-        "resource": { "description": "Type of resource, with the name that the provider gives it.", "type": "string", "minLength": 1 },
-        "name": { "description": "Name of the resource.", "type": "string", "minLength": 1 },
+        "resource": { "description": "Type of resource, as the provider calls it. With `aws`, the one of CloudFormation, such as `AWS::EC2::VPC`.", "type": "string", "minLength": 1 },
+        "name": { "description": "Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`.", "type": "string", "minLength": 1 },
         "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
         "properties": {
-          "description": "Properties that must have the given value.",
+          "description": "Properties that must have the given value, as the provider calls them. One inside another is written with a dot.",
           "type": "object",
           "default": {},
           "additionalProperties": { "type": ["string", "integer", "boolean"] }

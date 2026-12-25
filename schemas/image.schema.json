@@ -117,7 +117,7 @@
       "properties": {
         "kind": true,
         "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
-        "reference": { "description": "Name or identifier of the image in that provider.", "type": "string", "minLength": 1 }
+        "reference": { "description": "Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region.", "type": "string", "minLength": 1 }
       }
     }
   }

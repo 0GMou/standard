@@ -111,7 +111,7 @@
             "properties": {
               "id": { "description": "Identifier, unique in the machine.", "$ref": "common.schema.json#/$defs/id" },
               "title": { "description": "What the learner sees.", "$ref": "common.schema.json#/$defs/title" },
-              "port": { "description": "Port in which the machine serves it.", "type": "integer", "minimum": 1, "maximum": 65535 },
+              "port": { "description": "Port in which the machine serves it.", "$ref": "common.schema.json#/$defs/integerOrTemplate" },
               "scheme": { "description": "With `https`, the browser warns the learner if it does not know the certificate.", "enum": ["http", "https"], "default": "http" },
               "path": { "description": "Where it starts.", "type": "string", "pattern": "^/[!-~]*$", "default": "/" }
             }

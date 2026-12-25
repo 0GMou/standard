@@ -90,7 +90,7 @@ fn fill_machine(action: &mut Value, machines: &[Value]) {
 }
 
 fn fill_steps(value: &mut Value, machines: &[Value]) {
-    for key in ["prepare", "solve"] {
+    for key in ["prepare", "solve", "release"] {
         for step in value
             .get_mut(key)
             .and_then(Value::as_array_mut)

@@ -10,4 +10,4 @@ cidr = "10.1.0.0/24"'''
 [[expected]]
 code = "unknown-key"
 file = "labs/office.toml"
-line = 17
+line = 18

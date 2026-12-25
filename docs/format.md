@@ -143,6 +143,17 @@ With `keep-prepared = true`, the machines are only prepared once, as when severa
 - A change in the lab, in its images, or in `scripts/` or `files/` prepares it again.
 - It only saves time. An application that cannot do it in an environment, or that has no space, runs `prepare` in each lab.
 
+### What the learner provides
+
+Some labs need something that only the learner has, as the key of a subscription. The certification explains it in `[[learner-data]]` of `certification.toml`, and each lab says which ones it needs in `learner-data`. An application must:
+
+- Say which certification asks for it and what for, before asking for it, and do not make the lab without it.
+- Keep it in the key store of the system, never in a file, in a record or in the copies. If it is `secret`, it must hide it in everything that the steps write.
+- Give it only to the steps `run` and `script` of the labs that ask for it, and of their scenarios and exercises, as the environment variable `LEARNER_ID`, in capital letters and with `_` instead of `-`. It is never written in the text of a command, and the checks do not receive it.
+- Run `release` in the machines before deleting them, also when the lab could not be finished. If a step fails, the machines are deleted anyway, and the learner is told.
+
+What the steps leave in the disks of the machines stays there until the lab is deleted.
+
 ### Images and environments
 
 Each image lists its `sources`:

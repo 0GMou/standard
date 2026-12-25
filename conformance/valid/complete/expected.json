@@ -18,6 +18,22 @@
     "id": "complete",
     "image": "assets/card.svg",
     "language": "en",
+    "learner-data": [
+      {
+        "id": "registration-key",
+        "instructions": "Create one in **your account**.",
+        "pattern": "[A-Z0-9-]+",
+        "secret": true,
+        "title": "Registration key",
+        "url": "https://example.com/keys"
+      },
+      {
+        "id": "organization",
+        "instructions": "The number of your account.",
+        "secret": false,
+        "title": "Organization"
+      }
+    ],
     "license": "Apache-2.0",
     "sources": [
       {
@@ -579,17 +595,23 @@
         "service": "example-cloud"
       },
       "keep-prepared": false,
+      "learner-data": [],
       "machines": [],
       "networks": [],
       "prepare": [],
       "providers": [
         "cloud:example-cloud"
       ],
+      "release": [],
       "title": "Cloud account",
       "variables": []
     },
     "office": {
       "keep-prepared": true,
+      "learner-data": [
+        "registration-key",
+        "organization"
+      ],
       "machines": [
         {
           "cpus": {
@@ -703,6 +725,14 @@
         "hyper-v",
         "kvm"
       ],
+      "release": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "registration-tool --remove",
+          "timeout-seconds": 60
+        }
+      ],
       "title": "Office",
       "variables": [
         "net"
@@ -710,6 +740,7 @@
     },
     "single": {
       "keep-prepared": false,
+      "learner-data": [],
       "machines": [
         {
           "cpus": {
@@ -747,6 +778,7 @@
         "kvm",
         "proxmox"
       ],
+      "release": [],
       "title": "One server",
       "variables": []
     }

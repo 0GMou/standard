@@ -148,6 +148,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
 | Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
+| Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
@@ -239,16 +240,35 @@ Las tarjetas no tienen dirección, y ponerla es parte del ejercicio. Un laborato
 title = "Clúster de dos máquinas"
 keep-prepared = true
 
-# Aquí van sus redes y sus máquinas.
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
 
 [[prepare]]
 machine = "first"
-script = "scripts/create-cluster.sh"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
 timeout-seconds = 1800
 
 [[prepare]]
 machine = "second"
-script = "scripts/join-cluster.sh"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
 timeout-seconds = 900
 ```
 
@@ -259,6 +279,52 @@ La aplicación hace estos pasos la primera vez, apaga las máquinas y las guarda
 - **Espera a que termine lo que ponen en marcha los pasos**, por ejemplo con `kubectl wait`: cuando acaba el último, las máquinas se apagan.
 - **Ocupa disco**: una copia del disco de cada máquina, que el alumno puede borrar en Ajustes.
 - Cambiar el laboratorio, sus imágenes, `scripts/` o `files/` lo prepara otra vez.
+
+### Datos que aporta el alumno
+
+Para lo que solo tiene el alumno, como la clave de una suscripción o una licencia:
+
+```toml
+# certification.toml, al final
+[[learner-data]]
+id = "activation-key"
+title = "Clave de activación"
+instructions = "Entra con tu cuenta y crea una clave. Sirve para instalar los paquetes de los ejercicios."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Servidor registrado"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- La aplicación lo pide una vez, antes de crear el primer laboratorio que lo necesita, y lo guarda en el almacén de claves de su sistema. No aparece en el registro, ni en las copias, ni en la certificación.
+- **Llega a los pasos `run` y `script` como variable de entorno**: `LEARNER_` y su `id`, en mayúsculas y con `_`. No se puede poner en los textos, en los archivos ni en las comprobaciones.
+- **`release` devuelve lo que la máquina ocupa fuera**, y se ejecuta antes de borrarla. Sin él, cada laboratorio borrado seguiría contando en la cuenta del alumno.
+- **Con `keep-prepared`**, quita el registro al final de `prepare` y hazlo en el escenario: lo guardado se copia en cada laboratorio.
+- `secret = false` lo muestra al escribirlo, para lo que no hay que esconder, y `pattern` avisa si no tiene la forma correcta.
+- Pide solo lo imprescindible: el alumno ve qué certificación lo pide y para qué.
 
 ### Equipos de red
 

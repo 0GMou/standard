@@ -8,4 +8,4 @@ replace = 'cidr = "192.168.50.1/24"'
 [[expected]]
 code = "invalid-network"
 file = "labs/office.toml"
-line = 11
+line = 12

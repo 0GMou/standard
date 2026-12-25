@@ -19,4 +19,4 @@ network = "wan"'''
 [[expected]]
 code = "invalid-address"
 file = "labs/office.toml"
-line = 28
+line = 29

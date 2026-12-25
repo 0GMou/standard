@@ -177,6 +177,14 @@ fn lab_rules(
             }
         }
     }
+    let known = list(&certification.manifest.value["learner-data"]);
+    for (index, name) in strings(&lab.value["learner-data"]).enumerate() {
+        if !known.iter().any(|datum| datum["id"] == name) {
+            let pointer = format!("/learner-data/{index}");
+            let arguments = [name, "[[learner-data]]"];
+            diagnostics.push(lab.diagnostic(Code::UnknownReference, &pointer, &arguments));
+        }
+    }
     // What is in the account cannot be kept with the machines.
     if lab.value["keep-prepared"] == true {
         for (index, step) in list(&lab.value["prepare"]).iter().enumerate() {

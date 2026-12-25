@@ -21,3 +21,16 @@ description = "Accounts and **groups**."
 [[blocks]]
 id = "network"
 title = "Network"
+
+[[learner-data]]
+id = "registration-key"
+title = "Registration key"
+instructions = "Create one in **your account**."
+url = "https://example.com/keys"
+pattern = "[A-Z0-9-]+"
+
+[[learner-data]]
+id = "organization"
+title = "Organization"
+instructions = "The number of your account."
+secret = false

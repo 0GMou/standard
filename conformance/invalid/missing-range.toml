@@ -10,4 +10,4 @@ replace = ''
 [[expected]]
 code = "missing-key"
 file = "labs/office.toml"
-line = 9
+line = 10

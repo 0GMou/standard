@@ -49,6 +49,25 @@
           "description": { "description": "What it covers.", "$ref": "common.schema.json#/$defs/markdown" }
         }
       }
+    },
+    "learner-data": {
+      "description": "What the learner has to give to some lab, such as the key of a subscription.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "instructions"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "Identifier used by the labs.", "$ref": "common.schema.json#/$defs/id" },
+          "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
+          "instructions": { "description": "What it is for and how to get it.", "$ref": "common.schema.json#/$defs/markdown" },
+          "url": { "description": "Official page to get it.", "$ref": "common.schema.json#/$defs/httpsUrl" },
+          "pattern": { "description": "Regular expression that the whole value has to match.", "type": "string", "minLength": 1, "x-regex": true },
+          "secret": { "description": "Whether it is hidden when it is written and in what the machines say.", "type": "boolean", "default": true }
+        }
+      }
     }
   }
 }

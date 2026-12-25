@@ -11,6 +11,7 @@
     "id": "minimal",
     "image": "assets/card.svg",
     "language": "en",
+    "learner-data": [],
     "license": "Apache-2.0",
     "sources": [],
     "standard": "0.2",

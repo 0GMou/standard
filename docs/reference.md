@@ -19,6 +19,13 @@ Identity of the certification and its blocks.
 | `id` | string | required | Permanent identifier. Changing it creates a different certification. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
+| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Since version 0.3. |
+| `learner-data[].id` | string | required | Identifier used by the labs. |
+| `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
+| `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
+| `learner-data[].secret` | boolean | `true` | Whether it is hidden when it is written and in what the machines say. |
+| `learner-data[].title` | text | required | Visible name. Translatable. |
+| `learner-data[].url` | string |  | Official page to get it. |
 | `license` | string | required | SPDX identifier of the license of the content. |
 | `sources` | list |  | Where the facts come from. |
 | `sources[].checked` | string | required | Date on which it was last read. |
@@ -199,6 +206,7 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | string | required | Cloud provider, in lower case. |
 | `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. Since version 0.3. |
+| `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. Since version 0.3. |
 | `machines` | list |  | Machines of the lab. |
 | `networks` | list |  | Private networks of the lab. |
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
@@ -206,6 +214,7 @@ Machines and networks. A lab can serve many scenarios.
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
 | `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. Since version 0.3. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. |
+| `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Since version 0.3. |
 | `title` | text | required | Visible name. Translatable. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
 

@@ -4,3 +4,7 @@ description = "Usa cada parte del formato al menos una vez."
 [blocks.users]
 title = "Usuarios"
 description = "Cuentas y **grupos**."
+
+[learner-data.registration-key]
+title = "Clave de registro"
+instructions = "Crea una en **tu cuenta**."

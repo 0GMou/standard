@@ -148,6 +148,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
 | Something that takes long to prepare, as a cluster | A lab with [`keep-prepared`](#a-lab-that-takes-long-to-prepare) |
+| A key or a license of the learner | [`learner-data`](#data-that-the-learner-provides) in the lab |
 | A network device | An image with [`shell`](#network-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
@@ -239,16 +240,35 @@ The cards have no address, and giving it is part of the exercise. A lab can have
 title = "Cluster of two machines"
 keep-prepared = true
 
-# Its networks and machines go here.
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "first"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
+
+[[machines]]
+id = "second"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 10
+interfaces = [{ network = "inside" }]
 
 [[prepare]]
 machine = "first"
-script = "scripts/create-cluster.sh"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool create"
 timeout-seconds = 1800
 
 [[prepare]]
 machine = "second"
-script = "scripts/join-cluster.sh"
+run = "apt-get update && apt-get install --yes cluster-tool && cluster-tool join {{machine.first.address}}"
 timeout-seconds = 900
 ```
 
@@ -259,6 +279,52 @@ The application goes through these steps the first time, turns the machines off 
 - **Wait for the end of what the steps begin**, as with `kubectl wait`: when the last one ends, the machines are turned off.
 - **It takes disk**: a copy of the disk of each machine, which the learner can delete in Settings.
 - Changing the lab, its images, `scripts/` or `files/` prepares it again.
+
+### Data that the learner provides
+
+For what only the learner has, as the key of a subscription or a license:
+
+```toml
+# certification.toml, at the end
+[[learner-data]]
+id = "activation-key"
+title = "Activation key"
+instructions = "Sign in with your account and create a key. It is for installing the packages of the exercises."
+url = "https://vendor.example/keys"
+```
+
+```toml
+# labs/registered.toml
+title = "Registered server"
+learner-data = ["activation-key"]
+
+[[networks]]
+id = "inside"
+cidr = "10.40.0.0/24"
+internet = true
+
+[[machines]]
+id = "server"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 1024, ideal = 2048 }
+disk-gib = 8
+interfaces = [{ network = "inside" }]
+
+[[prepare]]
+run = 'registration-tool --key "$LEARNER_ACTIVATION_KEY"'
+timeout-seconds = 300
+
+[[release]]
+run = "registration-tool --remove"
+```
+
+- The application asks for it once, before making the first lab that needs it, and keeps it in the key store of the system. It does not appear in the record, in the copies or in the certification.
+- **It reaches the steps `run` and `script` as an environment variable**: `LEARNER_` and its `id`, in capital letters and with `_`. It cannot go in the texts, in the files or in the checks.
+- **`release` gives back what the machine has outside**, and runs before it is deleted. Without it, each deleted lab would still count in the account of the learner.
+- **With `keep-prepared`**, remove the registration at the end of `prepare` and do it in the scenario: what is kept is copied to each lab.
+- `secret = false` shows it when it is written, for what does not have to be hidden, and `pattern` tells when it does not have the right form.
+- Only ask for what is essential: the learner sees which certification asks for it and what for.
 
 ### Network devices
 

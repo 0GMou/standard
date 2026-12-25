@@ -25,9 +25,9 @@ This document says what a certification means. The keys of each file are in the 
 | `images/<id>.toml` | System images for the machines |
 | `checks/<id>.toml` | Reusable checks |
 | `exams/<id>.toml` | Mock exams |
-| `assets/` | Images for the texts: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif` |
+| `assets/` | What the texts show. Images: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`. Videos: `mp4`, `webm`. Sounds: `mp3`, `ogg`, `m4a`. Subtitles: `vtt` |
 | `scripts/` | Scripts for the machines: `sh` for Linux, `ps1` for Windows |
-| `files/` | Files to copy to the machines |
+| `files/` | Files to copy to the machines, or for the learner to download |
 | `reference/` | Markdown documents that an exam allows |
 | `translations/<language>/` | Translations |
 | `README.md`, `README.<language>.md`, `LICENSE` | About the certification. Applications ignore them |
@@ -55,7 +55,10 @@ Three versions are independent: that of the application, that of the standard an
 Texts are Markdown where the reference says so, and plain text elsewhere.
 
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
-- Images come from `assets/`. Links lead to `https://`, `http://`, `#` or a lesson, as `lessons/<id>.md`.
+- Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
+- A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
+- Links lead to `https://`, `http://`, `#`, a lesson, as `lessons/<id>.md`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it.
+- A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 
 ### Translations
@@ -65,6 +68,7 @@ The certification is written in the language that `language` declares. `translat
 - A Markdown file is translated whole.
 - A TOML file contains only the translated texts, in the same place as in the original. A list of tables with `id` becomes a table whose keys are the ids. A list of texts is replaced whole.
 - A translated text must use the same variables as the original.
+- A file of `assets/` or `files/` can have its own translation, such as `translations/es/assets/network.svg`. The texts keep the path of the original, and the learner receives the translated one. The machines always receive the original.
 
 ```toml
 # exercises/create-user.toml

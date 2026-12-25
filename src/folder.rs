@@ -86,12 +86,42 @@ pub const LOOSE: [(&str, &str, &[&str]); 4] = [
     (
         "assets",
         "asset",
-        &["svg", "png", "jpg", "jpeg", "webp", "gif"],
+        &[
+            "svg", "png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mp3", "ogg", "m4a", "vtt",
+        ],
     ),
     ("scripts", "script", &["sh", "ps1"]),
     ("files", "file", &[]),
     ("reference", "reference", &["md"]),
 ];
+
+/// What a file of `assets/` is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asset {
+    Image,
+    Video,
+    Sound,
+    Subtitles,
+}
+
+pub fn asset(path: &str) -> Asset {
+    match path.rsplit('.').next().unwrap_or_default() {
+        "mp4" | "webm" => Asset::Video,
+        "mp3" | "ogg" | "m4a" => Asset::Sound,
+        "vtt" => Asset::Subtitles,
+        _ => Asset::Image,
+    }
+}
+
+/// Version of the standard that a file needs, when it is not the oldest one.
+pub fn since(path: &str) -> Option<&'static str> {
+    let is_new = match role(path) {
+        Role::Loose => path.starts_with("assets/") && asset(path) != Asset::Image,
+        Role::Translation(_, original) => role(&original) == Role::Loose,
+        _ => false,
+    };
+    is_new.then_some("0.3")
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -99,7 +129,7 @@ pub enum Role {
     Data(Kind, String),
     LessonText(String),
     Reference,
-    /// Image, script or file for the machines.
+    /// Image, video, script or file for the machines or the learner.
     Loose,
     /// Language and path of the original.
     Translation(String, String),
@@ -126,6 +156,7 @@ pub fn role(path: &str) -> Role {
         let translatable = match role(original) {
             Role::Manifest | Role::LessonText(_) | Role::Reference => true,
             Role::Data(kind, _) => !matches!(kind, Kind::Variables | Kind::Check),
+            Role::Loose => !original.starts_with("scripts/"),
             _ => false,
         };
         return if translatable {
@@ -146,6 +177,14 @@ pub fn role(path: &str) -> Role {
         Some(kind) if extension == "toml" => Role::Data(kind, stem.to_string()),
         Some(Kind::Lesson) if extension == "md" => Role::LessonText(stem.to_string()),
         _ => Role::Unknown,
+    }
+}
+
+/// Whether nobody reads the content of a file, original or translated.
+pub fn is_loose(path: &str) -> bool {
+    match role(path) {
+        Role::Translation(_, original) => role(&original) == Role::Loose,
+        role => role == Role::Loose,
     }
 }
 
@@ -209,9 +248,9 @@ fn walk(
         } else if role(&path) == Role::Unknown {
             report(Code::UnexpectedFile, &[]);
         } else {
-            let limit = match role(&path) {
-                Role::Loose => BINARY_LIMIT_MIB,
-                _ => TEXT_LIMIT_MIB,
+            let limit = match is_loose(&path) {
+                true => BINARY_LIMIT_MIB,
+                false => TEXT_LIMIT_MIB,
             };
             if entry.metadata().map_or(0, |data| data.len()) > limit * MIB {
                 report(Code::FileTooLarge, &[&limit.to_string()]);
@@ -267,6 +306,7 @@ mod tests {
             "certification.toml",
             "README.md",
             "translations/pt-BR/lessons/one.md",
+            "translations/pt-BR/assets/one.webm",
             "files/etc/app/settings.conf",
         ] {
             assert!(admits(path), "{path}");
@@ -282,6 +322,7 @@ mod tests {
             "files\\outside",
             "c:/files/one",
             "other/file.toml",
+            "translations/pt-BR/scripts/one.sh",
         ] {
             assert!(!admits(path), "{path}");
         }

@@ -17,9 +17,10 @@ use serde_json::Value;
 use crate::certification::{Certification, list};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
-use crate::folder::{self, Kind, Role};
+use crate::folder::{self, Asset, Kind, Role};
 use crate::schema::{self, Node};
-use crate::text::{self, Placeholder};
+use crate::text::{self, Placeholder, TextProblem};
+use crate::version;
 
 pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
@@ -74,10 +75,12 @@ fn document_rules(
                         usize::MAX => pointer.to_string(),
                         index => join(pointer, &index.to_string()),
                     };
-                    used.extend(text::images(text));
-                    for problem in text::check_markdown(text, |path| certification.has(path)) {
-                        let detail = [problem.detail.as_str()];
-                        diagnostics.push(document.diagnostic(problem.code, &pointer, &detail));
+                    for problem in markdown(certification, text, used) {
+                        diagnostics.push(document.diagnostic(
+                            problem.code,
+                            &pointer,
+                            &problem.arguments(),
+                        ));
                     }
                 }
             }
@@ -107,7 +110,9 @@ fn document_rules(
                     .expect("known kind of reference");
                 used.insert(text.to_string());
                 let inside = text.starts_with(&format!("{folder}/"));
-                (inside && certification.has(text), format!("{folder}/…"))
+                let is_right = target != "asset" || folder::asset(text) == Asset::Image;
+                let found = inside && is_right && certification.has(text);
+                (found, format!("{folder}/…"))
             };
             if !found {
                 let arguments = [text, expected.as_str()];
@@ -134,6 +139,25 @@ fn duplicate_ids(
     }
 }
 
+/// Problems of a Markdown text, and the files that it uses.
+fn markdown(
+    certification: &Certification,
+    text: &str,
+    used: &mut BTreeSet<String>,
+) -> Vec<TextProblem> {
+    let mut problems = text::check_markdown(text, |path| certification.has(path));
+    let standard = certification.manifest.value["standard"].as_str();
+    for mention in text::mentions(text) {
+        used.extend(mention.files().map(str::to_string));
+        let newer = text::since(&mention.target)
+            .filter(|since| standard.is_some_and(|standard| version(since) > version(standard)));
+        if let (Some(since), false) = (newer, mention.is_shown) {
+            problems.push(mention.newer(since));
+        }
+    }
+    problems
+}
+
 /// Lessons and reference documents.
 fn texts(
     certification: &Certification,
@@ -154,22 +178,21 @@ fn texts(
         .iter()
         .map(|(path, text)| (path.clone(), text));
     for (path, text) in original.chain(translated) {
-        used.extend(text::images(text));
         let lines = Lines::new(text);
-        let mut report = |code, offset, detail: &str| {
+        let mut report = |code, offset, arguments: &[&str]| {
             let (line, column) = lines.position(offset);
             diagnostics.push(Diagnostic {
                 line,
                 column,
-                ..Diagnostic::of_file(code, path.clone(), &[detail])
+                ..Diagnostic::of_file(code, path.clone(), arguments)
             });
         };
-        for problem in text::check_markdown(text, |path| certification.has(path)) {
-            report(problem.code, problem.offset, &problem.detail);
+        for problem in markdown(certification, text, used) {
+            report(problem.code, problem.offset, &problem.arguments());
         }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
-            report(Code::MisplacedVariable, offset, written);
+            report(Code::MisplacedVariable, offset, &[written]);
         }
     }
 }

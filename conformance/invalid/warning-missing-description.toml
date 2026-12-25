@@ -1,0 +1,11 @@
+description = 'An image that says nothing to whoever does not see it.'
+
+[[changes]]
+file = "lessons/accounts.md"
+find = '![Diagram]'
+replace = '![]'
+
+[[expected]]
+code = "missing-description"
+file = "lessons/accounts.md"
+line = 9

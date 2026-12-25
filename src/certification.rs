@@ -86,7 +86,11 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     let mut translations: BTreeMap<String, Translation> = BTreeMap::new();
     for path in &files {
         let role = folder::role(path);
-        if matches!(role, Role::Manifest | Role::About | Role::Loose) {
+        if folder::is_loose(path) {
+            loose_file(manifest.as_ref(), root, path, diagnostics);
+            continue;
+        }
+        if matches!(role, Role::Manifest | Role::About) {
             continue;
         }
         let text = match folder::read_text(root, path) {
@@ -164,6 +168,35 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
         texts,
         translations,
     })
+}
+
+/// Checks the few things that matter of a file that nobody reads.
+fn loose_file(
+    manifest: Option<&Document>,
+    root: &Path,
+    path: &str,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let standard = manifest.and_then(|manifest| manifest.value["standard"].as_str());
+    if let (Some(since), Some(standard)) = (folder::since(path), standard)
+        && version(since) > version(standard)
+    {
+        diagnostics.push(Diagnostic::of_file(Code::NewerKey, path, &[path, since]));
+    }
+    if path.ends_with(".vtt") {
+        const START: &str = "WEBVTT";
+        match folder::read_text(root, path) {
+            Ok(text) if text.trim_start_matches('\u{feff}').starts_with(START) => {}
+            Ok(_) => {
+                diagnostics.push(Diagnostic::of_file(
+                    Code::InvalidFormat,
+                    path,
+                    &[path, START],
+                ));
+            }
+            Err(diagnostic) => diagnostics.push(diagnostic),
+        }
+    }
 }
 
 /// Keys that did not exist in the version for which the certification is written. The applications that

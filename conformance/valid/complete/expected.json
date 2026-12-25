@@ -852,7 +852,7 @@
     "ports": {
       "block": "network",
       "order": 0,
-      "text": "A port identifies a service.\n",
+      "text": "A port identifies a service.\n\n> [!WARNING]\n> An open port that nobody uses is a door that nobody watches.\n\n![Tour of the office](assets/tour.webm \"assets/tour.vtt\")\n\nTake [the notes](files/notes.txt), answer [the questions](questions/basics.toml), and then [publish one](exercises/publish-service.toml) and do [the exam](exams/final.toml).\n",
       "title": "Ports"
     }
   },

@@ -587,7 +587,7 @@ A local user account.
 | `unknown-reference` | … does not exist. Expected: …. |
 | `invalid-regex` | The regular expression is not valid. |
 | `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |
-| `invalid-link` | The link or image … is not allowed. Images go in assets/, and links lead to https://, http://, # or lessons/. |
+| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. |
 | `malformed-variable` | … is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces. |
 | `misplaced-variable` | … cannot be used here. |
 | `unknown-variable` | … is not in any of the declared groups of variables. |
@@ -629,5 +629,6 @@ A local user account.
 | Code | Message |
 | --- | --- |
 | `unused-file` | Nothing uses this file. |
+| `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |
 | `empty-block` | The block … has no content. |
 | `missing-translation` | Texts without translation: …. They will be shown in the original language. |

@@ -479,6 +479,7 @@ The application goes through these steps the first time, turns the machines off 
 - **What changes each time goes in the scenario.** The variables of the lab keep the value of the first time.
 - **Wait for the end of what the steps begin**, as with `kubectl wait`: when the last one ends, the machines are turned off.
 - **It takes disk**: a copy of the disk of each machine, which the learner can delete in Settings.
+- **Not with Windows**: a lab with a machine that has it is prepared each time.
 - Changing the lab, its images, `scripts/` or `files/` prepares it again.
 
 ### Data that the learner provides

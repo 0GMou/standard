@@ -479,6 +479,7 @@ La aplicación hace estos pasos la primera vez, apaga las máquinas y las guarda
 - **Lo que cambia cada vez va en el escenario.** Las variables del laboratorio conservan el valor de la primera vez.
 - **Espera a que termine lo que ponen en marcha los pasos**, por ejemplo con `kubectl wait`: cuando acaba el último, las máquinas se apagan.
 - **Ocupa disco**: una copia del disco de cada máquina, que el alumno puede borrar en Ajustes.
+- **No con Windows**: un laboratorio con una máquina que lo tenga se prepara cada vez.
 - Cambiar el laboratorio, sus imágenes, `scripts/` o `files/` lo prepara otra vez.
 
 ### Datos que aporta el alumno

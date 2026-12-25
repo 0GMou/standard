@@ -345,12 +345,12 @@ run = "New-ADOrganizationalUnit Sales"
 [[objectives]]
 id = "exists"
 title = "La unidad existe"
-checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit -Filter 'Name -eq \"Sales\"').Name", output-equals = "Sales", retry-seconds = 60 }]
+checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://localhost/OU=Sales,DC=office,DC=test')", output-equals = "True", retry-seconds = 30 }]
 ```
 
 - **`restart = true`** va en el paso que lo necesita. No reinicies en la propia orden: la aplicación no sabría cuándo termina.
 - **`$ErrorActionPreference = 'Stop'`** hace que un paso con varias órdenes falle en la primera que falle. Sin eso solo cuenta la última.
-- **Después de crear un dominio, espera a que conteste**, como en el ejemplo. Tarda lo mismo cada vez que la máquina arranca: `retry-seconds` hace que sus comprobaciones lo esperen.
+- **Después de crear un dominio, espera a que conteste**, como en el ejemplo. Cuando la máquina arranca, órdenes como `Get-ADUser` tardan más de un minuto en funcionar. En las comprobaciones pregunta al propio directorio con `[adsi]`, que contesta antes, y usa `retry-seconds`.
 - **El dominio termina en `.test`.** El DNS de Windows Server 2025 no admite una zona que termine en `.example`: el dominio se crea sin ella, no se muestra ningún error y ninguna máquina puede unirse.
 - **El usuario del alumno y el administrador tienen la misma contraseña en todas las máquinas**, y la aplicación la muestra. Al crear el dominio, los de esa máquina pasan a ser sus usuarios.
 - **En una máquina que pertenece al dominio, el alumno entra con el usuario de la máquina.** En el escritorio, o escribiendo el usuario del dominio al conectarse desde un terminal, entra con el otro.

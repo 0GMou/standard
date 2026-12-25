@@ -21,3 +21,4 @@ size-mib = 50
 kind = "cloud"
 service = "example-cloud"
 reference = "linux-1.0"
+architecture = "arm64"

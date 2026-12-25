@@ -10,6 +10,8 @@ use crate::diagnostic::Code;
 static PLACEHOLDER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\{\{\s*(var|param|machine|resource)\.([^{}]*)\}\}").unwrap());
 
+static GAP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{\{gap\.([^{}]*)\}\}").unwrap());
+
 static NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$").unwrap());
 
@@ -29,6 +31,12 @@ pub fn placeholders(text: &str) -> impl Iterator<Item = (Placeholder<'_>, &str)>
         let whole = found.get(0).unwrap().as_str();
         (classify(&found), whole)
     })
+}
+
+/// Every gap that a question has to complete, by its id, as many times as it is written.
+pub fn gaps(text: &str) -> impl Iterator<Item = &str> {
+    GAP.captures_iter(text)
+        .map(|found| found.get(1).unwrap().as_str())
 }
 
 fn classify<'a>(found: &Captures<'a>) -> Placeholder<'a> {

@@ -50,6 +50,7 @@ A set of questions of one block.
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `questions` | list | required | The questions. |
 | `title` | text | required | Visible name. Translatable. |
+| `together` | boolean | `false` | Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item. Since version 0.3. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. |
 
 ### Question
@@ -58,14 +59,28 @@ A set of questions of one block.
 | --- | --- | --- | --- |
 | `accepted` | list of text |  | Accepted answers of `text`, compared without space at both ends. Translatable. |
 | `answer` | string |  | Id of the right option of `single`. |
-| `answers` | list |  | Ids of the right options of `multiple`. |
-| `case-sensitive` | boolean |  | Whether `text` distinguishes upper and lower case. |
+| `answers` | list |  | Ids of the right options of `multiple`, or of the right areas of `hotspot`. |
+| `areas` | list |  | Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image. Since version 0.3. |
+| `areas[].height` | number | required | Height. |
+| `areas[].id` | string | required | Identifier, unique in the question. |
+| `areas[].title` | text | required | What there is in it, for those who do not see the image. It should not give the answer away. Translatable. |
+| `areas[].width` | number | required | Width. |
+| `areas[].x` | number | required | Left side. |
+| `areas[].y` | number | required | Top side. |
+| `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
 | `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
+| `gaps` | list |  | The gaps of `gaps`. Since version 0.3. |
+| `gaps[].accepted` | list of text | required | Right answers, compared without space at both ends. Translatable. |
+| `gaps[].decoys` | list of text |  | Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones. Translatable. |
+| `gaps[].id` | string | required | Identifier, unique in the question. |
 | `grading` | `all-or-nothing`, `partial` | `all-or-nothing` | `partial` gives part of the points for a partly right answer. See the scoring rules. |
 | `id` | string | required | Identifier, unique in the set. |
-| `kind` | `single`, `multiple`, `order`, `match`, `text` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. |
+| `image` | reference to asset |  | Image of `hotspot`, inside assets/. Since version 0.3. |
+| `kind` | `single`, `multiple`, `order`, `match`, `text`, `number`, `gaps`, `hotspot` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3. |
 | `options` | list |  | Options of `single`, `multiple` and `order`. |
+| `options[].credit` | number |  | Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either. Since version 0.3. |
+| `options[].explanation` | Markdown |  | Why this option is right or wrong. Not in `order`. Translatable. Since version 0.3. |
 | `options[].id` | string | required | Identifier, unique in the question. |
 | `options[].text` | Markdown | required | Visible text. Translatable. |
 | `pairs` | list |  | Right pairs of `match`. |
@@ -77,7 +92,10 @@ A set of questions of one block.
 | `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
 | `scored` | boolean | `true` | `false` shows the question in an exam without counting it and without telling the learner. |
 | `shuffle` | boolean |  | Whether `single` and `multiple` may show the options in another order. |
-| `text` | Markdown | required | The question. Translatable. |
+| `text` | Markdown | required | The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code. Translatable. |
+| `tolerance` | number |  | How far from `value` a `number` can be and still be right. Since version 0.3. |
+| `unit` | text |  | What a `number` measures, shown next to it. Translatable. Since version 0.3. |
+| `value` | number or string |  | Right answer of `number`. It can be a variable, such as `"{{var.hosts}}"`. Since version 0.3. |
 
 ## `exercises/<id>.toml`
 
@@ -160,6 +178,15 @@ A whole number, such as a port or a numeric id.
 | `distinct-from` | list |  | Other variables of the group whose value must be different. |
 | `maximum` | integer | required | Highest value, included. |
 | `minimum` | integer | required | Lowest value, included. |
+
+### Variable `lookup`
+
+The value that goes with that of another variable, such as the port of each service.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `from` | string | required | Name of a `choice` variable of the same group. Since version 0.3. |
+| `values` | table | required | The value for each one of those of `from`. |
 
 ### Variable `network`
 
@@ -335,7 +362,7 @@ A mock exam. Hints and solutions are never shown during it.
 | `instructions` | Markdown |  | Text shown before it starts. Translatable. |
 | `internet` | `allowed`, `lab-offline`, `computer-offline` | `allowed` | `allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts. |
 | `max-restores` | integer |  | Times that the learner may restore the lab. Without it, there is no limit. |
-| `navigation` | `free`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. |
+| `navigation` | `free`, `by-section`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. `by-section` allows it inside each section, but not to the previous ones, since version 0.3. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
 | `pass` | table | required | Pass mark. |
 | `pass.maximum` | number | `100` | Highest score of the scale. With 0 and 100, the score is a percentage. |
@@ -567,6 +594,9 @@ A local user account.
 | `variable-conflict` | The variable … comes from two groups: …. |
 | `variable-cycle` | The variable … depends on itself. |
 | `impossible-range` | No value can meet these limits. |
+| `not-a-number` | … is not always a number. |
+| `misplaced-gap` | … must be exactly once in the text of the question. |
+| `misplaced-credit` | The right option already gives all the points. |
 | `invalid-network` | … is not a network, such as 10.20.30.0/24. |
 | `invalid-address` | … is not an address of the network …. |
 | `duplicate-address` | Another machine already has the address …. |

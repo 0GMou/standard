@@ -1,0 +1,16 @@
+description = 'A gap that the text does not have.'
+
+[[changes]]
+file = "questions/case.toml"
+find = '/{{gap.protocol}}'
+replace = '/tcp'
+
+[[expected]]
+code = "misplaced-gap"
+file = "questions/case.toml"
+line = 32
+
+[[expected]]
+code = "translation-variables"
+file = "translations/es/questions/case.toml"
+line = 7

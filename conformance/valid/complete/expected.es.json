@@ -120,6 +120,65 @@
           "program": "ansible"
         }
       ]
+    },
+    "parts": {
+      "allowed-material": [
+        {
+          "id": "manual",
+          "kind": "website",
+          "title": "Manual",
+          "url": "https://example.com/manual"
+        }
+      ],
+      "duration-minutes": 60,
+      "feedback": "blocks",
+      "internet": "allowed",
+      "navigation": "by-section",
+      "order": 0,
+      "pass": {
+        "maximum": 100,
+        "minimum": 0,
+        "official": false,
+        "score": 60
+      },
+      "pausable": false,
+      "reboot": false,
+      "sections": [
+        {
+          "allowed-material": [],
+          "break-minutes": 5,
+          "count": 1,
+          "duration-minutes": 20,
+          "exercises": [],
+          "id": "case",
+          "minimum": 50,
+          "questions": [
+            "case"
+          ],
+          "shuffle": true,
+          "title": "Case"
+        },
+        {
+          "allowed-material": [
+            "manual"
+          ],
+          "exercises": [],
+          "id": "rest",
+          "questions": [
+            "basics"
+          ],
+          "quotas": {
+            "basics": 2
+          },
+          "shuffle": true,
+          "title": "Rest"
+        }
+      ],
+      "shared-machines": false,
+      "sources": [],
+      "timer": "floating",
+      "title": "Exam by parts",
+      "tool-limits": []
     }
   },
   "exercises": {
@@ -800,6 +859,7 @@
   "modules": [
     "deliverable",
     "exam",
+    "floating-timer",
     "hints",
     "internet-cut",
     "lab-map",
@@ -930,8 +990,137 @@
         }
       ],
       "title": "Fundamentos",
+      "together": false,
       "variables": [
         "people"
+      ]
+    },
+    "case": {
+      "block": "network",
+      "introduction": "The office has a service of {{var.service}}.",
+      "order": 0,
+      "questions": [
+        {
+          "grading": "all-or-nothing",
+          "id": "port",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "In which port does it listen?",
+          "tolerance": 0,
+          "value": "{{var.service-port}}"
+        },
+        {
+          "grading": "all-or-nothing",
+          "id": "time",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "How long does a copy of 100 MB take at 10 MB/s?",
+          "tolerance": 0.5,
+          "unit": "segundos",
+          "value": 10
+        },
+        {
+          "case-sensitive": false,
+          "gaps": [
+            {
+              "accepted": [
+                "add",
+                "allow"
+              ],
+              "id": "action"
+            },
+            {
+              "accepted": [
+                "tcp"
+              ],
+              "decoys": [
+                "icmp",
+                "igmp"
+              ],
+              "id": "protocol"
+            }
+          ],
+          "grading": "partial",
+          "id": "rule",
+          "kind": "gaps",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Completa la orden: `firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}`"
+        },
+        {
+          "answers": [
+            "server"
+          ],
+          "areas": [
+            {
+              "height": 60,
+              "id": "client",
+              "title": "Máquina de la izquierda",
+              "width": 40,
+              "x": 0,
+              "y": 20
+            },
+            {
+              "height": 60,
+              "id": "server",
+              "title": "Right machine",
+              "width": 40,
+              "x": 60,
+              "y": 20
+            }
+          ],
+          "grading": "all-or-nothing",
+          "id": "place",
+          "image": "assets/diagram.svg",
+          "kind": "hotspot",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Where does the rule go?"
+        },
+        {
+          "answer": "rule",
+          "grading": "all-or-nothing",
+          "id": "best",
+          "kind": "single",
+          "options": [
+            {
+              "explanation": "Only what is needed is open.",
+              "id": "rule",
+              "text": "A rule for its port"
+            },
+            {
+              "credit": 0.5,
+              "explanation": "Funciona, pero abre más de lo necesario.",
+              "id": "group",
+              "text": "A rule for all its ports"
+            },
+            {
+              "id": "off",
+              "text": "Without a firewall"
+            }
+          ],
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "shuffle": true,
+          "text": "What is the best way to leave it open?"
+        }
+      ],
+      "title": "Un caso",
+      "together": true,
+      "variables": [
+        "services"
       ]
     }
   },
@@ -1059,6 +1248,24 @@
       "user": {
         "type": "text",
         "value": "{{var.team}}-{{var.suffix}}"
+      }
+    },
+    "services": {
+      "service": {
+        "distinct-from": [],
+        "type": "choice",
+        "values": [
+          "web",
+          "names"
+        ]
+      },
+      "service-port": {
+        "from": "service",
+        "type": "lookup",
+        "values": {
+          "names": 53,
+          "web": 80
+        }
       }
     }
   }

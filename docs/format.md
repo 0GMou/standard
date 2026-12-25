@@ -90,6 +90,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `choice`, `integer` and `string` give a random value.
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
+- `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
 - `distinct-from` prevents two variables of the group from having the same value.
 
 ### Where they are used
@@ -303,13 +304,26 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 | `order` | `options`, in the right order | `grading` |
 | `match` | `pairs` | `decoys`, `grading` |
 | `text` | `accepted` | `case-sensitive` |
+| `number` | `value` | `tolerance`, `unit` |
+| `gaps` | `gaps`, and `{{gap.id}}` in `text` | `case-sensitive`, `grading` |
+| `hotspot` | `image`, `areas`, `answers` | `grading` |
 
-The application always shuffles the options of `order` and the right side of `match`.
+- The application always shuffles the options of `order`, the right side of `match` and the choices of a gap.
+- In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
+- In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
+- A `number` is right when it is as far as `tolerance` from `value`, or less. The learner can write the decimals with a point or a comma.
+- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
+- The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
+- With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 
 ## Exams
 
-An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random.
+An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random. With `quotas`, it first takes from each set as many questions as it says.
 
+- `navigation` says whether the learner can go back: always (`free`), only inside each section (`by-section`) or never (`forward-only`).
+- A section with `duration-minutes` has its own time inside that of the exam. When it ends, what was answered stays and the next section begins. The time that is left is not added to the next one.
+- After a section with `break-minutes` the learner can rest for that long, with both clocks stopped and without seeing anything of the exam. The learner decides when to go on. The rest after the last section does not happen.
+- `allowed-material` in a section says which of the exam's material may be consulted in it. An empty list means none.
 - Hints, solutions and explanations are never shown during an exam.
 - An exercise that was picked without one it requires is prepared as in practice.
 - Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam (`not-shareable`).
@@ -328,13 +342,16 @@ An exam is divided into sections. Each one takes all its questions and exercises
    | `multiple`, with `partial` | (right options chosen - wrong options chosen) / right options, and never less than 0 |
    | `order`, with `partial` | Options in their right position / options |
    | `match`, with `partial` | Right pairs / pairs |
+   | `gaps`, with `partial` | Right gaps / gaps |
+   | `hotspot`, with `partial` | The same as `multiple`, with its areas |
+   | `single`, with an option that has `credit` | Its `credit` |
 
 2. An answered question with fraction 0 subtracts its `penalty`. A blank one gives 0.
 3. An exercise gives the points of its achieved objectives. With `all-or-nothing`, it gives them only if all are achieved.
 4. Breaking a `tool-limits` with `on-breach = "fail"` leaves the exercise, or the whole exam, with a result of 0.
 5. The result of a section is its points divided by the points it could give, without the items with `scored = false`, and never less than 0. A section where nothing counts is left out.
 6. The result of the exam is the same division over all the sections together. If they have `weight`, it is the average of their results with those weights.
-7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding.
+7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding, and no section with a `minimum` has a lower result than that percentage.
 
 Real exams do not always publish how they calculate their scale. `official = false` tells the learner that the pass mark is an estimate.
 

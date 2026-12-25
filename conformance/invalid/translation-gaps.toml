@@ -1,0 +1,11 @@
+description = 'A translation that forgets a gap.'
+
+[[changes]]
+file = "translations/es/questions/case.toml"
+find = '/{{gap.protocol}}'
+replace = '/tcp'
+
+[[expected]]
+code = "translation-variables"
+file = "translations/es/questions/case.toml"
+line = 7

@@ -1,0 +1,55 @@
+block = "network"
+title = "A case"
+introduction = "The office has a service of {{var.service}}."
+variables = ["services"]
+together = true
+
+[[questions]]
+id = "port"
+kind = "number"
+text = "In which port does it listen?"
+value = "{{var.service-port}}"
+
+[[questions]]
+id = "time"
+kind = "number"
+text = "How long does a copy of 100 MB take at 10 MB/s?"
+value = 10
+tolerance = 0.5
+unit = "seconds"
+
+[[questions]]
+id = "rule"
+kind = "gaps"
+text = """
+Complete the order:
+
+    firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}
+"""
+grading = "partial"
+gaps = [
+  { id = "action", accepted = ["add", "allow"] },
+  { id = "protocol", accepted = ["tcp"], decoys = ["icmp", "arp"] },
+]
+
+[[questions]]
+id = "place"
+kind = "hotspot"
+text = "Where does the rule go?"
+image = "assets/diagram.svg"
+answers = ["server"]
+areas = [
+  { id = "client", title = "Left machine", x = 0, y = 20, width = 40, height = 60 },
+  { id = "server", title = "Right machine", x = 60, y = 20, width = 40, height = 60 },
+]
+
+[[questions]]
+id = "best"
+kind = "single"
+text = "What is the best way to leave it open?"
+answer = "rule"
+options = [
+  { id = "rule", text = "A rule for its port", explanation = "Only what is needed is open." },
+  { id = "group", text = "A rule for all its ports", explanation = "It works, but it opens more.", credit = 0.5 },
+  { id = "off", text = "Without a firewall" },
+]

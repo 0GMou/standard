@@ -1,0 +1,8 @@
+[service]
+type = "choice"
+values = ["web", "names"]
+
+[service-port]
+type = "lookup"
+from = "service"
+values = { web = 80, names = 53 }

@@ -1,0 +1,11 @@
+description = 'More questions of a set than it has.'
+
+[[changes]]
+file = "exams/parts.toml"
+find = 'basics = 2'
+replace = 'basics = 9'
+
+[[expected]]
+code = "not-enough-items"
+file = "exams/parts.toml"
+line = 20

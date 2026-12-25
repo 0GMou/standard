@@ -1,0 +1,11 @@
+description = 'Part of the points in the right option.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'explanation = "Only what is needed is open."'
+replace = 'credit = 0.5'
+
+[[expected]]
+code = "misplaced-credit"
+file = "questions/case.toml"
+line = 52

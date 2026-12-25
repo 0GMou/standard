@@ -59,7 +59,10 @@ fn walk(
             return mismatch(Code::TranslationMismatch, pointer, last);
         }
         let (before, after) = (variables(original), variables(translation));
-        let different: Vec<_> = before.symmetric_difference(&after).cloned().collect();
+        let mut different: Vec<_> = before.symmetric_difference(&after).cloned().collect();
+        if gaps(original) != gaps(translation) {
+            different.push("{{gap.…}}".into());
+        }
         if !different.is_empty() {
             mismatch(Code::TranslationVariables, pointer, different.join(", "));
         }
@@ -112,6 +115,13 @@ fn variables(value: &Value) -> BTreeSet<String> {
         .flat_map(text::placeholders)
         .map(|(_, written)| written.to_string())
         .collect()
+}
+
+/// Gaps that a text contains, in any order.
+fn gaps(value: &Value) -> Vec<&str> {
+    let mut gaps: Vec<_> = texts(value).flat_map(text::gaps).collect();
+    gaps.sort_unstable();
+    gaps
 }
 
 /// How many texts of a document can be translated.

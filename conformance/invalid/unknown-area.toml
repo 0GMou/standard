@@ -1,0 +1,11 @@
+description = 'The right area of an image does not exist.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'answers = ["server"]'
+replace = 'answers = ["router"]'
+
+[[expected]]
+code = "unknown-reference"
+file = "questions/case.toml"
+line = 40

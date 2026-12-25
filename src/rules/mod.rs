@@ -5,6 +5,7 @@ pub use labs::providers;
 mod exams;
 mod labs;
 mod practice;
+mod questions;
 mod translations;
 mod variables;
 
@@ -13,7 +14,7 @@ use std::collections::BTreeSet;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::certification::{Certification, list, strings};
+use crate::certification::{Certification, list};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Kind, Role};
@@ -33,7 +34,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         .any(|found| found.code == Code::UnknownReference)
     {
         for questions in certification.data[&Kind::Questions].values() {
-            question_rules(questions, &mut diagnostics);
+            questions::check(certification, questions, &mut diagnostics);
         }
         variables::check(certification, &mut diagnostics);
         labs::check(certification, &mut diagnostics);
@@ -169,28 +170,6 @@ fn texts(
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
             report(Code::MisplacedVariable, offset, written);
-        }
-    }
-}
-
-fn question_rules(document: &Document, diagnostics: &mut Vec<Diagnostic>) {
-    for (index, question) in list(&document.value["questions"]).iter().enumerate() {
-        let options = list(&question["options"]);
-        let mut verify = |answer: &str, key: &str| {
-            if !options.iter().any(|option| option["id"] == answer) {
-                let pointer = format!("/questions/{index}/{key}");
-                diagnostics.push(document.diagnostic(
-                    Code::UnknownReference,
-                    &pointer,
-                    &[answer, "options"],
-                ));
-            }
-        };
-        if let Some(answer) = question["answer"].as_str() {
-            verify(answer, "answer");
-        }
-        for (position, answer) in strings(&question["answers"]).enumerate() {
-            verify(answer, &format!("answers/{position}"));
         }
     }
 }

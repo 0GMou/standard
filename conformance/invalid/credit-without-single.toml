@@ -1,0 +1,11 @@
+description = 'Part of the points in a kind that does not have it.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '{ id = "third", text = "None" }'
+replace = '{ id = "third", text = "None", credit = 0.5 }'
+
+[[expected]]
+code = "unknown-key"
+file = "questions/basics.toml"
+line = 30

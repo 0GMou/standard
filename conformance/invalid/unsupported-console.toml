@@ -1,0 +1,13 @@
+description = 'Only a Linux shows and lets change how it starts in its console.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = 'scenario = "office"'
+replace = '''
+scenario = "office"
+console = ["desktop"]'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/publish-service.toml"
+line = 4

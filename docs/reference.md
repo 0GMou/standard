@@ -86,7 +86,7 @@ A practical exercise.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
-| `console` | list |  | Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
+| `console` | list |  | Machines with Linux of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |

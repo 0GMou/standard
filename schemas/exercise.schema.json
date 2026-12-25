@@ -44,7 +44,7 @@
     },
     "reboot": { "description": "Restart the machines before checking, so that only what survives counts.", "type": "boolean", "default": false },
     "console": {
-      "description": "Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives.",
+      "description": "Machines with Linux of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives.",
       "x-since": "0.3",
       "type": "array",
       "uniqueItems": true,

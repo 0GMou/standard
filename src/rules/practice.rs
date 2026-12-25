@@ -173,15 +173,19 @@ impl<'a> Place<'a> {
     fn consoles(&self, lab: &str, diagnostics: &mut Vec<Diagnostic>) {
         let consoles: Vec<_> = strings(&self.document.value["console"]).collect();
         for (index, id) in consoles.iter().enumerate() {
-            if !self.machines.iter().any(|machine| machine["id"] == *id) {
-                let pointer = format!("/console/{index}");
-                let arguments = [id, "[[machines]]"];
-                diagnostics.push(self.document.diagnostic(
-                    Code::UnknownReference,
-                    &pointer,
-                    &arguments,
-                ));
-            }
+            let machine = self.machines.iter().find(|machine| machine["id"] == *id);
+            let image = machine.and_then(|machine| machine["image"].as_str());
+            let image = image.and_then(|image| self.certification.get(Kind::Image, image));
+            let system = image.and_then(|image| image.value["os"].as_str());
+            let (code, arguments) = match (machine, system) {
+                (None, _) => (Code::UnknownReference, [*id, "[[machines]]"]),
+                (_, Some(system)) if system != "linux" => {
+                    (Code::UnsupportedBySystem, ["console", system])
+                }
+                _ => continue,
+            };
+            let pointer = format!("/console/{index}");
+            diagnostics.push(self.document.diagnostic(code, &pointer, &arguments));
         }
         let providers = labs::providers(self.certification, lab);
         let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");

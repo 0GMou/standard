@@ -179,7 +179,7 @@ fn lab_summary(id: &str, lab: &Value) -> Value {
 fn image_summary(id: &str, image: &Value) -> Value {
     let sources = list(&image["sources"]).iter().map(|source| {
         let mut summary = json!({ "kind": source["kind"] });
-        for key in ["architecture", "providers", "service", "size-mib"] {
+        for key in ["architecture", "providers", "service", "node", "size-mib"] {
             if let Some(value) = source.get(key) {
                 summary[key] = value.clone();
             }

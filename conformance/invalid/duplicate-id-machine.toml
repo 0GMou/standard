@@ -13,4 +13,9 @@ line = 41
 [[expected]]
 code = "unknown-reference"
 file = "exercises/publish-service.toml"
-line = 42
+line = 43
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/publish-service.toml"
+line = 6

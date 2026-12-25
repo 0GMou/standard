@@ -8,4 +8,4 @@ replace = 'http://example.com/appliance'
 [[expected]]
 code = "invalid-format"
 file = "images/appliance.toml"
-line = 10
+line = 17

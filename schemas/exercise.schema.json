@@ -43,6 +43,22 @@
       "default": "by-objective"
     },
     "reboot": { "description": "Restart the machines before checking, so that only what survives counts.", "type": "boolean", "default": false },
+    "credentials": {
+      "description": "Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console.",
+      "x-since": "0.3",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["password"],
+        "additionalProperties": false,
+        "properties": {
+          "machine": { "$ref": "common.schema.json#/$defs/machine" },
+          "user": { "description": "Omit it when only a password is asked for.", "type": "string", "minLength": 1 },
+          "password": { "description": "Its password, which the statement has to give.", "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "scored": { "description": "`false` shows it in an exam without counting it and without telling the learner.", "type": "boolean", "default": true },
     "revision": { "$ref": "common.schema.json#/$defs/revision" },
     "tool-limits": { "$ref": "common.schema.json#/$defs/toolLimits" },

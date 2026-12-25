@@ -86,6 +86,10 @@ A practical exercise.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. Since version 0.3. |
+| `credentials[].machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
+| `credentials[].password` | string | required | Its password, which the statement has to give. |
+| `credentials[].user` | string |  | Omit it when only a password is asked for. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
@@ -251,9 +255,14 @@ A system image for the machines of the labs.
 | `license.url` | string | required | Official conditions. |
 | `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
 | `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. Since version 0.3. |
+| `shell.answers` | list |  | What it can ask before it waits for a command, such as whether to follow an assistant in its first start. |
+| `shell.answers[].when` | string | required | Regular expression of the question, in its last line. |
+| `shell.answers[].write` | string | required | What is answered. Empty is only the key Enter. |
 | `shell.begin` | list |  | Commands before the others each time that the application enters, such as the one that gives all the permissions. |
+| `shell.configuration` | string |  | Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state. |
 | `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. |
 | `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
+| `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
 | `shell.start-seconds` | integer | `600` | Longest time that it takes to start. |
 | `sources` | list | required | Where to get it for each environment. |
 | `title` | string | required | Visible name. |
@@ -307,6 +316,16 @@ A disk that the learner gets and gives to the application, because it cannot be 
 | `instructions` | Markdown | required | How to get it. Translatable. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
 | `url` | string | required | Official page to get it from. |
+
+### Source `simulator`
+
+A device that the network simulator of the learner already has. Only for `os = "other"` with `shell`.
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
+| `node` | string | required | Kind of device, as the simulator calls it, such as `iol-xe`. |
+| `service` | string | required | Simulator, in lower case, such as `cml` for Cisco Modeling Labs. Since version 0.3. |
 
 ## `checks/<id>.toml`
 
@@ -571,6 +590,7 @@ A local user account.
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |
+| `missing-shell` | A `simulator` source needs `os = "other"` and `shell`. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
 | `cloud-needed` | The lab does not declare `cloud`. |

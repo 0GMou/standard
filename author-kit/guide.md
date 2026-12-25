@@ -107,6 +107,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
 | A network device | An image with [`shell`](#network-devices) |
+| Cisco devices | An image of a [simulator](#cisco-devices) |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
@@ -202,7 +203,8 @@ credentials = { user = "admin", password = "admin" }
 [shell]
 prompt = '[>#] ?$'
 begin = ["enable", "terminal length 0"]
-error = '^%'
+error = '^% '
+save = ["write memory"]
 
 [[sources]]
 kind = "learner"
@@ -213,7 +215,43 @@ format = "qcow2"
 instructions = "Sign in and download the disk for virtual machines."
 ```
 
-`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. The steps and the checks are commands, as `run = "show vlan brief"`. **The application does not do labs with these images yet:** the format already admits them, so that they can be written.
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
+
+If an exercise makes the learner change a password of the device, write it in the exercise. Without it, the application could not enter to check:
+
+```toml
+credentials = [{ machine = "switch", user = "admin", password = "{{var.password}}" }]
+```
+
+### Cisco devices
+
+The license of Cisco only lets its images run inside Cisco Modeling Labs (CML), whose free edition turns on 5 devices at once and 5 more computers. The learner has it, and the application makes the lab in it:
+
+```toml
+# images/router.toml
+title = "Cisco router"
+os = "other"
+architecture = "x86-64"
+
+[shell]
+prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
+begin = ["enable", "terminal length 0"]
+error = '^% '
+answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
+save = ["write memory"]
+configuration = "show running-config"
+
+[[sources]]
+kind = "simulator"
+service = "cml"
+node = "iol-xe"
+```
+
+- `node` is `iol-xe` for a router and `ioll2-xe` for a switch. Every other device of CML has its own name, in its list of node definitions.
+- All the machines of the lab have to be in CML. A computer can be `alpine`, with its own `shell`.
+- To go back, only what `configuration` writes is kept. Put `vtp mode transparent` in the `prepare` of each switch, so that its VLANs are there.
+- Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack.
+- The names of the cards are those of the device: the first one of `iol-xe` is `Ethernet0/0`.
 
 ### Mock exams on the same machines
 

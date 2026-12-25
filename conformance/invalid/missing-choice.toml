@@ -11,4 +11,4 @@ replace = ''
 [[expected]]
 code = "missing-choice"
 file = "exercises/publish-service.toml"
-line = 22
+line = 23

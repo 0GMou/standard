@@ -107,6 +107,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
+| Equipos de Cisco | Una imagen de un [simulador](#equipos-de-cisco) |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
@@ -202,7 +203,8 @@ credentials = { user = "admin", password = "admin" }
 [shell]
 prompt = '[>#] ?$'
 begin = ["enable", "terminal length 0"]
-error = '^%'
+error = '^% '
+save = ["write memory"]
 
 [[sources]]
 kind = "learner"
@@ -213,7 +215,43 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. **La aplicación todavía no hace laboratorios con estas imágenes:** el formato ya las admite, para que se puedan ir escribiendo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+
+Si un ejercicio hace que el alumno cambie una contraseña del equipo, escríbela en el ejercicio. Sin ella, la aplicación no podría entrar a comprobar:
+
+```toml
+credentials = [{ machine = "switch", user = "admin", password = "{{var.password}}" }]
+```
+
+### Equipos de Cisco
+
+La licencia de Cisco solo permite usar sus imágenes dentro de Cisco Modeling Labs (CML), cuya edición gratuita enciende 5 equipos a la vez y 5 ordenadores más. El alumno lo tiene, y la aplicación hace el laboratorio en él:
+
+```toml
+# images/router.toml
+title = "Router Cisco"
+os = "other"
+architecture = "x86-64"
+
+[shell]
+prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
+begin = ["enable", "terminal length 0"]
+error = '^% '
+answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
+save = ["write memory"]
+configuration = "show running-config"
+
+[[sources]]
+kind = "simulator"
+service = "cml"
+node = "iol-xe"
+```
+
+- `node` es `iol-xe` para un router e `ioll2-xe` para un conmutador. Los demás equipos de CML tienen su propio nombre, en su lista de definiciones de nodos.
+- Todas las máquinas del laboratorio tienen que estar en CML. Un ordenador puede ser `alpine`, con su propio `shell`.
+- Para volver atrás solo se conserva lo que escribe `configuration`. Pon `vtp mode transparent` en el `prepare` de cada conmutador, para que sus VLAN estén ahí.
+- Entre dos equipos usa una red con `kind = "link"`: es un cable, como en un armario real.
+- Los nombres de las tarjetas son los del equipo: la primera de `iol-xe` es `Ethernet0/0`.
 
 ### Simulacros en las mismas máquinas
 

@@ -143,6 +143,7 @@ Each image lists its `sources`:
 | `learner`: the learner provides it, because its license prevents sharing it | Those it lists |
 | `container` | `container` |
 | `cloud` | `cloud:<service>` |
+| `simulator`: a device that the network simulator of the learner already has | `simulator:<service>` |
 
 With `learner`, an application must check that the file is a whole disk with the system already installed, and not its installer (`iso`), before using it. If the source has `admitted`, the application calculates the SHA-256 of the file and only accepts those of the list. If it does not match, it must say which files are admitted. Without `admitted`, any disk is. The list makes sure that everyone has the same system, but it has to be updated with each file that the manufacturer publishes.
 
@@ -181,13 +182,36 @@ credentials = { user = "admin", password = "admin" }
 [shell]
 prompt = '[>#] ?$'                          # it waits for a command
 begin = ["enable", "terminal length 0"]     # before any other command
-error = '^%'                                # the command was wrong
+error = '^% '                               # the command was wrong
+answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
+save = ["write memory"]                     # what it has now is not lost when it is turned off
+configuration = "show running-config"       # all that it needs to be again as it is now
 ```
 
-- The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password.
+- The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
+- What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
 - A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error`, and 0 if none does.
 - Only `run` works in the steps, and only `command` and `procedure` in the checks.
+- Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
+- The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
 - An image without `shell` can be in a lab, but no exercise can prepare or check it.
+
+#### Simulators
+
+The license of some devices only lets them run inside the simulator of their manufacturer. The source `simulator` asks for one of them by the name that it has there, and nothing is downloaded:
+
+```toml
+[[sources]]
+kind = "simulator"
+service = "cml"     # Cisco Modeling Labs
+node = "iol-xe"
+```
+
+- All the machines of the lab have to be in the simulator, also the computers that go with the devices, and all of them are used through their console.
+- A simulator does not keep the memory of a device. To go back to a previous state, the application deletes what the device has and gives it the text that `configuration` wrote then. Only what is in that text comes back. In a Cisco switch, for example, the VLANs are in it with `vtp mode transparent`, and the keys of SSH never are.
+- Before saving a lab or keeping one of its states, the application runs `save`.
+- The simulator decides the memory and the processors of each device. Those of the lab only tell the application how much has to be free.
+- The free edition of `cml` turns on 5 devices at once, and 5 more computers. A lab for everyone has to fit in that.
 
 ### Cloud
 

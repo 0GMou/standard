@@ -26,6 +26,7 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         place.steps("prepare", diagnostics);
         place.steps("solve", diagnostics);
         place.objectives(diagnostics);
+        place.credentials(diagnostics);
         dependencies(certification, exercise, diagnostics);
     }
     cycles(certification, diagnostics);
@@ -138,6 +139,20 @@ impl<'a> Place<'a> {
             }
             if let Some(system) = self.system(step, &pointer, diagnostics) {
                 self.support(node, step, system, &pointer, diagnostics);
+            }
+        }
+    }
+
+    /// Only what is reached by its console can ask the application for a password.
+    fn credentials(&self, diagnostics: &mut Vec<Diagnostic>) {
+        for (index, own) in list(&self.document.value["credentials"]).iter().enumerate() {
+            let pointer = format!("/credentials/{index}");
+            if let Some(system) = self.system(own, &pointer, diagnostics)
+                && system != "other"
+            {
+                let arguments = ["credentials", system];
+                let problem = Code::UnsupportedBySystem;
+                diagnostics.push(self.document.diagnostic(problem, &pointer, &arguments));
             }
         }
     }

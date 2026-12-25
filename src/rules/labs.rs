@@ -30,6 +30,14 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
         let keys = [format!("`shell`, `os = {}`", value["os"])];
         diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/shell", &[&keys[0]]));
     }
+    let mut sources = list(&value["sources"]).iter();
+    if let Some(index) = sources.position(|source| source["kind"] == "simulator")
+        && value.get("shell").is_none()
+    {
+        // Nothing can be put inside of what a simulator has, so it is only reached by its console.
+        let pointer = format!("/sources/{index}");
+        diagnostics.push(image.diagnostic(Code::MissingShell, &pointer, &[]));
+    }
     let is_disk = |source: &Value| source["kind"] == "disk" || source["kind"] == "learner";
     if value["initialization"] == "none"
         && value.get("credentials").is_none()
@@ -151,6 +159,10 @@ pub fn source_providers(source: &Value) -> Vec<String> {
         "container" => vec!["container".to_string()],
         "cloud" => vec![format!(
             "cloud:{}",
+            source["service"].as_str().unwrap_or_default()
+        )],
+        "simulator" => vec![format!(
+            "simulator:{}",
             source["service"].as_str().unwrap_or_default()
         )],
         _ => strings(&source["providers"]).map(str::to_string).collect(),

@@ -10,4 +10,4 @@ replace = ''
 [[expected]]
 code = "machine-needed"
 file = "exercises/publish-service.toml"
-line = 42
+line = 43

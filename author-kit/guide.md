@@ -110,6 +110,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
+| A machine that does not start, or whose `root` password nobody knows | `console = ["server"]` in the exercise, and break it in `prepare` |
 | Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
 
 ### The account of the learner in a cloud

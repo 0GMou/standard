@@ -7,6 +7,11 @@ replace = 'standard = "0.2"'
 
 [[expected]]
 code = "newer-key"
+file = "exercises/recover-access.toml"
+line = 6
+
+[[expected]]
+code = "newer-key"
 file = "images/appliance.toml"
 line = 5
 

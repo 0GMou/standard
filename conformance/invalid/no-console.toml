@@ -1,0 +1,25 @@
+description = 'The console of a machine that is only made in environments that do not have it.'
+
+[[changes]]
+file = "images/linux.toml"
+find = '''
+[[sources]]
+kind = "disk"
+providers = ["hyper-v", "kvm", "proxmox"]
+url = "https://example.com/linux-1.0.qcow2"
+format = "qcow2"
+checksum = "sha512:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+size-mib = 300
+
+'''
+replace = ''
+
+[[expected]]
+code = "no-console"
+file = "exercises/recover-access.toml"
+line = 6
+
+[[expected]]
+code = "no-common-provider"
+file = "labs/office.toml"
+line = 1

@@ -1,0 +1,11 @@
+description = 'The console of a machine that does not exist.'
+
+[[changes]]
+file = "exercises/recover-access.toml"
+find = 'console = ["server"]'
+replace = 'console = ["server", "switch"]'
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/recover-access.toml"
+line = 6

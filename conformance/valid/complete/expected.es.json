@@ -125,6 +125,7 @@
   "exercises": {
     "create-network": {
       "block": "network",
+      "console": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [
@@ -163,6 +164,7 @@
     },
     "create-user": {
       "block": "users",
+      "console": [],
       "grading": "by-objective",
       "hints": [
         "Lee la ayuda de `useradd`.",
@@ -268,6 +270,7 @@
     },
     "delete-user": {
       "block": "users",
+      "console": [],
       "grading": "by-objective",
       "hints": [],
       "objectives": [
@@ -305,6 +308,7 @@
     },
     "publish-service": {
       "block": "network",
+      "console": [],
       "deliverable": {
         "checklist": [
           "It says what changed.",
@@ -382,8 +386,54 @@
         "people"
       ]
     },
+    "recover-access": {
+      "block": "users",
+      "console": [
+        "server"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "as-learner": false,
+              "kind": "script",
+              "machine": "server",
+              "retry-seconds": 0,
+              "script": "scripts/member.sh",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "password",
+          "points": 1,
+          "title": "The new password works"
+        }
+      ],
+      "order": 4,
+      "prepare": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo root:$(uuidgen) | chpasswd",
+          "timeout-seconds": 60
+        }
+      ],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "one-server",
+      "scored": true,
+      "solve": [],
+      "statement": "Nobody knows the password of `root` in `server`. Change it to `{{var.user}}-1`.",
+      "title": "Recover the access",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
     "set-permissions": {
       "block": "users",
+      "console": [],
       "grading": "all-or-nothing",
       "hints": [],
       "objectives": [

@@ -229,6 +229,27 @@ The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `c
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
+### Consoles
+
+An exercise about how a machine starts, such as a `root` password that nobody knows or a line of `/etc/fstab` that stops the system, says it with `console`:
+
+```toml
+console = ["server"]
+
+[[prepare]]
+machine = "server"
+run = "echo \"root:$(head -c 18 /dev/urandom | base64)\" | chpasswd"
+```
+
+The application then does this:
+
+- It leaves the menu of the start and what the system says in sight in the serial port of those machines, whatever their image has. The menu waits for ten seconds.
+- After `prepare`, it takes the learner out of them and turns them off and on. Nobody waits for them to start, because maybe they cannot.
+- The learner only has their console, and can turn each one off and on. Once the exercise is achieved, they enter as always.
+- It always restarts them before checking. One that does not answer then fails the objectives that ask it something.
+
+An exercise with `console` can also have `solve`. It runs right after `prepare`, before the machine is turned off, so it only has to undo what `prepare` broke. If an exam shares its machines, those of a console are only used through it until the end.
+
 ### Order
 
 The learner can start with any exercise. The application uses two keys to keep the scenario coherent:

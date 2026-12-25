@@ -32,9 +32,9 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
     }
     let mut sources = list(&value["sources"]).iter();
     if let Some(index) = sources.position(|source| source["kind"] == "simulator")
-        && value.get("shell").is_none()
+        && value["shell"]["configuration"].is_null()
     {
-        // Nothing can be put inside of what a simulator has, so it is only reached by its console.
+        // It is only reached by its console, and that text is all that is kept of it.
         let pointer = format!("/sources/{index}");
         diagnostics.push(image.diagnostic(Code::MissingShell, &pointer, &[]));
     }

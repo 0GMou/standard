@@ -590,7 +590,7 @@ A local user account.
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |
-| `missing-shell` | A `simulator` source needs `os = "other"` and `shell`. |
+| `missing-shell` | A `simulator` source needs `os = "other"` and a `shell` with `configuration`. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `machine-needed` | Say in which machine, because the lab has …. |
 | `cloud-needed` | The lab does not declare `cloud`. |

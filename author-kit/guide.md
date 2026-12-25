@@ -345,12 +345,12 @@ run = "New-ADOrganizationalUnit Sales"
 [[objectives]]
 id = "exists"
 title = "The unit exists"
-checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit -Filter 'Name -eq \"Sales\"').Name", output-equals = "Sales" }]
+checks = [{ kind = "command", machine = "dc1", run = "(Get-ADOrganizationalUnit -Filter 'Name -eq \"Sales\"').Name", output-equals = "Sales", retry-seconds = 60 }]
 ```
 
 - **`restart = true`** goes in the step that needs it. Do not restart in the command itself: the application would not know when it ends.
 - **`$ErrorActionPreference = 'Stop'`** makes a step with several orders fail in the first one that does. Without it only the last one counts.
-- **After creating a domain, wait until it answers**, as in the example.
+- **After creating a domain, wait until it answers**, as in the example. It takes the same each time that the machine starts: `retry-seconds` makes its checks wait for it.
 - **The domain ends in `.test`.** The DNS of Windows Server 2025 does not admit a zone that ends in `.example`: the domain is created without it, no error is shown, and no machine can join it.
 - **The user of the learner and the administrator have the same password in all the machines**, and the application shows it. When the domain is created, those of that machine become its users.
 - **In a machine that belongs to the domain, the learner enters with the user of the machine.** With the desktop, or writing the user of the domain when connecting from a terminal, they enter with the other one.

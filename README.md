@@ -15,7 +15,15 @@ The open format for describing a certification (a complete course) with text fil
 
 ## Validator
 
-It checks a certification without installing the application, and gives the file and line of each problem. Download it from the [releases page](https://github.com/0GMou/standard/releases).
+It checks a certification without installing the application, and gives the file and line of each problem. There is no download yet: there will be one with version 1.0.
+
+Until then, a single command builds it and makes it available in any terminal. It requires [Rust](https://www.rust-lang.org/tools/install) 1.88 or later. Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
+
+```sh
+cargo install --locked --git https://github.com/0GMou/standard
+```
+
+To update it, repeat the command. It is used like this:
 
 ```sh
 validator new my-certification     # create one from the empty template

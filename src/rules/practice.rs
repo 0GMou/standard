@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use super::labs;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -26,6 +27,7 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         place.steps("prepare", diagnostics);
         place.steps("solve", diagnostics);
         place.objectives(diagnostics);
+        place.consoles(lab, diagnostics);
         place.credentials(diagnostics);
         dependencies(certification, exercise, diagnostics);
     }
@@ -176,6 +178,27 @@ impl<'a> Place<'a> {
                 report(Code::UnknownReference, &[kind, "cloud.resources"]);
             }
             Some(_) => {}
+        }
+    }
+
+    /// The machines that are only used through their console.
+    fn consoles(&self, lab: &str, diagnostics: &mut Vec<Diagnostic>) {
+        let consoles: Vec<_> = strings(&self.document.value["console"]).collect();
+        for (index, id) in consoles.iter().enumerate() {
+            if !self.machines.iter().any(|machine| machine["id"] == *id) {
+                let pointer = format!("/console/{index}");
+                let arguments = [id, "[[machines]]"];
+                diagnostics.push(self.document.diagnostic(
+                    Code::UnknownReference,
+                    &pointer,
+                    &arguments,
+                ));
+            }
+        }
+        let providers = labs::providers(self.certification, lab);
+        let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");
+        if !consoles.is_empty() && !providers.is_empty() && providers.iter().all(lacks_it) {
+            diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
         }
     }
 

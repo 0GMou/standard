@@ -86,6 +86,7 @@ A practical exercise.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `console` | list |  | Machines of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
 | `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. Since version 0.3. |
 | `credentials[].machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `credentials[].password` | string | required | Its password, which the statement has to give. |
@@ -549,6 +550,7 @@ A local user account.
 | `home` | string |  | Home directory. Only for `linux` machines. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `name` | string | required | User name. |
+| `password` | string |  | Password with which the user enters. A locked account does not have it. Only for `linux` machines. Since version 0.3. |
 | `shell` | string |  | Login shell. Only for `linux` machines. |
 | `uid` | integer or variable |  | Numeric id. Only for `linux` machines. |
 
@@ -590,6 +592,7 @@ A local user account.
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |
+| `no-console` | No environment of this lab gives the console of a machine: a container and a cloud do not have it. |
 | `missing-shell` | A `simulator` source needs `os = "other"` and a `shell` with `configuration`. |
 | `missing-credentials` | An image without initialization needs `credentials`. |
 | `machine-needed` | Say in which machine, because the lab has …. |

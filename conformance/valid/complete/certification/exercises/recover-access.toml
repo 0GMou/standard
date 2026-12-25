@@ -1,0 +1,14 @@
+block = "users"
+title = "Recover the access"
+order = 4
+scenario = "one-server"
+statement = "Nobody knows the password of `root` in `server`. Change it to `{{var.user}}-1`."
+console = ["server"]
+
+[[prepare]]
+run = "echo root:$(uuidgen) | chpasswd"
+
+[[objectives]]
+id = "password"
+title = "The new password works"
+checks = [{ kind = "user", name = "root", password = "{{var.user}}-1" }]

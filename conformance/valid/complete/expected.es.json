@@ -319,6 +319,70 @@
       ],
       "variables": []
     },
+    "join-network": {
+      "block": "network",
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "cloud-resource",
+              "name": "near",
+              "properties": {},
+              "resource": "network",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "network",
+          "points": 1,
+          "title": "The network exists"
+        },
+        {
+          "checks": [
+            {
+              "contains": "near",
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "path": "/etc/near",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "file",
+          "points": 1,
+          "title": "The server knows it"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "bridge",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "id": "near",
+          "name": "near",
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo near > /etc/near; echo {{resource.near}} {{resource.far}} > /etc/both",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create the network `near`, and write its name in `/etc/near`.",
+      "title": "Join the server to the network",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
     "publish-service": {
       "block": "network",
       "deliverable": {
@@ -604,6 +668,52 @@
       ],
       "release": [],
       "title": "Cloud account",
+      "variables": []
+    },
+    "bridge": {
+      "cloud": {
+        "permissions": [
+          "Create and delete networks"
+        ],
+        "resources": [
+          "network"
+        ],
+        "service": "example-cloud"
+      },
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 2,
+            "minimum": 1
+          },
+          "disk-gib": 10,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 1024,
+            "minimum": 512
+          },
+          "nested-virtualization": false
+        }
+      ],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "cloud:example-cloud",
+        "container",
+        "hyper-v",
+        "kvm",
+        "proxmox"
+      ],
+      "release": [],
+      "title": "One server and the cloud",
       "variables": []
     },
     "office": {
@@ -940,6 +1050,29 @@
     "reference/summary.md": "# Resumen\n\nÓrdenes para gestionar cuentas.\n"
   },
   "scenarios": {
+    "bridge": {
+      "lab": "bridge",
+      "prepare": [
+        {
+          "as-learner": false,
+          "id": "far",
+          "name": "far",
+          "properties": {
+            "range": "10.0.0.0/16"
+          },
+          "resource": "network",
+          "timeout-seconds": 60
+        },
+        {
+          "as-learner": false,
+          "machine": "server",
+          "run": "echo {{resource.far}} > /etc/far",
+          "timeout-seconds": 60
+        }
+      ],
+      "title": "A server that knows the cloud",
+      "variables": []
+    },
     "cloud": {
       "lab": "account",
       "prepare": [

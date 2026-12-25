@@ -146,6 +146,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | One or several Linux machines | As in the example, with more `[[machines]]` and a network in `[[networks]]` |
 | A network that the learner has to configure | A [link without addresses](#a-network-without-addresses) |
 | Working in a cloud | A [lab in the account of the learner](#the-account-of-the-learner-in-a-cloud) |
+| Managing a cloud from a machine, or joining both | A lab with [machines and a cloud](#machines-and-a-cloud-at-once) |
 | A system with a license | A [`learner`](#systems-that-the-learner-provides) source |
 | Something that takes long to prepare, as a cluster | A lab with [`keep-prepared`](#a-lab-that-takes-long-to-prepare) |
 | A key or a license of the learner | [`learner-data`](#data-that-the-learner-provides) in the lab |
@@ -203,6 +204,70 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 - `resources` are the types that the learner can make, with the name that [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html) gives them. Write only the ones that are needed: they are also the permissions. The application refuses those that manage keys or permissions, as `AWS::IAM::Role`.
 - **It can cost money to the learner.** Choose free resources whenever you can, and say it in the statement when they are not.
 - The application only does these labs with `aws`.
+
+### Machines and a cloud at once
+
+```toml
+# labs/bridge.toml
+title = "An office with a part in the cloud"
+
+[cloud]
+service = "aws"
+permissions = ["Create and delete networks and their parts, in one region"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Office and cloud"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# It goes later, so it already knows what the network is called.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Extend the office"
+scenario = "bridge"
+statement = "In the network that `/etc/remote.conf` says, create the part `desks`, with the range `10.60.30.0/24`. Write that range in `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "The part exists"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "The office knows it"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- The machines are made in the computer of the learner, in their server or in a cloud, as those of any lab.
+- **The key of the account does not reach the machines.** If one needs it, the learner copies it from the application and pastes it there. It lasts for an hour. Install in `prepare` the tool that they are going to use.
+- **Beginning an exercise again empties the account and prepares everything again.** What takes long to install goes in `prepare` of the lab, without any `resource`: that way it is only done once.
+- They cannot be used in a mock exam yet.
 
 ### A network without addresses
 

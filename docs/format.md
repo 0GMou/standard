@@ -98,7 +98,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
 | `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
-| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in `properties` |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -256,7 +256,13 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 - The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
-A lab with `cloud` and with machines at the same time is not supported by any application yet.
+A lab can have `cloud` and machines at the same time, for what is managed from a computer or joins both sides:
+
+- The machines run in any environment that can have them, and what the steps with `resource` make is in the account. Each check looks at its own side.
+- The steps run in the order in which they are written, whichever side they are for. The `run` of one that comes later can name with `{{resource.id}}` what another one has made.
+- The application does not take the key of the account to the machines. If an exercise needs it there, the learner copies it from the application. A machine that has to reach the account needs a network with `internet`.
+- Going back to a previous state empties the account, so the machines go back to their beginning too, and everything is prepared again. If `prepare` of the lab makes no `resource`, their beginning is how it leaves them, and it does not run again.
+- A mock exam with one of these labs is not supported by any application yet.
 
 An image of a provider can have a larger disk than the one that a machine asks for. Then the machine has the disk of the image, and costs what that disk costs.
 
@@ -266,7 +272,7 @@ The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `c
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 

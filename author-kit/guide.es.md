@@ -146,6 +146,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una o varias máquinas Linux | Como en el ejemplo, con más `[[machines]]` y una red en `[[networks]]` |
 | Una red que el alumno debe configurar | Un [enlace sin direcciones](#una-red-sin-direcciones) |
 | Trabajar en una nube | Un [laboratorio en la cuenta del alumno](#la-cuenta-del-alumno-en-una-nube) |
+| Gestionar una nube desde una máquina, o unir las dos | Un laboratorio con [máquinas y nube](#máquinas-y-nube-a-la-vez) |
 | Un sistema con licencia | Una fuente [`learner`](#sistemas-que-aporta-el-alumno) |
 | Algo que tarda en prepararse, como un clúster | Un laboratorio con [`keep-prepared`](#un-laboratorio-que-tarda-en-prepararse) |
 | Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
@@ -203,6 +204,70 @@ checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desk
 - `resources` son los tipos que el alumno puede crear, con el nombre que les da [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-template-resource-type-ref.html). Pon solo los necesarios: son también sus permisos. La aplicación rechaza los que gestionan claves o permisos, como `AWS::IAM::Role`.
 - **Puede costar dinero al alumno.** Elige recursos gratuitos siempre que puedas, y dilo en el enunciado cuando no lo sean.
 - La aplicación solo hace estos laboratorios con `aws`.
+
+### Máquinas y nube a la vez
+
+```toml
+# labs/bridge.toml
+title = "Una oficina con parte en la nube"
+
+[cloud]
+service = "aws"
+permissions = ["Crear y borrar redes y sus partes, en una región"]
+resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+
+[[networks]]
+id = "office"
+cidr = "10.50.0.0/24"
+internet = true
+
+[[machines]]
+id = "desk"
+image = "debian"
+cpus = { minimum = 1, ideal = 2 }
+memory-mib = { minimum = 512, ideal = 1024 }
+disk-gib = 8
+interfaces = [{ network = "office" }]
+```
+
+```toml
+# scenarios/bridge.toml
+title = "Oficina y nube"
+lab = "bridge"
+
+[[prepare]]
+resource = "AWS::EC2::VPC"
+id = "remote"
+name = "remote"
+properties = { CidrBlock = "10.60.0.0/16" }
+
+# Va después, así que ya sabe cómo se llama la red.
+[[prepare]]
+run = "echo 'network = {{resource.remote}}' > /etc/remote.conf"
+```
+
+```toml
+# exercises/extend-office.toml
+block = "accounts"
+title = "Ampliar la oficina"
+scenario = "bridge"
+statement = "En la red que dice `/etc/remote.conf`, crea la parte `desks`, con el rango `10.60.30.0/24`. Escribe ese rango en `/etc/remote-range`."
+
+[[objectives]]
+id = "desks"
+title = "La parte existe"
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::Subnet", name = "desks", properties = { CidrBlock = "10.60.30.0/24" } }]
+
+[[objectives]]
+id = "range"
+title = "La oficina la conoce"
+checks = [{ kind = "file", path = "/etc/remote-range", contains = "10.60.30.0/24" }]
+```
+
+- Las máquinas se crean en el equipo del alumno, en su servidor o en una nube, como las de cualquier laboratorio.
+- **La clave de la cuenta no llega a las máquinas.** Si hace falta en una, el alumno la copia desde la aplicación y la pega allí. Dura una hora. Instala en `prepare` la herramienta que vaya a usar.
+- **Al volver a empezar un ejercicio se vacía la cuenta y se prepara todo otra vez.** Lo que tarda en instalarse va en el `prepare` del laboratorio, sin ningún `resource`: así solo se hace una vez.
+- Todavía no se pueden usar en un simulacro.
 
 ### Una red sin direcciones
 

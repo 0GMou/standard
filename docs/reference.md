@@ -400,7 +400,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
 | `file` | reference to file |  | File to copy to the machine, inside files/. |
-| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the properties of others. |
+| `id` | string |  | Identifier of `resource`, to write `{{resource.id}}` in the `properties` and the `run` of other steps. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |

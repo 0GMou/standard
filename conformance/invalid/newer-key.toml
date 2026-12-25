@@ -54,3 +54,13 @@ line = 56
 code = "newer-key"
 file = "certification.toml"
 line = 25
+
+[[expected]]
+code = "newer-key"
+file = "scenarios/bridge.toml"
+line = 5
+
+[[expected]]
+code = "newer-key"
+file = "exercises/join-network.toml"
+line = 7

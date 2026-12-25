@@ -79,11 +79,12 @@ fn text(certification: &Certification, language: Option<&str>, path: &str) -> Va
     json!(translated.unwrap_or(&certification.texts[path]))
 }
 
-/// Writes the machine of an action when the lab has only one.
+/// Writes the machine of an action that happens in one, when the lab has only that one.
 fn fill_machine(action: &mut Value, machines: &[Value]) {
     if let [only] = machines
         && action.get("machine").is_none()
         && action["kind"] != "cloud-resource"
+        && action.get("resource").is_none()
     {
         action["machine"] = only["id"].clone();
     }

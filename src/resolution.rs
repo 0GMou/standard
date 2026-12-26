@@ -10,7 +10,7 @@ use crate::certification::{Certification, list};
 use crate::expansion;
 use crate::folder::{Kind, MANIFEST};
 use crate::rules::providers;
-use crate::schema::{self, Node};
+use crate::structure;
 use crate::text;
 use crate::translation;
 
@@ -24,7 +24,7 @@ pub fn resolve(certification: &Certification, language: Option<&str>) -> Value {
             .and_then(|language| certification.translations.get(language))
             .and_then(|translation| translation.documents.get(&path));
         if let Some(translated) = translated {
-            translation::apply(Node::root(name), &mut value, &translated.value);
+            translation::apply(structure::root(name), &mut value, &translated.value);
         }
         if let Some(language) = language {
             move_files(certification, language, name, &mut value);
@@ -100,26 +100,30 @@ fn moved_files(certification: &Certification, language: &str, text: &str) -> Str
 /// Puts the translated images, videos and downloads in the place of the original ones.
 fn move_files(certification: &Certification, language: &str, name: &str, value: &mut Value) {
     let mut changes = Vec::new();
-    schema::visit(Node::root(name), value, &mut |pointer, value, nodes| {
-        let has = |keyword, expected: &str| {
-            schema::keyword(nodes, keyword).is_some_and(|found| found == expected)
-        };
-        let new = |text: &Value| {
-            let text = text.as_str().unwrap_or_default();
-            json!(moved_files(certification, language, text))
-        };
-        if has("x-ref", "asset") {
-            let path = value.as_str().unwrap_or_default();
-            let translated = translated_file(certification, language, path);
-            changes.extend(translated.map(|path| (pointer.to_string(), json!(path))));
-        } else if has("x-text", "markdown") {
-            let new = match value {
-                Value::Array(texts) => texts.iter().map(new).collect(),
-                text => new(text),
+    structure::visit(
+        structure::root(name),
+        value,
+        &mut |pointer, value, nodes| {
+            let has = |keyword, expected: &str| {
+                structure::keyword(nodes, keyword).is_some_and(|found| found == expected)
             };
-            changes.push((pointer.to_string(), new));
-        }
-    });
+            let new = |text: &Value| {
+                let text = text.as_str().unwrap_or_default();
+                json!(moved_files(certification, language, text))
+            };
+            if has("x-ref", "asset") {
+                let path = value.as_str().unwrap_or_default();
+                let translated = translated_file(certification, language, path);
+                changes.extend(translated.map(|path| (pointer.to_string(), json!(path))));
+            } else if has("x-text", "markdown") {
+                let new = match value {
+                    Value::Array(texts) => texts.iter().map(new).collect(),
+                    text => new(text),
+                };
+                changes.push((pointer.to_string(), new));
+            }
+        },
+    );
     for (pointer, new) in changes {
         *value.pointer_mut(&pointer).expect("it has been visited") = new;
     }

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::certification::strings;
 use crate::diagnostic::{Code, Language, Severity};
-use crate::schema::{Node, keyword, plain};
+use crate::structure::{self, Node, keyword, plain};
 
 /// Order in which an author needs the files.
 const FILES: [&str; 11] = [
@@ -32,7 +32,7 @@ pub fn write() -> String {
          The meaning of the format is in [format.md](format.md).\n",
     );
     for name in FILES {
-        section(&mut text, Node::root(name), 2);
+        section(&mut text, structure::root(name), 2);
         definitions(&mut text, name);
     }
     text.push_str("\n## Steps and checks\n");
@@ -43,7 +43,7 @@ pub fn write() -> String {
 
 /// Definitions that deserve their own section have a title.
 fn definitions(text: &mut String, name: &str) {
-    let root = Node::root(name);
+    let root = structure::root(name);
     let mut names: Vec<_> = root.schema["$defs"]
         .as_object()
         .into_iter()

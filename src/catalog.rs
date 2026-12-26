@@ -13,7 +13,7 @@ use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
 use crate::document::Document;
 use crate::folder::{self, MANIFEST};
 use crate::resolution;
-use crate::schema;
+use crate::structure;
 
 pub const CATALOG: &str = "catalog.toml";
 pub const INDEX: &str = "index.json";
@@ -41,7 +41,7 @@ pub fn read(root: &Path) -> Report {
     };
     match unsupported_standard(&manifest) {
         Some(problem) => diagnostics.push(problem),
-        None => diagnostics.extend(schema::validate("catalog", &manifest)),
+        None => diagnostics.extend(structure::validate("catalog", &manifest)),
     }
 
     let mut entries = Vec::new();

@@ -13,7 +13,7 @@ pub mod network;
 pub mod reference;
 pub mod resolution;
 mod rules;
-mod schema;
+mod structure;
 pub mod template;
 pub mod text;
 mod translation;

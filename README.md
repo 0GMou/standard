@@ -39,12 +39,12 @@ To check a repository on GitHub on every change, add this step to a workflow, af
 
 ## Development
 
-The structure of the files is only in `schemas/`. The validator, the default values, the translations and the reference come from there. `src/` has the rules that a schema cannot express.
+The structure of the files is only in `schemas/`. The validator, the default values, the translations and the reference come from there. `src/` has the rules that a schema cannot express, and `crates/schema/` a library, which knows nothing of certifications, that checks a value against a schema.
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
 cargo run -- reference > docs/reference.md   # after changing a schema or a message
 ```
 

@@ -10,7 +10,7 @@ use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
 use crate::document::Document;
 use crate::folder::{self, Kind, MANIFEST, Role};
 use crate::rules;
-use crate::schema::{self, Node};
+use crate::structure;
 use crate::{SUPPORTED_STANDARD, Support, support, version};
 
 #[derive(Debug)]
@@ -196,10 +196,10 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     if has_errors(diagnostics) {
         return None;
     }
-    schema::apply_defaults(Node::root("certification"), &mut manifest.value);
+    structure::apply_defaults(structure::root("certification"), &mut manifest.value);
     for (kind, documents) in &mut data {
         for document in documents.values_mut() {
-            schema::apply_defaults(Node::root(kind.schema()), &mut document.value);
+            structure::apply_defaults(structure::root(kind.schema()), &mut document.value);
         }
     }
     Some(Certification {
@@ -225,8 +225,8 @@ fn structure(
     standard: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let root = Node::root(name);
-    for pointer in schema::drop_own_keys(root, &mut document.value) {
+    let root = structure::root(name);
+    for pointer in structure::drop_own_keys(root, &mut document.value) {
         report_newer(
             document,
             &pointer,
@@ -234,9 +234,9 @@ fn structure(
             diagnostics,
         );
     }
-    diagnostics.extend(schema::validate(name, document));
-    schema::visit(root, &document.value, &mut |pointer, _, nodes| {
-        let since = schema::keyword(nodes, "x-since").and_then(Value::as_str);
+    diagnostics.extend(structure::validate(name, document));
+    structure::visit(root, &document.value, &mut |pointer, _, nodes| {
+        let since = structure::keyword(nodes, "x-since").and_then(Value::as_str);
         report_newer(document, pointer, newer(since, standard), diagnostics);
     });
 }

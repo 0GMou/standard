@@ -10,7 +10,7 @@ use serde_json::Value;
 use crate::certification::list;
 use crate::diagnostic::Code;
 use crate::network::Network;
-use crate::schema::{self, Node, plain};
+use crate::structure::{self, Node, plain};
 use crate::text::{self, Placeholder};
 
 /// The variables of the groups that a document uses.
@@ -240,11 +240,11 @@ pub fn check(
     report: &mut dyn FnMut(&str, Code, &str),
 ) {
     let mut reported = BTreeSet::new();
-    schema::visit(node, value, &mut |pointer, value, nodes| {
+    structure::visit(node, value, &mut |pointer, value, nodes| {
         let Some(text) = value.as_str() else {
             return;
         };
-        if schema::keyword(nodes, "x-regex").is_some()
+        if structure::keyword(nodes, "x-regex").is_some()
             && values.longest(text) <= 2 * super::variables::VALUE_LIMIT
             && !(text::placeholders(text).next().is_some() && admits_any(text))
         {
@@ -258,7 +258,7 @@ pub fn check(
                 }
             }
         }
-        let range = schema::keyword(nodes, "x-range").map(list);
+        let range = structure::keyword(nodes, "x-range").map(list);
         if let Some([lowest, highest]) = range
             && let Some(name) = text::single_variable(text)
             && let Some(kind) = values.get(name).and_then(|variable| variable["type"].as_str())

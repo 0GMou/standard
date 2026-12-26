@@ -14,12 +14,12 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: windows-latest
+          - os: windows-2025
             target: x86_64-pc-windows-msvc
             program: validator.exe
             package: validator-windows-x86-64.zip
           # Without shared libraries, so that it works on any distribution.
-          - os: ubuntu-latest
+          - os: ubuntu-26.04
             target: x86_64-unknown-linux-musl
             program: validator
             package: validator-linux-x86-64.tar.gz
@@ -30,7 +30,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Pack with the license
@@ -39,10 +40,11 @@ jobs:
           cp "target/${{ matrix.target }}/release/${{ matrix.program }}" LICENSE package/
           cd package
           case "${{ matrix.package }}" in
-            *.zip) 7z a "../${{ matrix.package }}" . ;;
+            # The one of Windows also makes this kind.
+            *.zip) "$SYSTEMROOT/System32/tar.exe" -acf "../${{ matrix.package }}" * ;;
             *) tar -czf "../${{ matrix.package }}" * ;;
           esac
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.package }}
           path: ${{ matrix.package }}
@@ -51,7 +53,7 @@ jobs:
   publish:
     needs: build
     if: github.event_name == 'release'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     env:
@@ -61,7 +63,7 @@ jobs:
     steps:
       # Nothing is published before 1.0.
       - run: case "$TAG" in v0.* | 0.*) exit 1 ;; esac
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
           path: packages

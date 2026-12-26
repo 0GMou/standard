@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+pub use schema::join;
 use serde_json::{Map, Value};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
@@ -70,11 +71,6 @@ impl Document {
             ..Diagnostic::of_file(code, self.file.clone(), arguments)
         }
     }
-}
-
-/// Adds a key to a JSON pointer.
-pub fn join(pointer: &str, key: &str) -> String {
-    format!("{pointer}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
 type Positions = HashMap<String, (usize, usize)>;

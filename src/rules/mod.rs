@@ -19,7 +19,7 @@ use crate::certification::{Certification, are_enough, list, newer, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
-use crate::schema::{self, Node};
+use crate::structure;
 use crate::text::{self, Placeholder, TextProblem};
 
 pub fn check(certification: &Certification) -> Vec<Diagnostic> {
@@ -94,14 +94,14 @@ fn document_rules(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let certification = known.certification;
-    schema::visit(
-        Node::root(name),
+    structure::visit(
+        structure::root(name),
         &document.value,
         &mut |pointer, value, nodes| {
             if let Value::Array(items) = value {
                 duplicate_ids(document, pointer, items, diagnostics);
             }
-            if schema::keyword(nodes, "x-text").is_some_and(|kind| kind == "markdown") {
+            if structure::keyword(nodes, "x-text").is_some_and(|kind| kind == "markdown") {
                 let texts = match value {
                     Value::Array(items) => items.iter().enumerate().collect(),
                     single => vec![(usize::MAX, single)],
@@ -124,7 +124,7 @@ fn document_rules(
             let Some(text) = value.as_str() else {
                 return;
             };
-            if schema::keyword(nodes, "x-regex").is_some() {
+            if structure::keyword(nodes, "x-regex").is_some() {
                 // A variable can be in the place of a letter or in that of a number. Where its values are
                 // known, all of them are tried.
                 let mut problem =
@@ -133,7 +133,7 @@ fn document_rules(
                     diagnostics.push(document.diagnostic(code, pointer, &[&limit]));
                 }
             }
-            let Some(target) = schema::keyword(nodes, "x-ref").and_then(Value::as_str) else {
+            let Some(target) = structure::keyword(nodes, "x-ref").and_then(Value::as_str) else {
                 return;
             };
             let in_manifest = match target {
@@ -353,8 +353,8 @@ impl Scope<'_> {
     /// Checks every text of a document. The title is shown before the values exist.
     fn check(&self, name: &str, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
         let nothing = Scope::default();
-        schema::visit(
-            Node::root(name),
+        structure::visit(
+            structure::root(name),
             &document.value,
             &mut |pointer, value, _| {
                 let Some(text) = value.as_str() else {

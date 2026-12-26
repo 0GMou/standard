@@ -7,7 +7,7 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::{self, Role};
 use crate::rules::{markdown, questions};
-use crate::schema::{self, Node};
+use crate::structure;
 use crate::translation;
 
 pub fn check(
@@ -16,7 +16,7 @@ pub fn check(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let own_language = &certification.manifest.value["language"];
-    let tag = Node::root("certification")
+    let tag = structure::root("certification")
         .resolve("#/properties/language")
         .schema;
     let tag =
@@ -24,7 +24,7 @@ pub fn check(
     let total = certification.texts.len()
         + certification
             .documents()
-            .map(|(name, _, document)| translation::count(Node::root(name), &document.value))
+            .map(|(name, _, document)| translation::count(structure::root(name), &document.value))
             .sum::<usize>();
     for path in &certification.files {
         if let Role::Translation(_, original) = folder::role(path)
@@ -64,7 +64,7 @@ pub fn check(
                 continue;
             };
             let mut value = original.value.clone();
-            let outcome = translation::apply(Node::root(name), &mut value, &document.value);
+            let outcome = translation::apply(structure::root(name), &mut value, &document.value);
             translated += outcome.translated;
             let is_whole = outcome.mismatches.is_empty();
             for mismatch in outcome.mismatches {
@@ -76,8 +76,8 @@ pub fn check(
             }
             if is_whole {
                 // What the original must meet, the translation must too.
-                let translated = |pointer: &str| schema::by_ids(&value, pointer);
-                for problem in schema::problems(name, &value) {
+                let translated = |pointer: &str| structure::by_ids(&value, pointer);
+                for problem in structure::problems(name, &value) {
                     let pointer = translated(&problem.pointer);
                     // The rest is of the original, which may already have its defaults.
                     if document.has(&pointer) {

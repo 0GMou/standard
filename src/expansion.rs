@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use crate::certification::{Certification, list, strings};
 use crate::document::join;
 use crate::folder::Kind;
-use crate::schema::{self, Node};
+use crate::structure;
 use crate::text::{self, Placeholder};
 
 /// Expands the checks of an objective. Returns each one with the position, in the list, of the check
@@ -53,8 +53,8 @@ pub fn mismatched_parameters(certification: &Certification, check: &Value) -> Ve
 
 fn fill(check: &Value, parameters: &Map<String, Value>) -> Value {
     let mut expressions = BTreeSet::new();
-    schema::visit(Node::check(), check, &mut |pointer, _, nodes| {
-        if schema::keyword(nodes, "x-regex").is_some() {
+    structure::visit(structure::check(), check, &mut |pointer, _, nodes| {
+        if structure::keyword(nodes, "x-regex").is_some() {
             expressions.insert(pointer.to_string());
         }
     });

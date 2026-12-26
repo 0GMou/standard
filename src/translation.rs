@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::diagnostic::Code;
 use crate::document::join;
-use crate::schema::{self, Node};
+use crate::structure::{self, Node};
 use crate::text;
 
 pub struct Mismatch {
@@ -49,7 +49,7 @@ fn walk(
         });
     };
     let last = pointer.rsplit('/').next().unwrap_or_default().to_string();
-    if let Some(kind) = schema::keyword(nodes, "x-text") {
+    if let Some(kind) = structure::keyword(nodes, "x-text") {
         let is_text = match (&*original, translation) {
             (Value::String(_), Value::String(text)) => !text.is_empty(),
             (Value::Array(_), Value::Array(items)) => items.iter().all(Value::is_string),
@@ -81,12 +81,12 @@ fn walk(
         let pointer = join(pointer, key);
         let target = match &mut *original {
             Value::Object(original) => original.get_mut(key).map(|value| {
-                let nodes = schema::entry(nodes, key, value);
+                let nodes = structure::entry(nodes, key, value);
                 (nodes, value)
             }),
             Value::Array(items) => {
                 let item = items.iter_mut().find(|item| item["id"] == **key);
-                item.map(|value| (schema::item(nodes, value), value))
+                item.map(|value| (structure::item(nodes, value), value))
             }
             _ => None,
         };
@@ -127,9 +127,9 @@ fn gaps(value: &Value) -> Vec<&str> {
 /// How many texts of a document can be translated.
 pub fn count(root: Node, document: &Value) -> usize {
     let mut total = 0;
-    schema::visit(root, document, &mut |_, value, nodes| {
+    structure::visit(root, document, &mut |_, value, nodes| {
         let is_empty = value.as_array().is_some_and(Vec::is_empty);
-        if schema::keyword(nodes, "x-text").is_some() && !is_empty {
+        if structure::keyword(nodes, "x-text").is_some() && !is_empty {
             total += 1;
         }
     });

@@ -12,7 +12,7 @@ use crate::document::Document;
 use crate::folder::{self, Kind};
 use crate::graph;
 use crate::network::{Network, last_host};
-use crate::schema::{Node, plain};
+use crate::structure::{self, plain};
 use crate::text::{self, Placeholder};
 
 /// Bytes that a value can have.
@@ -82,7 +82,7 @@ pub fn check<'a>(
             let report = &mut |pointer: &str, code, detail: &str| {
                 diagnostics.push(document.diagnostic(code, pointer, &[detail]));
             };
-            let node = Node::root(name);
+            let node = structure::root(name);
             values::check(node, &document.value, &scope.values, expressions, report);
         }
         if lab.is_some() {

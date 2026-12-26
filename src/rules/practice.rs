@@ -14,7 +14,7 @@ use crate::expansion;
 use crate::folder::Kind;
 use crate::graph;
 use crate::resolution;
-use crate::schema::{self, Node, plain};
+use crate::structure::{self, Node, plain};
 use crate::text::{self, Placeholder};
 
 pub fn check<'a>(
@@ -195,8 +195,8 @@ impl<'a> Place<'a> {
             }
             return;
         }
-        schema::visit(node, action, &mut |inner, _, nodes| {
-            if schema::keyword(nodes, "x-os").is_some_and(|only| only != system) {
+        structure::visit(node, action, &mut |inner, _, nodes| {
+            if structure::keyword(nodes, "x-os").is_some_and(|only| only != system) {
                 report(inner.trim_start_matches('/'));
             }
         });
@@ -221,7 +221,7 @@ impl<'a> Place<'a> {
     }
 
     fn steps(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
-        let node = Node::root("common").resolve("#/$defs/step");
+        let node = structure::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
             if step.get("resource").is_some() && key == "release" {
@@ -395,7 +395,7 @@ impl<'a> Place<'a> {
                         diagnostics.push(self.document.diagnostic(code, &pointer, &[detail]));
                     };
                     let report_ = &mut |_: &str, code, detail: &str| report(code, detail);
-                    values::check(Node::check(), &check, values, expressions, report_);
+                    values::check(structure::check(), &check, values, expressions, report_);
                     if reused && let Some(limit) = too_long(values.longest(&check.to_string())) {
                         report(Code::TooComplex, &limit);
                     }
@@ -412,7 +412,7 @@ impl<'a> Place<'a> {
             if let Some(entries) = plain.as_object_mut() {
                 entries.remove("parameters");
             }
-            let problems = schema::validate_check(&plain);
+            let problems = structure::validate_check(&plain);
             for problem in &problems {
                 let refs = problem.refs();
                 diagnostics.push(self.document.diagnostic(problem.code, pointer, &refs));
@@ -430,7 +430,7 @@ impl<'a> Place<'a> {
         let Some(system) = self.system(check, pointer, diagnostics) else {
             return;
         };
-        self.support(Node::check(), check, system, pointer, diagnostics);
+        self.support(structure::check(), check, system, pointer, diagnostics);
         if let Some(from) = check["from"].as_str() {
             let found = self.machines.iter().find(|machine| machine["id"] == from);
             let problem = match found {

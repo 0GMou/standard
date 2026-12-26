@@ -39,12 +39,12 @@ Para revisar un repositorio de GitHub en cada cambio, añade este paso a un work
 
 ## Desarrollo
 
-La estructura de los archivos está solo en `schemas/`. De ahí salen el validador, los valores por defecto, las traducciones y la referencia. En `src/` están las reglas que un esquema no puede expresar.
+La estructura de los archivos está solo en `schemas/`. De ahí salen el validador, los valores por defecto, las traducciones y la referencia. En `src/` están las reglas que un esquema no puede expresar, y en `crates/schema/` una librería, que no sabe nada de certificaciones, que comprueba un valor con un esquema.
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
 cargo run -- reference > docs/reference.md   # al cambiar un esquema o un mensaje
 ```
 

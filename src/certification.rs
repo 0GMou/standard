@@ -1,6 +1,7 @@
 //! Reads a certification from its folder.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -37,6 +38,19 @@ pub struct Report {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+/// Texts and values of a certification that an application has to have in memory.
+const TEXTS_LIMIT_MIB: usize = 64;
+const VALUES_LIMIT: usize = 1_000_000;
+const LANGUAGES_LIMIT: usize = 100;
+/// Errors after which no more are looked for: whoever has so many cannot read them.
+const ENOUGH_ERRORS: usize = 10_000;
+
+/// Whether there is no use in looking for more errors.
+pub(crate) fn are_enough(diagnostics: &[Diagnostic]) -> bool {
+    diagnostics.len() >= ENOUGH_ERRORS
+        && diagnostics.iter().filter(|found| found.is_error()).count() >= ENOUGH_ERRORS
+}
+
 /// Reads and checks a certification. The meaning is only checked when the structure is right.
 pub fn check(root: &Path) -> Report {
     let mut diagnostics = Vec::new();
@@ -56,7 +70,7 @@ pub fn check(root: &Path) -> Report {
 
 fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification> {
     // The version goes first: another version may have other files and other rules.
-    let manifest = if root.join(MANIFEST).is_file() {
+    let manifest = if fs::symlink_metadata(root.join(MANIFEST)).is_ok() {
         match folder::read_text(root, MANIFEST).and_then(|text| Document::parse(MANIFEST, &text)) {
             Ok(manifest) => Some(manifest),
             Err(diagnostic) => {
@@ -90,7 +104,11 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
         Kind::ALL.map(|kind| (kind, BTreeMap::new())).into();
     let mut texts = BTreeMap::new();
     let mut translations: BTreeMap<String, Translation> = BTreeMap::new();
+    let (mut size, mut values) = (0, manifest.as_ref().map_or(0, Document::len));
     for path in &files {
+        if are_enough(diagnostics) {
+            return None;
+        }
         let role = folder::role(path);
         if let Some(since) = newer(folder::since(path), standard) {
             diagnostics.push(Diagnostic::of_file(Code::NewerKey, path, &[path, since]));
@@ -109,6 +127,12 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
                 continue;
             }
         };
+        size += text.len();
+        if size > TEXTS_LIMIT_MIB << 20 {
+            let limit = format!("texts <= {TEXTS_LIMIT_MIB} MiB");
+            diagnostics.push(Diagnostic::of_file(Code::TooComplex, MANIFEST, &[&limit]));
+            return None;
+        }
         if !path.ends_with(".toml") {
             match role {
                 Role::Translation(language, original) => {
@@ -128,6 +152,12 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
                 continue;
             }
         };
+        values += document.len();
+        if values > VALUES_LIMIT {
+            let limit = format!("values <= {VALUES_LIMIT}");
+            diagnostics.push(Diagnostic::of_file(Code::TooComplex, MANIFEST, &[&limit]));
+            return None;
+        }
         match role {
             Role::Data(kind, id) => {
                 let mut document = document;
@@ -140,6 +170,10 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
             }
             _ => unreachable!("every other role is not TOML"),
         }
+    }
+    if translations.len() > LANGUAGES_LIMIT {
+        let limit = format!("languages <= {LANGUAGES_LIMIT}");
+        diagnostics.push(Diagnostic::of_file(Code::TooComplex, MANIFEST, &[&limit]));
     }
     for id in data[&Kind::Lesson].keys() {
         let text = format!("lessons/{id}.md");

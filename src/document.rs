@@ -41,6 +41,16 @@ impl Document {
         })
     }
 
+    /// How many values it has.
+    pub fn len(&self) -> usize {
+        self.positions.len()
+    }
+
+    /// Whether something is written there.
+    pub fn has(&self, pointer: &str) -> bool {
+        self.positions.contains_key(pointer)
+    }
+
     /// Position of a value, or of the closest one that contains it.
     pub fn position(&self, pointer: &str) -> (usize, usize) {
         let mut pointer = pointer;
@@ -123,14 +133,28 @@ fn float(text: &str) -> Value {
 pub struct Lines<'a> {
     source: &'a str,
     starts: Vec<usize>,
+    /// Characters before each piece of the source, so that a very long line is not counted again for
+    /// everything that is in it.
+    counted: Vec<usize>,
 }
+
+/// Bytes of each piece.
+const PIECE: usize = 256;
 
 impl<'a> Lines<'a> {
     pub fn new(source: &'a str) -> Self {
         let breaks = source.match_indices('\n').map(|(at, _)| at + 1);
+        let mut total = 0;
+        let pieces = source.as_bytes().chunks(PIECE).map(|piece| {
+            let before = total;
+            total += characters(piece);
+            before
+        });
+        let counted = pieces.collect();
         Lines {
             source,
             starts: std::iter::once(0).chain(breaks).collect(),
+            counted,
         }
     }
 
@@ -138,6 +162,43 @@ impl<'a> Lines<'a> {
         let offset = offset.min(self.source.len());
         let line = self.starts.partition_point(|start| *start <= offset);
         let start = self.starts[line - 1];
-        (line, self.source[start..offset].chars().count() + 1)
+        (line, self.before(offset) - self.before(start) + 1)
+    }
+
+    /// Characters before an offset.
+    fn before(&self, offset: usize) -> usize {
+        let piece = offset / PIECE;
+        let counted = self.counted.get(piece).copied();
+        // The end of the source can be the beginning of a piece that does not exist.
+        let (counted, start) = match counted {
+            Some(counted) => (counted, piece * PIECE),
+            None => (0, 0),
+        };
+        counted + characters(&self.source.as_bytes()[start..offset])
+    }
+}
+
+/// Characters that begin in some bytes of UTF-8.
+fn characters(bytes: &[u8]) -> usize {
+    bytes.iter().filter(|byte| **byte & 0xc0 != 0x80).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn positions_count_characters_in_lines_of_any_length() {
+        let source = format!("one\n{}\nñ=1", "ñandú ".repeat(200));
+        let lines = Lines::new(&source);
+        for (offset, _) in source.char_indices().chain([(source.len(), ' ')]) {
+            let before = &source[..offset];
+            let start = before.rfind('\n').map_or(0, |at| at + 1);
+            let expected = (
+                before.matches('\n').count() + 1,
+                before[start..].chars().count() + 1,
+            );
+            assert_eq!(lines.position(offset), expected);
+        }
     }
 }

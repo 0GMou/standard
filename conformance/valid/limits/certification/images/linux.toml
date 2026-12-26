@@ -1,0 +1,12 @@
+title = "Linux"
+os = "linux"
+architecture = "x86-64"
+initialization = "cloud-init"
+
+[[sources]]
+kind = "disk"
+providers = ["kvm"]
+url = "https://example.com/linux.qcow2"
+format = "qcow2"
+checksum = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+size-mib = 1

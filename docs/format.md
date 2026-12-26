@@ -36,10 +36,29 @@ This document says what a certification means. The keys of each file are in the 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
 - The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter.
-- Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed.
+- Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed, nor two names that only differ in their capitals. A path has up to 200 characters.
 - Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
 - Paths inside the files start at the root of the certification: `assets/network.svg`.
 - Changing an id loses the learner's progress in that item.
+
+### Limits
+
+Anyone can publish a certification, so there is a limit for everything that could leave an application without memory or without an answer. They are far from what a real one needs, and the [reference](reference.md) has those of each key. The validator reports the rest as `too-complex`:
+
+| What | Limit |
+| --- | --- |
+| Files and folders | 10,000 |
+| Text files, all together | 64 MiB |
+| Values in the TOML files, all together | 1,000,000 |
+| Languages of the translations | 100 |
+| Variables that a document can use | 1,000 |
+| A value of a variable, also when it is composed of others | 32 KiB |
+| Texts composed of others, one inside another | 32 |
+| A text or a file, once its variables are replaced | Twice the size that its file can have |
+| The checks, once those of `checks/` are in the place of each `use` | 64 MiB |
+| Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
+
+An application that reads a certification without the validator must have limits too.
 
 ## Versions
 
@@ -106,7 +125,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
 - `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
-- `distinct-from` prevents two variables of the group from having the same value.
+- `distinct-from` prevents two variables of the group from having the same value. They need enough values for it (`impossible-range`).
 
 ### Where they are used
 
@@ -130,7 +149,7 @@ They are written without spaces. Any other text between `{{` and `}}` is left as
 Two groups used together cannot repeat the name of a variable. Lessons, exams, images and titles of files do not admit variables, because they are shown before the values exist.
 
 - In a command, the value is inserted as it is. Quote it when it can contain spaces.
-- In a regular expression, the value is escaped, so it only matches itself.
+- In a regular expression, the value is escaped, so it only matches itself. The expression has to be right with every value that it can have, also when the variable is inside brackets or says how many times something is repeated.
 - A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
 
@@ -146,7 +165,7 @@ An application must save the generated values, together with the exact version o
 
 `minimum` is not negotiable: without that amount free, the application must not start the lab, and must say what is missing. `ideal` is the most it needs to give.
 
-Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. An `interface` without `address` receives one from the application.
+Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. The range of a network has to be one with every value of its variables, have an address for each of its machines (`no-room`), and leave alone those that every computer keeps for itself, such as 127.0.0.0/8 or 169.254.0.0/16 (`reserved-network`). It can be one of the internet, to imitate a provider, but an application must not change with it how the computer of the learner reaches the real one. An `interface` without `address` receives one from the application.
 
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
@@ -460,6 +479,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
+- A right answer has something written, because a blank one is never right, and a wrong choice of `decoys` cannot be the same as a right one. A translation must meet this too.
 
 ## Exams
 
@@ -474,7 +494,7 @@ An exam is divided into sections. Each one takes all its questions and exercises
 - Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam (`not-shareable`).
 - When it is handed in or the time ends, the application must stop the learner's access and freeze the labs before checking them.
 - `computer-offline` needs the learner to accept it. If they do not, the application cuts only the lab.
-- `scored = false` marks items that do not count. The learner must not be told during the exam.
+- `scored = false` marks items that do not count. The learner must not be told during the exam. Whatever is picked at random, each section needs something that counts (`nothing-scored`).
 - `deliverable` is written work that the learner reviews with a checklist. It never changes the score.
 
 ### Score
@@ -496,7 +516,7 @@ An exam is divided into sections. Each one takes all its questions and exercises
 4. Breaking a `tool-limits` with `on-breach = "fail"` leaves the exercise, or the whole exam, with a result of 0.
 5. The result of a section is its points divided by the points it could give, without the items with `scored = false`, and never less than 0. A section where nothing counts is left out.
 6. The result of the exam is the same division over all the sections together. If they have `weight`, it is the average of their results with those weights.
-7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding, and no section with a `minimum` has a lower result than that percentage.
+7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding, and no section with a `minimum` has a lower result than that percentage. `score` is higher than `minimum`, because with the same one a blank exam would pass.
 
 Real exams do not always publish how they calculate their scale. `official = false` tells the learner that the pass mark is an estimate.
 
@@ -534,6 +554,8 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.
+- What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions.
+- An entry that an application cannot read does not leave the learner without the others.
 - A certification is identified by the address of its catalog and its id. Two catalogs can use the same id.
 
 ## Safety

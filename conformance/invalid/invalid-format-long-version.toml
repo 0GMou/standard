@@ -1,0 +1,11 @@
+description = 'A version with more digits than any application can compare.'
+
+[[changes]]
+file = "certification.toml"
+find = 'version = "1.2.3"'
+replace = 'version = "99999999999999999999.2.3"'
+
+[[expected]]
+code = "invalid-format"
+file = "certification.toml"
+line = 3

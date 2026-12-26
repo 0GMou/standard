@@ -1,0 +1,414 @@
+{
+  "certification": {
+    "authors": [],
+    "blocks": [
+      {
+        "id": "all",
+        "title": "All"
+      }
+    ],
+    "description": "What looks wrong and is right.",
+    "id": "limits",
+    "image": "assets/card.svg",
+    "language": "en",
+    "learner-data": [],
+    "license": "Apache-2.0",
+    "sources": [],
+    "standard": "0.2",
+    "syllabus": [],
+    "title": "Limits",
+    "version": "0.0.0"
+  },
+  "exams": {
+    "scale": {
+      "allowed-material": [],
+      "duration-minutes": 1,
+      "feedback": "blocks",
+      "internet": "allowed",
+      "navigation": "free",
+      "order": 0,
+      "pass": {
+        "maximum": 10,
+        "minimum": -10,
+        "official": false,
+        "score": 0
+      },
+      "pausable": false,
+      "reboot": false,
+      "sections": [
+        {
+          "count": 2,
+          "exercises": [],
+          "id": "all",
+          "questions": [
+            "set"
+          ],
+          "shuffle": true,
+          "title": "All"
+        }
+      ],
+      "shared-machines": false,
+      "sources": [],
+      "timer": "floating",
+      "title": "Exam with a scale below zero",
+      "tool-limits": []
+    }
+  },
+  "exercises": {
+    "make": {
+      "apply": [],
+      "block": "all",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "file",
+              "machine": "one",
+              "matches": "^[0-9]{{{var.first}}}$",
+              "path": "/tmp/file",
+              "retry-seconds": 0
+            },
+            {
+              "exists": true,
+              "kind": "file",
+              "machine": "one",
+              "matches": "^[^b-{{var.letter}}]+$",
+              "path": "/tmp/file",
+              "retry-seconds": 0
+            },
+            {
+              "kind": "port",
+              "machine": "one",
+              "open": false,
+              "port": "{{var.port}}",
+              "protocol": "tcp",
+              "retry-seconds": 0
+            },
+            {
+              "as-learner": false,
+              "exit-code": 255,
+              "kind": "command",
+              "machine": "one",
+              "retry-seconds": 0,
+              "run": "exit 255",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is written"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "two",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "one",
+          "restart": false,
+          "run": "head -c {{var.first}} /dev/zero | tr '\\0' 1 > /tmp/file",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Write {{var.first}} digits in `/tmp/file`.",
+      "title": "Make a file",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "remove": {
+      "apply": [],
+      "block": "all",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "grading": "by-objective",
+      "hints": [],
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": false,
+              "kind": "file",
+              "machine": "one",
+              "path": "/tmp/file",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is not there"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "make"
+      ],
+      "revision": 1,
+      "scenario": "two",
+      "scored": true,
+      "solve": [],
+      "statement": "Remove `/tmp/file`.",
+      "title": "Remove the file",
+      "tool-limits": [],
+      "undoes": [
+        "make"
+      ],
+      "variables": []
+    }
+  },
+  "images": {
+    "linux": {
+      "architecture": "x86-64",
+      "initialization": "cloud-init",
+      "os": "linux",
+      "sources": [
+        {
+          "checksum": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "format": "qcow2",
+          "kind": "disk",
+          "packaging": "none",
+          "providers": [
+            "kvm"
+          ],
+          "size-mib": 1,
+          "url": "https://example.com/linux.qcow2"
+        }
+      ],
+      "title": "Linux"
+    }
+  },
+  "labs": {
+    "two": {
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 1,
+            "minimum": 1
+          },
+          "disk-gib": 1,
+          "extra-disks": [],
+          "id": "one",
+          "image": "linux",
+          "interfaces": [
+            {
+              "network": "office"
+            },
+            {
+              "address": "203.0.113.1",
+              "network": "provider"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 256,
+            "minimum": 256
+          },
+          "nested-virtualization": false,
+          "pages": []
+        },
+        {
+          "cpus": {
+            "ideal": 1,
+            "minimum": 1
+          },
+          "disk-gib": 1,
+          "extra-disks": [],
+          "id": "two",
+          "image": "linux",
+          "interfaces": [
+            {
+              "address": "203.0.113.2",
+              "network": "provider"
+            }
+          ],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 256,
+            "minimum": 256
+          },
+          "nested-virtualization": false,
+          "pages": []
+        }
+      ],
+      "networks": [
+        {
+          "cidr": "{{var.office}}",
+          "id": "office",
+          "internet": false,
+          "kind": "ip"
+        },
+        {
+          "cidr": "203.0.113.0/30",
+          "id": "provider",
+          "internet": false,
+          "kind": "ip"
+        }
+      ],
+      "prepare": [],
+      "providers": [
+        "kvm"
+      ],
+      "release": [],
+      "title": "Two machines",
+      "variables": [
+        "values"
+      ]
+    }
+  },
+  "lessons": {},
+  "modules": [
+    "exam",
+    "floating-timer",
+    "lab-map",
+    "practice",
+    "tests"
+  ],
+  "questions": {
+    "set": {
+      "block": "all",
+      "covers": [],
+      "order": 0,
+      "questions": [
+        {
+          "accepted": [
+            "2"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "counts",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "How much is 1 + 1?"
+        },
+        {
+          "accepted": [
+            "4"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "also-counts",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "How much is 2 + 2?"
+        },
+        {
+          "accepted": [
+            "6"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "trial",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": false,
+          "text": "How much is 3 + 3?"
+        }
+      ],
+      "title": "Questions",
+      "together": false,
+      "variables": []
+    }
+  },
+  "reference": {},
+  "scenarios": {
+    "two": {
+      "lab": "two",
+      "prepare": [],
+      "title": "Two machines",
+      "variables": []
+    }
+  },
+  "standard": "0.3",
+  "variables": {
+    "values": {
+      "digits": {
+        "characters": "digits",
+        "distinct-from": [],
+        "length": 2,
+        "type": "string"
+      },
+      "first": {
+        "distinct-from": [
+          "second",
+          "third",
+          "fourth"
+        ],
+        "maximum": 4,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "fourth": {
+        "distinct-from": [],
+        "maximum": 4,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "letter": {
+        "distinct-from": [],
+        "type": "choice",
+        "values": [
+          "c",
+          "d"
+        ]
+      },
+      "office": {
+        "type": "text",
+        "value": "10.{{var.first}}{{var.second}}.0.0/16"
+      },
+      "port": {
+        "type": "text",
+        "value": "80{{var.digits}}"
+      },
+      "second": {
+        "distinct-from": [
+          "third",
+          "fourth"
+        ],
+        "maximum": 4,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "third": {
+        "distinct-from": [
+          "fourth"
+        ],
+        "maximum": 4,
+        "minimum": 1,
+        "type": "integer"
+      }
+    }
+  }
+}

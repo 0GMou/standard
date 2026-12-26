@@ -13,10 +13,11 @@
     "scenario": { "description": "File name in scenarios/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "scenario" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
     "statement": { "description": "What the learner must achieve.", "$ref": "common.schema.json#/$defs/markdown" },
-    "minutes": { "description": "Estimated time.", "type": "integer", "minimum": 1 },
+    "minutes": { "description": "Estimated time.", "type": "integer", "minimum": 1, "maximum": 10080 },
     "requires": {
       "description": "Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps.",
       "type": "array",
+      "maxItems": 100,
       "uniqueItems": true,
       "default": [],
       "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
@@ -24,6 +25,7 @@
     "undoes": {
       "description": "Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later.",
       "type": "array",
+      "maxItems": 100,
       "uniqueItems": true,
       "default": [],
       "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
@@ -85,6 +87,7 @@
       "description": "What is graded.",
       "type": "array",
       "minItems": 1,
+      "maxItems": 100,
       "items": {
         "title": "Objective",
         "type": "object",
@@ -94,7 +97,7 @@
           "id": { "description": "Identifier, unique in the exercise.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "What the learner sees as achieved or failed.", "$ref": "common.schema.json#/$defs/title" },
           "advice": { "description": "What to review when it is not achieved. It is shown with the reasons, so it can be about the solution.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/markdown" },
-          "points": { "description": "Points when all its checks pass.", "type": "number", "exclusiveMinimum": 0, "default": 1 },
+          "points": { "description": "Points when all its checks pass.", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "default": 1 },
           "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" }
         }
       }

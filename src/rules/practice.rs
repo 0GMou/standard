@@ -4,16 +4,26 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::labs;
+use super::values::{self, Expressions, Values};
+use super::variables::{self, Lengths};
+use super::{labs, too_long};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::expansion;
 use crate::folder::Kind;
+use crate::graph;
 use crate::resolution;
-use crate::schema::{self, Node};
+use crate::schema::{self, Node, plain};
+use crate::text::{self, Placeholder};
 
-pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+pub fn check<'a>(
+    certification: &'a Certification,
+    lengths: &Lengths<'a>,
+    expressions: &mut Expressions,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let mut sizes = Sizes::new(certification);
     for (id, lab) in &certification.data[&Kind::Lab] {
         let place = Place::new(certification, lab, id);
         place.steps("prepare", diagnostics);
@@ -29,13 +39,69 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         place.steps("prepare", diagnostics);
         place.steps("solve", diagnostics);
         place.steps("apply", diagnostics);
-        place.objectives(diagnostics);
+        if sizes.admit(exercise, diagnostics) {
+            let values = variables::values(certification, lengths, exercise);
+            place.objectives(&values, expressions, diagnostics);
+        }
         place.consoles(lab, diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
         dependencies(certification, exercise, diagnostics);
     }
     cycles(certification, diagnostics);
+}
+
+/// How much the reused checks take once they are in the place of those that use them.
+struct Sizes<'a> {
+    /// Bytes of each file of checks, and times that each parameter is in it.
+    files: BTreeMap<&'a str, (usize, BTreeMap<String, usize>)>,
+    total: usize,
+}
+
+const EXPANDED_LIMIT_MIB: usize = 64;
+
+impl<'a> Sizes<'a> {
+    fn new(certification: &'a Certification) -> Self {
+        let checks = certification.data[&Kind::Check].iter();
+        let files = checks.map(|(id, document)| {
+            let content = document.value["checks"].to_string();
+            let mut times = BTreeMap::new();
+            for (placeholder, _) in text::placeholders(&content) {
+                if let Placeholder::Parameter(name) = placeholder {
+                    *times.entry(name.to_string()).or_default() += 1;
+                }
+            }
+            (id.as_str(), (content.len(), times))
+        });
+        Sizes {
+            files: files.collect(),
+            total: 0,
+        }
+    }
+
+    /// Adds the checks of an exercise. Returns whether they can still be looked at.
+    fn admit(&mut self, exercise: &Document, diagnostics: &mut Vec<Diagnostic>) -> bool {
+        let limit = EXPANDED_LIMIT_MIB << 20;
+        let was_right = self.total <= limit;
+        let objectives = list(&exercise.value["objectives"]).iter();
+        for check in objectives.flat_map(|objective| list(&objective["checks"])) {
+            let used = check["use"].as_str().and_then(|id| self.files.get(id));
+            let Some((size, times)) = used else {
+                continue;
+            };
+            let filled = times.iter().map(|(name, times)| {
+                let value = check["with"].get(name).map(plain);
+                value.map_or(0, |value| value.len()).saturating_mul(*times)
+            });
+            self.total = filled.fold(self.total + size, usize::saturating_add);
+        }
+        if was_right && self.total > limit {
+            let limit = format!("checks <= {EXPANDED_LIMIT_MIB} MiB");
+            let problem = exercise.diagnostic(Code::TooComplex, "/objectives", &[&limit]);
+            diagnostics.push(problem);
+        }
+        self.total <= limit
+    }
 }
 
 /// What takes the place of the system in a machine that has none.
@@ -299,7 +365,12 @@ impl<'a> Place<'a> {
         }
     }
 
-    fn objectives(&self, diagnostics: &mut Vec<Diagnostic>) {
+    fn objectives(
+        &self,
+        values: &Values,
+        expressions: &mut Expressions,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
             let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
@@ -318,7 +389,16 @@ impl<'a> Place<'a> {
             for (origin, check) in expansion::expand(self.certification, checks) {
                 if !wrong.contains(&origin) {
                     let reused = checks[origin].get("use").is_some();
-                    self.check(&check, reused, &pointer_of(origin), diagnostics);
+                    let pointer = pointer_of(origin);
+                    self.check(&check, reused, &pointer, diagnostics);
+                    let mut report = |code, detail: &str| {
+                        diagnostics.push(self.document.diagnostic(code, &pointer, &[detail]));
+                    };
+                    let report_ = &mut |_: &str, code, detail: &str| report(code, detail);
+                    values::check(Node::check(), &check, values, expressions, report_);
+                    if reused && let Some(limit) = too_long(values.longest(&check.to_string())) {
+                        report(Code::TooComplex, &limit);
+                    }
                     self.unknown_uses(&check, &pointer_of(origin), diagnostics);
                 }
             }
@@ -398,49 +478,56 @@ fn dependencies(
 /// An exercise goes after those it requires. One that undoes another goes after it and after every
 /// exercise that requires it. There must be an order that meets all of this.
 fn cycles(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
-    let exercises = &certification.data[&Kind::Exercise];
-    let mut later: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for (id, exercise) in exercises {
-        for required in strings(&exercise.value["requires"]) {
-            later.entry(required).or_default().insert(id);
+    let exercises: Vec<_> = certification.data[&Kind::Exercise].iter().collect();
+    let at: BTreeMap<&str, usize> = exercises
+        .iter()
+        .enumerate()
+        .map(|(index, (id, _))| (id.as_str(), index))
+        .collect();
+    // Who requires each one, and who undoes it.
+    let related = |key: &str| {
+        let mut related = vec![BTreeSet::new(); exercises.len()];
+        for (index, (_, exercise)) in exercises.iter().enumerate() {
+            for other in strings(&exercise.value[key]).filter_map(|id| at.get(id)) {
+                related[*other].insert(index);
+            }
         }
-        for undone in strings(&exercise.value["undoes"]) {
-            later.entry(undone).or_default().insert(id);
-            for (other, value) in exercises {
-                if other != id && strings(&value.value["requires"]).any(|name| name == undone) {
-                    later.entry(other).or_default().insert(id);
-                }
+        related
+    };
+    let (required, undone) = (related("requires"), related("undoes"));
+    // Those that come after each one. After the exercises, one more node for each: the moment in which
+    // all those that require it are done.
+    let mut later = vec![Vec::new(); 2 * exercises.len()];
+    for index in 0..exercises.len() {
+        let (before, after) = (&required[index], &undone[index]);
+        later[index].extend(before.iter().chain(after));
+        let done = exercises.len() + index;
+        later[done].extend(after);
+        // One that also requires what it undoes does not wait for itself.
+        let mut both = before.intersection(after);
+        let alone = both.next().filter(|_| both.next().is_none());
+        for other in before {
+            match alone == Some(other) {
+                true => later[*other].extend(after.iter().filter(|next| *next != other)),
+                false => later[*other].push(done),
             }
         }
     }
-    let reachable = |start: &str| {
-        let mut seen = BTreeSet::new();
-        let mut pending = vec![start];
-        while let Some(current) = pending.pop() {
-            for next in later.get(current).into_iter().flatten() {
-                if seen.insert(*next) {
-                    pending.push(next);
-                }
-            }
-        }
-        seen
-    };
-    let mut reported = BTreeSet::new();
-    for (id, exercise) in exercises {
-        let after = reachable(id);
-        if !after.contains(id.as_str()) || reported.contains(id.as_str()) {
+    for mut component in graph::components(&later) {
+        if !graph::is_cycle(&later, &component) {
             continue;
         }
-        let cycle: BTreeSet<&str> = after
-            .into_iter()
-            .filter(|other| reachable(other).contains(id.as_str()))
+        component.sort_unstable();
+        component.retain(|index| *index < exercises.len());
+        let names: Vec<_> = component
+            .iter()
+            .map(|index| exercises[*index].0.as_str())
             .collect();
-        let names = cycle.iter().copied().collect::<Vec<_>>().join(", ");
+        let exercise = exercises[component[0]].1;
         let key = match list(&exercise.value["requires"]).is_empty() {
             true => "/undoes",
             false => "/requires",
         };
-        diagnostics.push(exercise.diagnostic(Code::DependencyCycle, key, &[&names]));
-        reported.extend(cycle);
+        diagnostics.push(exercise.diagnostic(Code::DependencyCycle, key, &[&names.join(", ")]));
     }
 }

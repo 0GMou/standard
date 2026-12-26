@@ -6,8 +6,8 @@ use crate::certification::Certification;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::{self, Role};
-use crate::rules::markdown;
-use crate::schema::Node;
+use crate::rules::{markdown, questions};
+use crate::schema::{self, Node};
 use crate::translation;
 
 pub fn check(
@@ -66,12 +66,29 @@ pub fn check(
             let mut value = original.value.clone();
             let outcome = translation::apply(Node::root(name), &mut value, &document.value);
             translated += outcome.translated;
+            let is_whole = outcome.mismatches.is_empty();
             for mismatch in outcome.mismatches {
                 diagnostics.push(document.diagnostic(
                     mismatch.code,
                     &mismatch.pointer,
                     &[&mismatch.detail],
                 ));
+            }
+            if is_whole {
+                // What the original must meet, the translation must too.
+                let translated = |pointer: &str| schema::by_ids(&value, pointer);
+                for problem in schema::problems(name, &value) {
+                    let pointer = translated(&problem.pointer);
+                    // The rest is of the original, which may already have its defaults.
+                    if document.has(&pointer) {
+                        let refs = problem.refs();
+                        diagnostics.push(document.diagnostic(problem.code, &pointer, &refs));
+                    }
+                }
+                questions::choices(&value, &mut |pointer| {
+                    let pointer = translated(pointer);
+                    diagnostics.push(document.diagnostic(Code::DuplicateValue, &pointer, &[]));
+                });
             }
             for (pointer, text) in outcome.markdown {
                 for problem in markdown(certification, &text, used) {

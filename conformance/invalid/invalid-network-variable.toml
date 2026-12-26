@@ -1,0 +1,22 @@
+description = 'A range that with some values is not a network.'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = 'title = "A server and an empty machine"'
+replace = '''title = "A server and an empty machine"
+variables = ["people"]'''
+
+[[changes]]
+file = "labs/rollout.toml"
+find = 'cidr = "10.80.0.0/24"'
+replace = 'cidr = "10.{{var.number}}.0.0/16"'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = ', address = "10.80.0.20"'
+replace = ''
+
+[[expected]]
+code = "invalid-network"
+file = "labs/rollout.toml"
+line = 6

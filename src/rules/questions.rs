@@ -1,37 +1,75 @@
 //! Questions: that their answers exist, and that they can be answered.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 
-use crate::certification::{Certification, list, strings};
+use super::values::Values;
+use crate::certification::{list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
-use crate::folder::Kind;
-use crate::schema::plain;
 use crate::text;
 
-pub fn check(
-    certification: &Certification,
-    document: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
+pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
+    choices(&document.value, &mut |pointer| {
+        diagnostics.push(document.diagnostic(Code::DuplicateValue, pointer, &[]));
+    });
     for (index, question) in list(&document.value["questions"]).iter().enumerate() {
         let mut report = |code, key: &str, arguments: &[&str]| {
             let pointer = format!("/questions/{index}/{key}");
             diagnostics.push(document.diagnostic(code, &pointer, arguments));
         };
         answers(question, &mut report);
+        let gaps_ = list(&question["gaps"]).iter().enumerate();
+        let of_gaps = gaps_.map(|(position, gap)| (format!("gaps/{position}/accepted"), gap));
+        for (key, owner) in of_gaps.chain([("accepted".to_string(), question)]) {
+            for (position, answer) in strings(&owner["accepted"]).enumerate() {
+                if values.can_be_blank(answer) {
+                    report(
+                        Code::InvalidFormat,
+                        &format!("{key}/{position}"),
+                        &[answer, r"\S"],
+                    );
+                }
+            }
+        }
         match question["kind"].as_str().unwrap_or_default() {
             "number" => {
                 let value = question["value"].as_str();
-                if let Some(value) =
-                    value.filter(|value| !is_number(certification, document, value))
-                {
+                if let Some(value) = value.filter(|value| !is_number(values, value)) {
                     report(Code::NotANumber, "value", &[value]);
                 }
             }
             "gaps" => gaps(question, &mut report),
             "hotspot" => areas(question, &mut report),
             _ => {}
+        }
+    }
+}
+
+/// Wrong choices that are the same as a right one: whoever answers could not tell them apart. It also
+/// looks at a set that is already translated.
+pub fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
+    for (index, question) in list(&set["questions"]).iter().enumerate() {
+        let is_exact = question["case-sensitive"] == true;
+        let mut compare = |right: Vec<&str>, decoys: &Value, pointer: String| {
+            let seen = |text: &str| match is_exact {
+                true => text.trim().to_string(),
+                false => text.trim().to_lowercase(),
+            };
+            let right: BTreeSet<_> = right.into_iter().map(seen).collect();
+            for (position, decoy) in strings(decoys).enumerate() {
+                if right.contains(&seen(decoy)) {
+                    report(&format!("{pointer}/decoys/{position}"));
+                }
+            }
+        };
+        let pairs = list(&question["pairs"]).iter();
+        let right = pairs.filter_map(|pair| pair["right"].as_str()).collect();
+        compare(right, &question["decoys"], format!("/questions/{index}"));
+        for (position, gap) in list(&question["gaps"]).iter().enumerate() {
+            let pointer = format!("/questions/{index}/gaps/{position}");
+            compare(strings(&gap["accepted"]).collect(), &gap["decoys"], pointer);
         }
     }
 }
@@ -69,26 +107,11 @@ fn answers(question: &Value, report: &mut Report) {
 }
 
 /// Whether a text is a variable that always has a number.
-fn is_number(certification: &Certification, document: &Document, text: &str) -> bool {
-    let Some(name) = text::single_variable(text) else {
-        return false;
-    };
-    let mut groups = strings(&document.value["variables"]);
-    let variable =
-        groups.find_map(|group| certification.get(Kind::Variables, group)?.value.get(name));
-    let is_number = |value: &Value| plain(value).parse::<f64>().is_ok();
-    match variable {
-        // It is told with the rest of the variables.
-        None => true,
-        Some(variable) => match variable["type"].as_str().unwrap_or_default() {
-            "integer" => true,
-            "choice" => list(&variable["values"]).iter().all(is_number),
-            "lookup" => variable["values"]
-                .as_object()
-                .is_some_and(|values| values.values().all(is_number)),
-            _ => false,
-        },
-    }
+fn is_number(values: &Values, text: &str) -> bool {
+    text::single_variable(text).is_some_and(|name| {
+        // One that does not exist is told with the rest of the variables.
+        values.get(name).is_none() || values.numbers(name).is_some()
+    })
 }
 
 fn gaps(question: &Value, report: &mut Report) {

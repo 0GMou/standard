@@ -1,0 +1,11 @@
+description = 'A time that no clock can count.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'duration-minutes = 120'
+replace = 'duration-minutes = 9223372036854775807'
+
+[[expected]]
+code = "out-of-range"
+file = "exams/final.toml"
+line = 3

@@ -1,5 +1,4 @@
 use std::env;
-use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
@@ -104,7 +103,7 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
             let catalog::Report { index, diagnostics } = catalog::read(folder);
             report(&mut output, &diagnostics, Language::default(), options.json)?;
             if let Some(index) = &index {
-                fs::write(folder.join(catalog::INDEX), index)?;
+                catalog::write_index(folder, index)?;
             }
             Ok(index.is_some())
         }

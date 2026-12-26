@@ -317,10 +317,33 @@ pub fn apply_defaults(root: Node, value: &mut Value) {
 
 /// Checks the structure of a file.
 pub fn validate(name: &str, document: &Document) -> Vec<Diagnostic> {
-    diagnose(&VALIDATORS[name], Node::root(name), &document.value)
+    problems(name, &document.value)
         .into_iter()
         .map(|problem| document.diagnostic(problem.code, &problem.pointer, &problem.refs()))
         .collect()
+}
+
+/// The problems of the structure of a value.
+pub fn problems(name: &str, value: &Value) -> Vec<Problem> {
+    diagnose(&VALIDATORS[name], Node::root(name), value)
+}
+
+/// The place in a translation of something of the original: its lists of tables are tables by id.
+pub fn by_ids(original: &Value, pointer: &str) -> String {
+    let mut value = original;
+    let mut result = String::new();
+    for part in pointer.split('/').skip(1) {
+        let next = match value {
+            Value::Array(items) => part.parse().ok().and_then(|at: usize| items.get(at)),
+            value => value.get(part),
+        };
+        let id = next
+            .filter(|_| value.is_array())
+            .and_then(|item| item["id"].as_str());
+        result = format!("{result}/{}", id.unwrap_or(part));
+        value = next.unwrap_or(&Value::Null);
+    }
+    result
 }
 
 /// Checks the structure of a check whose parameters have been replaced.
@@ -409,7 +432,9 @@ fn translate(root: Node, error: &ValidationError) -> Vec<Problem> {
         ValidationErrorKind::MinLength { limit: n } => limit(format!("length >= {n}")),
         ValidationErrorKind::MaxLength { limit: n } => limit(format!("length <= {n}")),
         ValidationErrorKind::MinItems { limit: n } => limit(format!("items >= {n}")),
+        ValidationErrorKind::MaxItems { limit: n } => limit(format!("items <= {n}")),
         ValidationErrorKind::MinProperties { limit: n } => limit(format!("items >= {n}")),
+        ValidationErrorKind::MaxProperties { limit: n } => limit(format!("items <= {n}")),
         ValidationErrorKind::Minimum { limit: n } => limit(format!(">= {n}")),
         ValidationErrorKind::Maximum { limit: n } => limit(format!("<= {n}")),
         ValidationErrorKind::ExclusiveMinimum { limit: n } => limit(format!("> {n}")),
@@ -418,7 +443,12 @@ fn translate(root: Node, error: &ValidationError) -> Vec<Problem> {
         | ValidationErrorKind::OneOfNotValid { .. }
         | ValidationErrorKind::OneOfMultipleValid { .. }) => {
             let keys = alternatives(root, error);
-            if keys.is_empty() {
+            let range = schema_of(root, error).map(|schema| &schema["x-range"]);
+            if let Some(Value::Array(range)) = range
+                && error.instance().is_i64()
+            {
+                limit(format!("{} - {}", range[0], range[1]))
+            } else if keys.is_empty() {
                 let expected = "`integer`, `{{var.name}}`".to_string();
                 problem(Code::WrongType, &pointer, &[expected])
             } else if matches!(kind, ValidationErrorKind::OneOfMultipleValid { .. }) {

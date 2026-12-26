@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 use crate::diagnostic::{Code, Diagnostic};
@@ -10,6 +11,9 @@ pub const MANIFEST: &str = "certification.toml";
 const MIB: u64 = 1024 * 1024;
 const TEXT_LIMIT_MIB: u64 = 1;
 const BINARY_LIMIT_MIB: u64 = 50;
+/// Files and folders of a certification.
+const FILES_LIMIT: usize = 10_000;
+const PATH_LIMIT: usize = 200;
 
 /// Kinds of data file. Each one has a folder and a schema.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -215,7 +219,15 @@ fn is_id(text: &str) -> bool {
 /// Lists the files of a certification, rejecting what could leave the folder or fail in some system.
 pub fn list(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> BTreeSet<String> {
     let mut files = BTreeSet::new();
-    walk(root, "", &mut files, diagnostics);
+    let mut seen = 0;
+    walk(root, "", &mut files, &mut seen, diagnostics);
+    // Some systems would take both for the same file.
+    let mut names = BTreeSet::new();
+    for path in &files {
+        if !names.insert(path.to_lowercase()) {
+            diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[]));
+        }
+    }
     files
 }
 
@@ -223,6 +235,7 @@ fn walk(
     folder: &Path,
     prefix: &str,
     files: &mut BTreeSet<String>,
+    seen: &mut usize,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let entries = match fs::read_dir(folder) {
@@ -233,6 +246,12 @@ fn walk(
         }
     };
     for entry in entries.flatten() {
+        *seen += 1;
+        if *seen > FILES_LIMIT {
+            let limit = format!("files <= {FILES_LIMIT}");
+            diagnostics.push(Diagnostic::of_file(Code::TooComplex, MANIFEST, &[&limit]));
+            return;
+        }
         let name = entry.file_name().to_string_lossy().into_owned();
         let path = format!("{prefix}{name}");
         let mut report = |code, arguments: &[&str]| {
@@ -246,14 +265,12 @@ fn walk(
         if !is_portable(&path, &name) || !(kind.is_file() || kind.is_dir()) {
             report(Code::UnsafePath, &[]);
         } else if kind.is_dir() {
-            walk(&entry.path(), &format!("{path}/"), files, diagnostics);
+            let inside = format!("{path}/");
+            walk(&entry.path(), &inside, files, seen, diagnostics);
         } else if role(&path) == Role::Unknown {
             report(Code::UnexpectedFile, &[]);
         } else {
-            let limit = match is_loose(&path) {
-                true => BINARY_LIMIT_MIB,
-                false => TEXT_LIMIT_MIB,
-            };
+            let limit = limit(&path);
             if entry.metadata().map_or(0, |data| data.len()) > limit * MIB {
                 report(Code::FileTooLarge, &[&limit.to_string()]);
             } else {
@@ -261,6 +278,20 @@ fn walk(
             }
         }
     }
+}
+
+/// Largest size of a file, in MiB.
+fn limit(path: &str) -> u64 {
+    match is_loose(path) {
+        true => BINARY_LIMIT_MIB,
+        false => TEXT_LIMIT_MIB,
+    }
+}
+
+/// The same limit in bytes. What a text or a file has inside cannot pass it either once its variables
+/// are replaced.
+pub fn largest(path: &str) -> usize {
+    (limit(path) * MIB) as usize
 }
 
 /// Names that mean the same in Windows, Linux and macOS.
@@ -278,12 +309,31 @@ fn is_portable(path: &str, name: &str) -> bool {
             || matches!(c, '-' | '_' | '.')
             || (capitals && c.is_ascii_uppercase())
     };
-    !reserved && !name.starts_with('.') && !name.ends_with('.') && name.chars().all(allowed)
+    let is_short = path.len() <= PATH_LIMIT;
+    is_short
+        && !reserved
+        && !name.starts_with('.')
+        && !name.ends_with('.')
+        && name.chars().all(allowed)
 }
 
+/// Reads a text without following links, nor reading more than what it can have.
 pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
-    let bytes = fs::read(root.join(path))
-        .map_err(|_| Diagnostic::of_file(Code::MissingFile, path, &[path]))?;
+    let missing = |_| Diagnostic::of_file(Code::MissingFile, path, &[path]);
+    let full = root.join(path);
+    if !fs::symlink_metadata(&full).map_err(missing)?.is_file() {
+        return Err(Diagnostic::of_file(Code::UnsafePath, path, &[]));
+    }
+    let limit = limit(path);
+    let mut bytes = Vec::new();
+    let file = fs::File::open(&full).map_err(missing)?;
+    file.take(limit * MIB + 1)
+        .read_to_end(&mut bytes)
+        .map_err(missing)?;
+    if bytes.len() as u64 > limit * MIB {
+        let limit = limit.to_string();
+        return Err(Diagnostic::of_file(Code::FileTooLarge, path, &[&limit]));
+    }
     String::from_utf8(bytes).map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))
 }
 
@@ -313,8 +363,10 @@ mod tests {
         ] {
             assert!(admits(path), "{path}");
         }
+        let long = format!("files/{}", "a".repeat(PATH_LIMIT));
         for path in [
             "",
+            &long,
             "/etc/passwd",
             "../certification.toml",
             "files/../../outside",

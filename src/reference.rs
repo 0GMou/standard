@@ -96,6 +96,9 @@ fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
             None => String::new(),
         };
         let mut meaning = get("description").map(plain).unwrap_or_default();
+        if let Some(limits) = limits(&nodes) {
+            let _ = write!(meaning, " {limits}");
+        }
         if get("x-text").is_some() {
             meaning.push_str(" Translatable.");
         }
@@ -130,6 +133,22 @@ fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
             }
         }
     }
+}
+
+/// How much a value admits, when it is more than what anyone would write by accident.
+fn limits(nodes: &[Node]) -> Option<String> {
+    let get = |name: &str| keyword(nodes, name);
+    if let Some(range) = get("x-range").and_then(Value::as_array) {
+        return Some(format!("From {} to {}.", range[0], range[1]));
+    }
+    if let Some(most) = get("maximum") {
+        return Some(match get("minimum") {
+            Some(least) => format!("From {least} to {most}."),
+            None => format!("Up to {most}."),
+        });
+    }
+    let most = get("maxItems").or_else(|| get("maxProperties"))?;
+    Some(format!("Up to {most} items."))
 }
 
 fn value(nodes: &[Node]) -> String {

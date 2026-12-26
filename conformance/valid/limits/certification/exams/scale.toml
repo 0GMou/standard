@@ -1,0 +1,9 @@
+title = "Exam with a scale below zero"
+duration-minutes = 1
+pass = { score = 0, minimum = -10, maximum = 10, official = false }
+
+[[sections]]
+id = "all"
+title = "All"
+questions = ["set"]
+count = 2

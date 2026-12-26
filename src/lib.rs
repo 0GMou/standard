@@ -7,6 +7,7 @@ pub mod diagnostic;
 mod document;
 mod expansion;
 pub mod folder;
+mod graph;
 pub mod guide;
 pub mod network;
 pub mod reference;

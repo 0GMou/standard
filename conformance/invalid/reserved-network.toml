@@ -1,0 +1,11 @@
+description = 'A network that every computer keeps for itself.'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = 'cidr = "10.80.0.0/24"'
+replace = 'cidr = "0.0.0.0/0"'
+
+[[expected]]
+code = "reserved-network"
+file = "labs/rollout.toml"
+line = 5

@@ -1,0 +1,11 @@
+description = 'A regular expression that is not right with the values of its variable.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'arguments = "-u {{var.number}}"'
+replace = 'arguments = "[t-{{var.team}}]"'
+
+[[expected]]
+code = "invalid-regex"
+file = "exercises/create-user.toml"
+line = 36

@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::practice::EMPTY;
+use super::values::Values;
+use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -12,13 +14,19 @@ use crate::folder::Kind;
 use crate::network::Network;
 use crate::text;
 
-pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+pub fn check<'a>(
+    certification: &'a Certification,
+    lengths: &Lengths<'a>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     for image in certification.data[&Kind::Image].values() {
         image_rules(image, diagnostics);
         installation_rules(certification, image, diagnostics);
     }
     for (id, lab) in &certification.data[&Kind::Lab] {
-        lab_rules(certification, id, lab, diagnostics);
+        let values = variables::values(certification, lengths, lab);
+        ranges(lab, &values, diagnostics);
+        lab_rules(certification, id, lab, &values, diagnostics);
     }
 }
 
@@ -135,23 +143,48 @@ fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut 
     }
 }
 
-fn lab_rules(
-    certification: &Certification,
-    id: &str,
-    lab: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
-    let networks = list(&lab.value["networks"]);
-    for (index, network) in networks.iter().enumerate() {
+/// That every network is one with any value of its variables, and has room for its machines.
+fn ranges(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>) {
+    let machines = list(&lab.value["machines"]).iter();
+    let cards: Vec<_> = machines
+        .flat_map(|machine| list(&machine["interfaces"]))
+        .filter_map(|interface| interface["network"].as_str())
+        .collect();
+    for (index, network) in list(&lab.value["networks"]).iter().enumerate() {
         if network["kind"] == "link" {
             continue;
         }
         let cidr = network["cidr"].as_str().unwrap_or_default();
-        if !has_variables(cidr) && Network::parse(cidr).is_none() {
+        let connected = cards.iter().filter(|name| network["id"] == **name).count();
+        let problem = values.of(cidr, str::to_string).iter().find_map(|cidr| {
+            let Some(range) = Network::parse(cidr) else {
+                return Some((Code::InvalidNetwork, vec![cidr.clone()]));
+            };
+            if range.is_reserved() {
+                return Some((Code::ReservedNetwork, vec![cidr.clone()]));
+            }
+            let room = range.last_host();
+            (room < connected.max(1) as u128).then(|| {
+                let arguments = vec![cidr.clone(), room.to_string(), connected.to_string()];
+                (Code::NoRoom, arguments)
+            })
+        });
+        if let Some((code, arguments)) = problem {
+            let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
             let pointer = format!("/networks/{index}/cidr");
-            diagnostics.push(lab.diagnostic(Code::InvalidNetwork, &pointer, &[cidr]));
+            diagnostics.push(lab.diagnostic(code, &pointer, &arguments));
         }
     }
+}
+
+fn lab_rules(
+    certification: &Certification,
+    id: &str,
+    lab: &Document,
+    values: &Values,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let networks = list(&lab.value["networks"]);
     let mut addresses = BTreeSet::new();
     for (index, machine) in list(&lab.value["machines"]).iter().enumerate() {
         for amount in ["cpus", "memory-mib"] {
@@ -193,7 +226,7 @@ fn lab_rules(
                 continue;
             }
             let cidr = network["cidr"].as_str().unwrap_or_default();
-            if !belongs(certification, lab, address, cidr) {
+            if !belongs(values, address, cidr) {
                 let arguments = [address, cidr];
                 diagnostics.push(lab.diagnostic(Code::InvalidAddress, &pointer, &arguments));
             }
@@ -231,12 +264,7 @@ fn has_variables(text: &str) -> bool {
 
 /// Whether an address is always inside a network, whatever values the variables get. The addresses reach
 /// the systems of the learner, so nothing else can be written in their place.
-fn belongs(certification: &Certification, lab: &Document, address: &str, cidr: &str) -> bool {
-    let variable = |name: &str| {
-        strings(&lab.value["variables"])
-            .filter_map(|group| certification.get(Kind::Variables, group))
-            .find_map(|group| group.value.get(name))
-    };
+fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
     // A network that is not valid already has its own problem, as an unknown variable has.
     let is_inside = |address: &str| match Network::parse(cidr) {
         Some(network) => network.admits(address),
@@ -245,13 +273,15 @@ fn belongs(certification: &Certification, lab: &Document, address: &str, cidr: &
     let Some(name) = text::single_variable(address) else {
         return is_inside(address);
     };
-    variable(name).is_none_or(|variable| match variable["type"].as_str() {
-        Some("address") => variable["network"].as_str() == text::single_variable(cidr),
-        Some("choice") => list(&variable["values"])
-            .iter()
-            .all(|value| value.as_str().is_some_and(is_inside)),
-        _ => false,
-    })
+    values
+        .get(name)
+        .is_none_or(|variable| match variable["type"].as_str() {
+            Some("address") => variable["network"].as_str() == text::single_variable(cidr),
+            Some("choice") => list(&variable["values"])
+                .iter()
+                .all(|value| value.as_str().is_some_and(is_inside)),
+            _ => false,
+        })
 }
 
 /// Environments that can run every machine of a lab. A cloud one carries its service.

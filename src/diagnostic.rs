@@ -115,6 +115,9 @@ codes! {
     Error DuplicateValue "duplicate-value"
         "The list has repeated values."
         "La lista tiene valores repetidos."
+    Error TooComplex "too-complex"
+        "No application can be asked for so much. The limit is: {}."
+        "No se le puede pedir tanto a una aplicación. El límite es: {}."
 
     // Second phase: meaning.
     Error DuplicateId "duplicate-id"
@@ -162,6 +165,12 @@ codes! {
     Error InvalidNetwork "invalid-network"
         "`{}` is not a network, such as 10.20.30.0/24."
         "`{}` no es una red, como 10.20.30.0/24."
+    Error ReservedNetwork "reserved-network"
+        "`{}` has addresses that every computer keeps for itself, such as those of 127.0.0.0/8. Use a private network, such as 10.20.30.0/24."
+        "`{}` tiene direcciones que cada ordenador se reserva, como las de 127.0.0.0/8. Usa una red privada, como 10.20.30.0/24."
+    Error NoRoom "no-room"
+        "`{}` has {} addresses for machines, and {} are connected to it."
+        "`{}` tiene {} direcciones para máquinas, y hay {} conectadas a ella."
     Error InvalidAddress "invalid-address"
         "`{}` is not an address of the network {}."
         "`{}` no es una dirección de la red {}."
@@ -214,8 +223,8 @@ codes! {
         "Another exercise requires this one, so it needs `solve` steps: {}."
         "Otro ejercicio requiere este, así que necesita pasos `solve`: {}."
     Error PassOutOfRange "pass-out-of-range"
-        "The pass mark must be inside the scale."
-        "La nota de corte debe estar dentro de la escala."
+        "The pass mark must be inside the scale, and higher than its lowest score: with that one, a blank exam would pass."
+        "La nota de corte debe estar dentro de la escala, y ser mayor que su nota más baja: con esa, se aprobaría en blanco."
     Error NotEnoughItems "not-enough-items"
         "The section asks for {} and there are {}."
         "La sección pide {} y hay {}."
@@ -226,8 +235,8 @@ codes! {
         "`{}` is already in another section."
         "`{}` ya está en otra sección."
     Error NothingScored "nothing-scored"
-        "Nothing in this section counts for the score."
-        "Nada de esta sección cuenta para la nota."
+        "In this section, everything that is picked could be without score."
+        "En esta sección, todo lo que se elija podría no contar para la nota."
     Error InternetNeeded "internet-needed"
         "The internet is cut, but this needs it: {}."
         "Se corta internet, pero esto lo necesita: {}."
@@ -311,8 +320,10 @@ impl Diagnostic {
         message
     }
 
+    /// The problem in one line. What the certification says cannot write another one, nor give orders to
+    /// the terminal or to the service that shows it.
     pub fn display(&self, language: Language) -> impl fmt::Display {
-        format!(
+        let text = format!(
             "{}:{}:{}: {}[{}]: {}",
             self.file,
             self.line,
@@ -320,7 +331,15 @@ impl Diagnostic {
             self.code.severity().name(),
             self.code.name(),
             self.message(language)
-        )
+        );
+        let mut line = String::with_capacity(text.len());
+        for c in text.chars() {
+            match c.is_control() {
+                true => line.extend(c.escape_default()),
+                false => line.push(c),
+            }
+        }
+        line
     }
 }
 

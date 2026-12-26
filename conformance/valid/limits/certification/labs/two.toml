@@ -1,0 +1,27 @@
+title = "Two machines"
+variables = ["values"]
+
+[[networks]]
+id = "office"
+cidr = "{{var.office}}"
+
+# Exactly the two machines fit, and the range is one of the internet that is only of this lab.
+[[networks]]
+id = "provider"
+cidr = "203.0.113.0/30"
+
+[[machines]]
+id = "one"
+image = "linux"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+interfaces = [{ network = "office" }, { network = "provider", address = "203.0.113.1" }]
+
+[[machines]]
+id = "two"
+image = "linux"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+interfaces = [{ network = "provider", address = "203.0.113.2" }]

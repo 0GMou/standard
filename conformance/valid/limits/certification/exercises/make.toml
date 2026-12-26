@@ -1,0 +1,18 @@
+block = "all"
+title = "Make a file"
+scenario = "two"
+statement = "Write {{var.first}} digits in `/tmp/file`."
+
+[[solve]]
+machine = "one"
+run = "head -c {{var.first}} /dev/zero | tr '\\0' 1 > /tmp/file"
+
+[[objectives]]
+id = "done"
+title = "It is written"
+checks = [
+  { kind = "file", machine = "one", path = "/tmp/file", matches = "^[0-9]{{{var.first}}}$" },
+  { kind = "file", machine = "one", path = "/tmp/file", matches = "^[^b-{{var.letter}}]+$" },
+  { kind = "port", machine = "one", port = "{{var.port}}", open = false },
+  { kind = "command", machine = "one", run = "exit 255", exit-code = 255 },
+]

@@ -17,6 +17,7 @@
       "description": "Checks that must all pass. They cannot reuse others.",
       "type": "array",
       "minItems": 1,
+      "maxItems": 1000,
       "items": { "$ref": "common.schema.json#/$defs/checkKind" }
     }
   }

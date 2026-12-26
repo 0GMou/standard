@@ -1,0 +1,11 @@
+description = 'A scale in which the scores are no longer exact.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'maximum = 1000'
+replace = 'maximum = 1e300'
+
+[[expected]]
+code = "out-of-range"
+file = "exams/final.toml"
+line = 4

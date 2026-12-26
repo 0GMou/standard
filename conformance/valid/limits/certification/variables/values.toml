@@ -1,0 +1,40 @@
+# The four fit in their values, and only just.
+[first]
+type = "integer"
+minimum = 1
+maximum = 4
+distinct-from = ["second", "third", "fourth"]
+
+[second]
+type = "integer"
+minimum = 1
+maximum = 4
+distinct-from = ["third", "fourth"]
+
+[third]
+type = "integer"
+minimum = 1
+maximum = 4
+distinct-from = ["fourth"]
+
+[fourth]
+type = "integer"
+minimum = 1
+maximum = 4
+
+[office]
+type = "text"
+value = "10.{{var.first}}{{var.second}}.0.0/16"
+
+[letter]
+type = "choice"
+values = ["c", "d"]
+
+[digits]
+type = "string"
+length = 2
+characters = "digits"
+
+[port]
+type = "text"
+value = "80{{var.digits}}"

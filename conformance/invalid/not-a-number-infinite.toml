@@ -1,0 +1,11 @@
+description = 'A variable whose value is a number for a program, and for nobody else.'
+
+[[changes]]
+file = "variables/services.toml"
+find = 'names = 53'
+replace = 'names = "nan"'
+
+[[expected]]
+code = "not-a-number"
+file = "questions/case.toml"
+line = 12

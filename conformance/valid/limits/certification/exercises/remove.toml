@@ -1,0 +1,11 @@
+block = "all"
+title = "Remove the file"
+scenario = "two"
+statement = "Remove `/tmp/file`."
+requires = ["make"]
+undoes = ["make"]
+
+[[objectives]]
+id = "done"
+title = "It is not there"
+checks = [{ kind = "file", machine = "one", path = "/tmp/file", exists = false }]

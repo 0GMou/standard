@@ -1,0 +1,32 @@
+description = 'A text that doubles in each variable would fill the memory of any computer.'
+
+[[changes]]
+file = "variables/people.toml"
+find = 'value = "/home/{{var.user}}"'
+replace = '''value = "/home/{{var.user}}"
+
+[a0]
+type = "text"
+value = "0123456789abcdef"
+
+[a1]
+type = "text"
+value = "{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}"
+
+[a2]
+type = "text"
+value = "{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}"
+
+[a3]
+type = "text"
+value = "{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}"
+
+[a4]
+type = "text"
+value = "{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}"
+'''
+
+[[expected]]
+code = "too-complex"
+file = "variables/people.toml"
+line = 41

@@ -1,0 +1,16 @@
+description = 'A network in which its machines do not fit.'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = 'cidr = "10.80.0.0/24"'
+replace = 'cidr = "10.80.0.20/31"'
+
+[[changes]]
+file = "labs/rollout.toml"
+find = ', address = "10.80.0.20"'
+replace = ''
+
+[[expected]]
+code = "no-room"
+file = "labs/rollout.toml"
+line = 5

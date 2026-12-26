@@ -238,6 +238,112 @@ fn links_are_rejected() {
     assert_eq!(codes, [Code::UnsafePath]);
 }
 
+/// Only where both can exist.
+#[cfg(target_os = "linux")]
+#[test]
+fn names_that_are_the_same_in_other_systems_are_rejected() {
+    let folder = workspace("same-names").join("one");
+    template::create(&folder, template::EMPTY).unwrap();
+    for name in ["README.es.md", "README.ES.md"] {
+        fs::write(folder.join(name), "text").unwrap();
+    }
+    let problems = found(&check(&folder).diagnostics, Severity::Error);
+    let codes: Vec<_> = problems.iter().map(|found| found.code.as_str()).collect();
+    assert_eq!(codes, ["unsafe-path"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn nothing_is_read_or_written_through_a_link() {
+    let folder = workspace("outside");
+    let one = folder.join("one");
+    template::create(&one, template::EMPTY).unwrap();
+    fs::rename(one.join("certification.toml"), folder.join("outside.toml")).unwrap();
+    std::os::unix::fs::symlink("../outside.toml", one.join("certification.toml")).unwrap();
+    let problems = check(&one).diagnostics;
+    assert_eq!(problems.first().unwrap().code, Code::UnsafePath);
+
+    std::os::unix::fs::symlink("outside.toml", folder.join(catalog::INDEX)).unwrap();
+    let before = fs::read(folder.join("outside.toml")).unwrap();
+    catalog::write_index(&folder, "{}").unwrap();
+    assert_eq!(fs::read(folder.join("outside.toml")).unwrap(), before);
+    assert_eq!(fs::read(folder.join(catalog::INDEX)).unwrap(), b"{}");
+}
+
+/// Each of these took minutes, or all the memory, when nothing had a limit.
+#[test]
+fn what_is_too_much_is_rejected_soon() {
+    let folder = workspace("too-much");
+    let new = |name: &str| {
+        let one = folder.join(name);
+        template::create(&one, template::EXAMPLE).unwrap();
+        fs::remove_dir_all(one.join("translations")).unwrap();
+        one
+    };
+    let add = |path: PathBuf, text: &str| {
+        let before = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(path, before + text).unwrap();
+    };
+    let has = |one: &Path, code| {
+        check(one)
+            .diagnostics
+            .iter()
+            .any(|found| found.code == code)
+    };
+
+    let chain = new("chain");
+    let link = |n| {
+        format!(
+            "\n[v{n}]\ntype = \"text\"\nvalue = \"{{{{var.v{}}}}}\"\n",
+            n + 1
+        )
+    };
+    let links: String = (0..900).map(link).collect();
+    add(
+        chain.join("variables/people.toml"),
+        &(links + "\n[v900]\ntype = \"integer\"\nminimum = 1\nmaximum = 2\n"),
+    );
+    assert!(has(&chain, Code::TooComplex));
+
+    let checks = new("checks");
+    let one = format!(
+        "{{ kind = \"file\", path = \"/a\", contains = \"{}\" }},",
+        "a".repeat(1000)
+    );
+    add(
+        checks.join("checks/large.toml"),
+        &format!("checks = [{}]", one.repeat(900)),
+    );
+    let uses = "{ use = \"large\" },".repeat(1000);
+    let objective =
+        format!("\n[[objectives]]\nid = \"large\"\ntitle = \"Large\"\nchecks = [{uses}]\n");
+    add(checks.join("exercises/create-user.toml"), &objective);
+    assert!(has(&checks, Code::TooComplex));
+
+    let line = new("line");
+    add(
+        line.join("lessons/accounts.md"),
+        &"<b>ñ</b>".repeat(100_000),
+    );
+    assert!(has(&line, Code::HtmlNotAllowed));
+}
+
+#[test]
+fn a_problem_takes_one_line() {
+    let folder = workspace("one-line").join("one");
+    template::create(&folder, template::EMPTY).unwrap();
+    let manifest = folder.join("certification.toml");
+    let text = fs::read_to_string(&manifest).unwrap();
+    let text = text.replace("language = \"en\"", "language = \"\\n::error::\\u001b[2J\"");
+    fs::write(&manifest, text).unwrap();
+    let problem = &check(&folder).diagnostics[0];
+    let shown = problem.display(Language::English).to_string();
+    assert!(
+        shown.contains("\\n::error::") && !shown.contains(char::is_control),
+        "{shown}"
+    );
+}
+
 #[test]
 fn catalog_index_follows_its_certifications() {
     let folder = workspace("catalog");

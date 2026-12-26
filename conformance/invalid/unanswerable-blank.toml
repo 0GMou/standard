@@ -1,0 +1,11 @@
+description = 'An answer without anything written is a blank one, and never right.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'accepted = ["useradd", "adduser"]'
+replace = 'accepted = [" "]'
+
+[[expected]]
+code = "invalid-format"
+file = "questions/basics.toml"
+line = 59

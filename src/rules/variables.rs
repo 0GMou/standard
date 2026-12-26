@@ -5,30 +5,55 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use super::Scope;
+use super::values::{self, Expressions, Values};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
-use crate::folder::Kind;
+use crate::folder::{self, Kind};
+use crate::graph;
 use crate::network::{Network, last_host};
-use crate::schema::plain;
+use crate::schema::{Node, plain};
 use crate::text::{self, Placeholder};
 
-pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+/// Bytes that a value can have.
+pub const VALUE_LIMIT: usize = 32 << 10;
+/// Texts that can be one inside another.
+const DEPTH_LIMIT: usize = 32;
+/// Variables that a document can use.
+const NAMES_LIMIT: usize = 1000;
+
+/// Bytes of the longest value of each variable, by group.
+pub type Lengths<'a> = BTreeMap<&'a str, BTreeMap<&'a str, usize>>;
+
+pub fn lengths(certification: &Certification) -> Lengths<'_> {
+    let groups = certification.data[&Kind::Variables].iter();
+    groups
+        .map(|(id, group)| (id.as_str(), measure(&group.value).0))
+        .collect()
+}
+
+pub fn check<'a>(
+    certification: &'a Certification,
+    lengths: &Lengths<'a>,
+    expressions: &mut Expressions,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     for group in certification.data[&Kind::Variables].values() {
         group_rules(group, diagnostics);
     }
+    let mut files = BTreeMap::new();
+    let mut made = BTreeMap::new();
+    for exercise in certification.data[&Kind::Exercise].values() {
+        let scenario = exercise.value["scenario"].as_str().unwrap_or_default();
+        let resources: &mut BTreeSet<&str> = made.entry(scenario).or_default();
+        resources.extend(own_resources(exercise));
+    }
     for (name, id, document) in certification.documents() {
         let mut scope = Scope::default();
-        let mut groups = Vec::new();
         match Kind::from_schema(name) {
             Some(Kind::Variables) => continue,
             Some(Kind::Check) => {
                 scope.parameters = strings(&document.value["parameters"]).collect()
-            }
-            Some(Kind::Questions) => groups.push(document),
-            Some(Kind::Lab) => groups.push(document),
-            Some(Kind::Scenario | Kind::Exercise) => {
-                groups.extend(certification.context_of(document))
             }
             _ => {}
         }
@@ -41,13 +66,62 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
         for machine in lab.map_or(&[][..], |lab| certification.machines(lab)) {
             scope.machines.extend(machine["id"].as_str());
         }
-        scope.resources = resources(certification, document, lab);
-        scope.variables = in_scope(certification, document, &groups, diagnostics);
-        scope.check(name, document, diagnostics);
+        // Those of its lab, of its scenario and of every exercise of the scenario.
         if lab.is_some() {
-            substituted_files(certification, document, &scope, diagnostics);
+            let scenario = document.value["scenario"].as_str();
+            let siblings = scenario.and_then(|scenario| made.get(scenario));
+            let context = certification.context_of(document).into_iter();
+            scope.resources = context.flat_map(own_resources).collect();
+            scope.resources.extend(siblings.into_iter().flatten());
+        }
+        let context = certification.context_of(document);
+        conflicts(certification, document, &context, diagnostics);
+        scope.values = values(certification, lengths, document);
+        scope.check(name, document, diagnostics);
+        if name == "lab" {
+            let report = &mut |pointer: &str, code, detail: &str| {
+                diagnostics.push(document.diagnostic(code, pointer, &[detail]));
+            };
+            let node = Node::root(name);
+            values::check(node, &document.value, &scope.values, expressions, report);
+        }
+        if lab.is_some() {
+            substituted_files(certification, document, &scope, &mut files, diagnostics);
         }
     }
+}
+
+/// The variables that a document can use.
+pub fn values<'a>(
+    certification: &'a Certification,
+    lengths: &Lengths<'a>,
+    document: &'a Document,
+) -> Values<'a> {
+    let context = certification.context_of(document);
+    let mut variables = BTreeMap::new();
+    for id in groups(&context) {
+        let group = certification.get(Kind::Variables, id);
+        for (name, variable) in group
+            .iter()
+            .filter_map(|group| group.value.as_object())
+            .flatten()
+        {
+            if variables.len() >= NAMES_LIMIT {
+                break;
+            }
+            let length = lengths[id].get(name.as_str()).copied();
+            variables.insert(name.as_str(), (variable, length.unwrap_or_default()));
+        }
+    }
+    Values::new(variables)
+}
+
+/// The groups of variables of several documents.
+fn groups<'a>(context: &[&'a Document]) -> BTreeSet<&'a str> {
+    let groups = context.iter();
+    groups
+        .flat_map(|document| strings(&document.value["variables"]))
+        .collect()
 }
 
 impl Certification {
@@ -64,47 +138,31 @@ impl Certification {
     }
 }
 
-/// Identifiers of the resources that the steps make in the space of a document: those of its lab, of its
-/// scenario and of every exercise of the scenario.
-fn resources<'a>(
-    certification: &'a Certification,
-    document: &'a Document,
-    lab: Option<&str>,
-) -> BTreeSet<&'a str> {
-    let Some(lab) = lab else {
-        return BTreeSet::new();
-    };
-    let exercises = certification.data[&Kind::Exercise].values();
-    let scenario = &document.value["scenario"];
-    let siblings =
-        exercises.filter(|other| scenario.is_string() && other.value["scenario"] == *scenario);
-    let documents = certification
-        .context_of(document)
+/// Identifiers of the resources that the steps of a document make in the cloud.
+fn own_resources(document: &Document) -> impl Iterator<Item = &str> {
+    let steps = ["prepare", "solve"].map(|key| list(&document.value[key]));
+    steps
         .into_iter()
-        .chain(siblings);
-    documents
-        .chain(certification.get(Kind::Lab, lab))
-        .flat_map(|document| ["prepare", "solve"].map(|key| list(&document.value[key])))
         .flatten()
         .filter_map(|step| step["id"].as_str())
-        .collect()
 }
 
-/// Names of the variables of several documents. Two groups cannot define the same one.
-fn in_scope<'a>(
-    certification: &'a Certification,
+/// Two groups that are used together cannot define the same variable, nor have too many.
+fn conflicts(
+    certification: &Certification,
     document: &Document,
-    context: &[&'a Document],
+    context: &[&Document],
     diagnostics: &mut Vec<Diagnostic>,
-) -> BTreeSet<&'a str> {
-    let groups: BTreeSet<&str> = context
-        .iter()
-        .flat_map(|document| strings(&document.value["variables"]))
-        .collect();
+) {
     let mut origins: BTreeMap<&str, &str> = BTreeMap::new();
-    for group in groups {
+    for group in groups(context) {
         let variables = certification.get(Kind::Variables, group);
         for name in variables.iter().flat_map(|group| names(&group.value)) {
+            if origins.len() >= NAMES_LIMIT {
+                let limit = format!("variables <= {NAMES_LIMIT}");
+                diagnostics.push(document.diagnostic(Code::TooComplex, "/variables", &[&limit]));
+                return;
+            }
             if let Some(other) = origins.insert(name, group) {
                 let both = format!("{other}, {group}");
                 diagnostics.push(document.diagnostic(
@@ -115,7 +173,6 @@ fn in_scope<'a>(
             }
         }
     }
-    origins.into_keys().collect()
 }
 
 fn names(group: &Value) -> impl Iterator<Item = &str> {
@@ -131,6 +188,7 @@ fn substituted_files(
     certification: &Certification,
     document: &Document,
     scope: &Scope,
+    read: &mut BTreeMap<String, Option<Substituted>>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     for list in ["prepare", "solve", "apply", "release"] {
@@ -141,24 +199,211 @@ fn substituted_files(
                 continue;
             };
             let pointer = format!("/{list}/{index}/file");
-            let Ok(content) = crate::folder::read_text(&certification.root, file) else {
+            let found = read.entry(file.to_string()).or_insert_with(|| {
+                let content = folder::read_text(&certification.root, file).ok()?;
+                let mut found = Substituted {
+                    size: content.len(),
+                    ..Substituted::default()
+                };
+                for (_, written) in text::placeholders(&content) {
+                    *found.times.entry(written.to_string()).or_default() += 1;
+                }
+                Some(found)
+            });
+            let Some(found) = found else {
                 diagnostics.push(Diagnostic::of_file(Code::UnreadableText, file, &[]));
                 continue;
             };
-            for (placeholder, written) in text::placeholders(&content) {
-                if let Some(code) = scope.problem(placeholder) {
-                    diagnostics.push(document.diagnostic(code, &pointer, &[written]));
+            let mut size = found.size;
+            for (written, times) in &found.times {
+                size = size.saturating_add(scope.values.longest(written).saturating_mul(*times));
+                for (placeholder, written) in text::placeholders(written) {
+                    if let Some(code) = scope.problem(placeholder) {
+                        diagnostics.push(document.diagnostic(code, &pointer, &[written]));
+                    }
                 }
+            }
+            let largest = folder::largest(file);
+            if size > 2 * largest {
+                let limit = format!("{file} <= {} MiB", (2 * largest) >> 20);
+                diagnostics.push(document.diagnostic(Code::TooComplex, &pointer, &[&limit]));
             }
         }
     }
 }
 
+/// What matters of a file that is copied with its variables replaced.
+#[derive(Default)]
+struct Substituted {
+    size: usize,
+    /// Each placeholder, with how many times it is there.
+    times: BTreeMap<String, usize>,
+}
+
+/// Names of the variables of a group that depend on themselves, and of those that are too large.
+struct Wrong<'a> {
+    cycles: BTreeSet<&'a str>,
+    large: BTreeSet<&'a str>,
+}
+
+/// Bytes of the longest value of each variable of a group.
+fn measure(group: &Value) -> (BTreeMap<&str, usize>, Wrong<'_>) {
+    let variables: Vec<_> = group.as_object().into_iter().flatten().collect();
+    let at: BTreeMap<&str, usize> = variables
+        .iter()
+        .enumerate()
+        .map(|(index, (name, _))| (name.as_str(), index))
+        .collect();
+    let composed = |variable: &'_ Value| -> Vec<usize> {
+        let value = variable["value"].as_str().into_iter();
+        value
+            .flat_map(text::placeholders)
+            .filter_map(|(placeholder, _)| match placeholder {
+                Placeholder::Variable(name) => at.get(name).copied(),
+                _ => None,
+            })
+            .collect()
+    };
+    let edges: Vec<_> = variables.iter().map(|(_, one)| composed(one)).collect();
+    let mut wrong = Wrong {
+        cycles: BTreeSet::new(),
+        large: BTreeSet::new(),
+    };
+    // Bytes, and texts one inside another.
+    let mut sizes = vec![(0, 0); variables.len()];
+    for component in graph::components(&edges) {
+        if graph::is_cycle(&edges, &component) {
+            let names = component.iter().map(|index| variables[*index].0.as_str());
+            wrong.cycles.extend(names);
+            continue;
+        }
+        let index = component[0];
+        let (name, variable) = variables[index];
+        let mut size = own_length(variable);
+        let mut depth = 0;
+        for inner in &edges[index] {
+            size += sizes[*inner].0;
+            depth = depth.max(sizes[*inner].1 + 1);
+        }
+        if size > VALUE_LIMIT || depth > DEPTH_LIMIT {
+            wrong.large.insert(name);
+            // It is told once, and not in all those that use it.
+            (size, depth) = (0, 0);
+        }
+        sizes[index] = (size, depth);
+    }
+    let sizes = sizes.into_iter().map(|(size, _)| size);
+    (at.into_keys().zip(sizes).collect(), wrong)
+}
+
+/// Bytes of the longest value of a variable, without those that it takes from others.
+fn own_length(variable: &Value) -> usize {
+    let longest = |value: &Value| plain(value).len();
+    match variable["type"].as_str().unwrap_or_default() {
+        "choice" => list(&variable["values"]).iter().map(longest).max(),
+        "lookup" => {
+            let values = variable["values"].as_object();
+            values.and_then(|values| values.values().map(longest).max())
+        }
+        "integer" => [&variable["minimum"], &variable["maximum"]]
+            .map(longest)
+            .into_iter()
+            .max(),
+        "string" => variable["length"].as_u64().map(|length| length as usize),
+        "text" => variable["value"].as_str().map(str::len),
+        // An IPv6 network.
+        _ => Some(43),
+    }
+    .unwrap_or_default()
+}
+
+/// Whether some variables that have to be different never can, because they have too few values.
+fn impossible<'a>(variables: &'a Map<String, Value>) -> Option<&'a str> {
+    /// With more it would take too long, and the certification has the benefit of the doubt.
+    const VALUES: usize = 100;
+    const TRIES: usize = 5_000;
+    let mut different: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for (name, variable) in variables {
+        for other in strings(&variable["distinct-from"]) {
+            if let Some((other, _)) = variables.get_key_value(other) {
+                different.entry(name).or_default().insert(other);
+                different.entry(other).or_default().insert(name);
+            }
+        }
+    }
+    let possible = |name: &str| -> Option<Vec<String>> {
+        let variable = &variables[name];
+        match variable["type"].as_str()? {
+            "choice" => Some(list(&variable["values"]).iter().map(plain).collect()),
+            "integer" => {
+                let limit = |key: &str| variable[key].as_i64().map(i128::from);
+                let (first, last) = (limit("minimum")?, limit("maximum")?);
+                (last - first < VALUES as i128)
+                    .then(|| (first..=last).map(|n| n.to_string()).collect())
+            }
+            _ => None,
+        }
+    };
+    let mut pending: Vec<(&'a str, Vec<String>)> = Vec::new();
+    for name in different.keys() {
+        // One that has more values than others it has to avoid can always be the last.
+        if let Some(values) = possible(name)
+            && values.len() <= different[name].len().min(VALUES)
+        {
+            pending.push((name, values));
+        }
+    }
+    pending.sort_by_key(|(_, values)| values.len());
+    let earlier: Vec<Vec<usize>> = pending
+        .iter()
+        .enumerate()
+        .map(|(index, (name, _))| {
+            let is_different = |other: &usize| different[name].contains(pending[*other].0);
+            (0..index).filter(is_different).collect()
+        })
+        .collect();
+    // Each one with the value that is being tried.
+    let mut chosen: Vec<usize> = vec![0];
+    let mut deepest = 0;
+    for _ in 0..TRIES {
+        let depth = chosen.len() - 1;
+        let (_, values) = pending.get(depth)?;
+        deepest = deepest.max(depth);
+        let start = chosen[depth];
+        let is_free = |value: &String| {
+            let mut others = earlier[depth].iter();
+            !others.any(|other| pending[*other].1[chosen[*other] - 1] == *value)
+        };
+        match (start..values.len()).find(|at| is_free(&values[*at])) {
+            Some(at) => {
+                chosen[depth] = at + 1;
+                chosen.push(0);
+            }
+            None => {
+                chosen.pop();
+                if chosen.is_empty() {
+                    return Some(pending[deepest].0);
+                }
+            }
+        }
+    }
+    None
+}
+
 fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
     let variables = group.value.as_object().expect("a group is a table");
+    if variables.len() > NAMES_LIMIT {
+        let limit = format!("variables <= {NAMES_LIMIT}");
+        diagnostics.push(group.diagnostic(Code::TooComplex, "", &[&limit]));
+        return;
+    }
+    let (_, wrong) = measure(&group.value);
     let mut report = |code, name: &str, key: &str, arguments: &[&str]| {
         diagnostics.push(group.diagnostic(code, &format!("/{name}/{key}"), arguments));
     };
+    if let Some(name) = impossible(variables) {
+        report(Code::ImpossibleRange, name, "distinct-from", &[]);
+    }
     for (name, variable) in variables {
         for other in strings(&variable["distinct-from"]) {
             if !variables.contains_key(other) {
@@ -178,6 +423,9 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
                     None => report(Code::InvalidNetwork, name, "pool", &[pool]),
                     Some(network) if !network.contains_prefix(prefix(variable)) => {
                         report(Code::ImpossibleRange, name, "prefix", &[]);
+                    }
+                    Some(network) if network.is_reserved() => {
+                        report(Code::ReservedNetwork, name, "pool", &[pool]);
                     }
                     Some(_) => {}
                 }
@@ -225,8 +473,12 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
                         _ => report(Code::MisplacedVariable, name, "value", &[written]),
                     }
                 }
-                if depends_on_itself(variables, name) {
+                if wrong.cycles.contains(name.as_str()) {
                     report(Code::VariableCycle, name, "value", &[name]);
+                }
+                if wrong.large.contains(name.as_str()) {
+                    let limit = format!("{} KiB, {DEPTH_LIMIT} levels", VALUE_LIMIT >> 10);
+                    report(Code::TooComplex, name, "value", &[&limit]);
                 }
             }
             _ => {}
@@ -236,24 +488,4 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
 
 fn prefix(variable: &Value) -> u32 {
     variable["prefix"].as_u64().unwrap_or_default() as u32
-}
-
-/// Follows the variables that compose a text.
-fn depends_on_itself(variables: &Map<String, Value>, name: &str) -> bool {
-    let mut pending = vec![name];
-    let mut seen = BTreeSet::new();
-    while let Some(current) = pending.pop() {
-        let value = variables.get(current).and_then(|v| v["value"].as_str());
-        for (placeholder, _) in value.into_iter().flat_map(text::placeholders) {
-            if let Placeholder::Variable(next) = placeholder {
-                if next == name {
-                    return true;
-                }
-                if seen.insert(next) {
-                    pending.push(next);
-                }
-            }
-        }
-    }
-    false
 }

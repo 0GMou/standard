@@ -7,14 +7,15 @@ mod labs;
 mod practice;
 mod questions;
 mod translations;
+mod values;
 mod variables;
 
 use std::collections::BTreeSet;
 
-use regex::Regex;
 use serde_json::Value;
 
-use crate::certification::{Certification, list, newer, strings};
+use self::values::{Expressions, Values};
+use crate::certification::{Certification, are_enough, list, newer, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
@@ -24,8 +25,26 @@ use crate::text::{self, Placeholder, TextProblem};
 pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     let mut used = BTreeSet::new();
+    let mut expressions = Expressions::default();
+    let manifest = &certification.manifest.value;
+    let [blocks, syllabus_] = ["blocks", "syllabus"].map(|name| ids(&manifest[name]));
+    let known = Known {
+        certification,
+        blocks,
+        syllabus: syllabus_,
+    };
     for (name, _, document) in certification.documents() {
-        document_rules(certification, name, document, &mut used, &mut diagnostics);
+        if are_enough(&diagnostics) {
+            return diagnostics;
+        }
+        document_rules(
+            &known,
+            name,
+            document,
+            &mut used,
+            &mut expressions,
+            &mut diagnostics,
+        );
     }
     texts(certification, &mut used, &mut diagnostics);
     // The rest follows references, so it needs all of them to lead somewhere.
@@ -33,12 +52,14 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         .iter()
         .any(|found| found.code == Code::UnknownReference)
     {
+        let lengths = variables::lengths(certification);
         for questions in certification.data[&Kind::Questions].values() {
-            questions::check(certification, questions, &mut diagnostics);
+            let values = variables::values(certification, &lengths, questions);
+            questions::check(&values, questions, &mut diagnostics);
         }
-        variables::check(certification, &mut diagnostics);
-        labs::check(certification, &mut diagnostics);
-        practice::check(certification, &mut diagnostics);
+        variables::check(certification, &lengths, &mut expressions, &mut diagnostics);
+        labs::check(certification, &lengths, &mut diagnostics);
+        practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
         exams::check(certification, &mut diagnostics);
     }
     translations::check(certification, &mut used, &mut diagnostics);
@@ -47,16 +68,32 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
     diagnostics
 }
 
+/// Identifiers of the tables of a list.
+fn ids(value: &Value) -> BTreeSet<&str> {
+    list(value)
+        .iter()
+        .filter_map(|item| item["id"].as_str())
+        .collect()
+}
+
+/// What the references can lead to.
+struct Known<'a> {
+    certification: &'a Certification,
+    blocks: BTreeSet<&'a str>,
+    syllabus: BTreeSet<&'a str>,
+}
+
 /// Rules that the schemas express with their own keywords: references, texts, identifiers and
 /// regular expressions.
 fn document_rules(
-    certification: &Certification,
+    known: &Known,
     name: &str,
     document: &Document,
     used: &mut BTreeSet<String>,
+    expressions: &mut Expressions,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let manifest = &certification.manifest.value;
+    let certification = known.certification;
     schema::visit(
         Node::root(name),
         &document.value,
@@ -87,22 +124,25 @@ fn document_rules(
             let Some(text) = value.as_str() else {
                 return;
             };
-            if schema::keyword(nodes, "x-regex").is_some()
-                && Regex::new(&text::replace(text, |_| Some("x".into()))).is_err()
-            {
-                diagnostics.push(document.diagnostic(Code::InvalidRegex, pointer, &[]));
+            if schema::keyword(nodes, "x-regex").is_some() {
+                // A variable can be in the place of a letter or in that of a number. Where its values are
+                // known, all of them are tried.
+                let mut problem =
+                    |value: &str| expressions.problem(&text::replace(text, |_| Some(value.into())));
+                if let Some((code, limit)) = problem("x").and_then(|_| problem("1")) {
+                    diagnostics.push(document.diagnostic(code, pointer, &[&limit]));
+                }
             }
             let Some(target) = schema::keyword(nodes, "x-ref").and_then(Value::as_str) else {
                 return;
             };
             let in_manifest = match target {
-                "block" => Some("blocks"),
-                "syllabus" => Some("syllabus"),
+                "block" => Some(("blocks", &known.blocks)),
+                "syllabus" => Some(("syllabus", &known.syllabus)),
                 _ => None,
             };
-            let (found, expected) = if let Some(name) = in_manifest {
-                let found = list(&manifest[name]).iter().any(|item| item["id"] == text);
-                (found, format!("[[{name}]]"))
+            let (found, expected) = if let Some((name, ids)) = in_manifest {
+                (ids.contains(text), format!("[[{name}]]"))
             } else if let Some(kind) = Kind::from_schema(target) {
                 let path = kind.path(text);
                 let found = certification.has(&path);
@@ -182,6 +222,9 @@ fn texts(
         .iter()
         .map(|(path, text)| (path.clone(), text));
     for (path, text) in original.chain(translated) {
+        if are_enough(diagnostics) {
+            return;
+        }
         let lines = Lines::new(text);
         let mut report = |code, offset, arguments: &[&str]| {
             let (line, column) = lines.position(offset);
@@ -227,9 +270,11 @@ fn content(
         diagnostics.push(manifest.diagnostic(Code::EmptyCertification, "", &[]));
         return;
     }
+    let filled = items.iter().filter_map(|item| item.value["block"].as_str());
+    let filled: BTreeSet<_> = filled.collect();
     for (index, block) in list(&manifest.value["blocks"]).iter().enumerate() {
         let id = block["id"].as_str().unwrap_or_default();
-        if !items.iter().any(|item| item.value["block"] == id) {
+        if !filled.contains(id) {
             let pointer = format!("/blocks/{index}");
             diagnostics.push(manifest.diagnostic(Code::EmptyBlock, &pointer, &[id]));
         }
@@ -256,6 +301,12 @@ fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
     }
 }
 
+/// The limit that a text passes once its variables are replaced, if it does.
+fn too_long(size: usize) -> Option<String> {
+    let largest = folder::largest(folder::MANIFEST);
+    (size > 2 * largest).then(|| format!("text <= {} MiB", (2 * largest) >> 20))
+}
+
 /// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
 fn is_command(pointer: &str) -> bool {
     let parts: Vec<_> = pointer.split('/').collect();
@@ -263,9 +314,9 @@ fn is_command(pointer: &str) -> bool {
 }
 
 /// What the texts of a document may refer to.
-#[derive(Clone, Default)]
+#[derive(Default)]
 struct Scope<'a> {
-    variables: BTreeSet<&'a str>,
+    values: Values<'a>,
     parameters: BTreeSet<&'a str>,
     machines: BTreeSet<&'a str>,
     resources: BTreeSet<&'a str>,
@@ -274,10 +325,15 @@ struct Scope<'a> {
 impl Scope<'_> {
     /// Problem of a placeholder, if it has one.
     fn problem(&self, placeholder: Placeholder) -> Option<Code> {
+        self.problem_with(placeholder, &self.resources)
+    }
+
+    fn problem_with(&self, placeholder: Placeholder, resources: &BTreeSet<&str>) -> Option<Code> {
         let (known, any) = match placeholder {
             Placeholder::Malformed => return Some(Code::MalformedVariable),
             Placeholder::Variable(name) => {
-                (self.variables.contains(name), !self.variables.is_empty())
+                let mut names = self.values.names();
+                (self.values.get(name).is_some(), names.next().is_some())
             }
             Placeholder::Parameter(name) => {
                 (self.parameters.contains(name), !self.parameters.is_empty())
@@ -285,9 +341,7 @@ impl Scope<'_> {
             Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
-            Placeholder::Resource(name) => {
-                (self.resources.contains(name), !self.resources.is_empty())
-            }
+            Placeholder::Resource(name) => (resources.contains(name), !resources.is_empty()),
         };
         match (known, any) {
             (true, _) => None,
@@ -299,26 +353,27 @@ impl Scope<'_> {
     /// Checks every text of a document. The title is shown before the values exist.
     fn check(&self, name: &str, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
         let nothing = Scope::default();
-        // What is in the cloud is only known there.
-        let without_resources = Scope {
-            resources: BTreeSet::new(),
-            ..self.clone()
-        };
         schema::visit(
             Node::root(name),
             &document.value,
             &mut |pointer, value, _| {
-                let scope = match pointer {
-                    "/title" => &nothing,
-                    pointer if pointer.contains("/properties/") || is_command(pointer) => self,
-                    _ => &without_resources,
+                let Some(text) = value.as_str() else {
+                    return;
                 };
-                for (placeholder, written) in
-                    value.as_str().into_iter().flat_map(text::placeholders)
-                {
-                    if let Some(code) = scope.problem(placeholder) {
+                // What is in the cloud is only known there.
+                let has_resources = pointer.contains("/properties/") || is_command(pointer);
+                let (scope, resources) = match pointer {
+                    "/title" => (&nothing, &nothing.resources),
+                    _ if has_resources => (self, &self.resources),
+                    _ => (self, &nothing.resources),
+                };
+                for (placeholder, written) in text::placeholders(text) {
+                    if let Some(code) = scope.problem_with(placeholder, resources) {
                         diagnostics.push(document.diagnostic(code, pointer, &[written]));
                     }
+                }
+                if let Some(limit) = too_long(scope.values.longest(text)) {
+                    diagnostics.push(document.diagnostic(Code::TooComplex, pointer, &[&limit]));
                 }
             },
         );

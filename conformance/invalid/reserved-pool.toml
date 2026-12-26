@@ -1,0 +1,16 @@
+description = 'A network variable whose networks can be reserved.'
+
+[[changes]]
+file = "variables/net.toml"
+find = 'pool = "10.0.0.0/8"'
+replace = 'pool = "126.0.0.0/7"'
+
+[[expected]]
+code = "reserved-network"
+file = "variables/net.toml"
+line = 3
+
+[[expected]]
+code = "reserved-network"
+file = "labs/office.toml"
+line = 8

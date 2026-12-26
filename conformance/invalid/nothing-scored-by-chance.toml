@@ -1,0 +1,11 @@
+description = 'The only question that is picked could be the one without score.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'count = 3'
+replace = 'count = 1'
+
+[[expected]]
+code = "nothing-scored"
+file = "exams/final.toml"
+line = 18

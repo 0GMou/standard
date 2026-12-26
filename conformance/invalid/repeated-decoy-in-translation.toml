@@ -1,0 +1,11 @@
+description = 'A wrong choice that in the translation is also right.'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = 'decoys = ["Registros"]'
+replace = 'decoys = ["Cuentas"]'
+
+[[expected]]
+code = "duplicate-value"
+file = "translations/es/questions/basics.toml"
+line = 10

@@ -8,6 +8,7 @@ use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use regex::{Captures, Regex};
 
 use crate::diagnostic::Code;
+use crate::document::Lines;
 use crate::folder::{self, Asset};
 
 static PLACEHOLDER: LazyLock<Regex> =
@@ -120,10 +121,12 @@ pub fn check_markdown(text: &str, exists: impl Fn(&str) -> bool) -> Vec<TextProb
         }
     }
     // A block of HTML produces one event per line.
+    let lines = Lines::new(text);
+    let line = |problem: &TextProblem| lines.position(problem.offset).0;
     problems.dedup_by(|next, previous| {
         next.code == Code::HtmlNotAllowed
             && previous.code == Code::HtmlNotAllowed
-            && text[previous.offset..next.offset].matches('\n').count() <= 1
+            && line(next) <= line(previous) + 1
     });
     problems
 }

@@ -1,0 +1,21 @@
+block = "all"
+title = "Questions"
+
+[[questions]]
+id = "counts"
+kind = "text"
+text = "How much is 1 + 1?"
+accepted = ["2"]
+
+[[questions]]
+id = "also-counts"
+kind = "text"
+text = "How much is 2 + 2?"
+accepted = ["4"]
+
+[[questions]]
+id = "trial"
+kind = "text"
+text = "How much is 3 + 3?"
+accepted = ["6"]
+scored = false

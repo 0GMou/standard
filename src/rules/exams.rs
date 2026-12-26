@@ -24,7 +24,8 @@ pub fn check(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
 fn pass_mark(exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
     let number = |key: &str| exam.value["pass"][key].as_f64().unwrap_or_default();
     let (minimum, maximum) = (number("minimum"), number("maximum"));
-    if minimum >= maximum || !(minimum..=maximum).contains(&number("score")) {
+    let score = number("score");
+    if minimum >= maximum || score <= minimum || score > maximum {
         diagnostics.push(exam.diagnostic(Code::PassOutOfRange, "/pass", &[]));
     }
 }
@@ -41,8 +42,9 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
     let mut seen = BTreeSet::new();
     for (index, section) in sections.iter().enumerate() {
         let pointer = format!("/sections/{index}");
-        let mut items: Vec<&Value> = Vec::new();
         let mut amount = 0;
+        // How many of them could be without score, and at least how many of the picked ones have it.
+        let (mut unscored, mut scored) = (0, 0);
         for (key, kind) in [
             ("questions", Kind::Questions),
             ("exercises", Kind::Exercise),
@@ -55,18 +57,28 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
                 let Some(document) = certification.get(kind, id) else {
                     continue;
                 };
+                let counts = |item: &Value| item["scored"] != false;
                 if kind == Kind::Exercise {
-                    items.push(&document.value);
                     amount += 1;
+                    match counts(&document.value) {
+                        true => scored += 1,
+                        false => unscored += 1,
+                    }
                     continue;
                 }
                 let questions = list(&document.value["questions"]);
-                items.extend(questions);
                 // A case is taken whole, and counts as one.
                 let is_case = document.value["together"] == true;
                 let all = if is_case { 1 } else { questions.len() as u64 };
                 let quota = section["quotas"][id].as_u64();
-                amount += quota.unwrap_or(all);
+                let own = quota.unwrap_or(all);
+                amount += own;
+                let without = match is_case {
+                    true => u64::from(!questions.iter().any(counts)),
+                    false => questions.iter().filter(|item| !counts(item)).count() as u64,
+                };
+                unscored += without.min(own);
+                scored += own.saturating_sub(without);
                 let pointer = format!("{pointer}/quotas/{id}");
                 if quota.is_some() && is_case {
                     let keys = ["quotas, together"];
@@ -102,10 +114,11 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Ve
                 diagnostics.push(exam.diagnostic(Code::UnknownReference, &pointer, &arguments));
             }
         }
-        if items.iter().all(|item| item["scored"] == false) {
+        let count = section["count"].as_u64();
+        if count.is_some_and(|count| count <= unscored) || scored == 0 {
             diagnostics.push(exam.diagnostic(Code::NothingScored, &pointer, &[]));
         }
-        if let Some(count) = section["count"].as_u64().filter(|count| *count > amount) {
+        if let Some(count) = count.filter(|count| *count > amount) {
             let pointer = format!("{pointer}/count");
             not_enough(exam, &pointer, count, amount, diagnostics);
         }
@@ -141,7 +154,8 @@ fn sharing(certification: &Certification, exam: &Document, diagnostics: &mut Vec
             Some((pointer, id, &exercise.value))
         })
         .collect();
-    let is_there = |wanted: &str| exercises.iter().any(|(_, id, _)| *id == wanted);
+    let names: BTreeSet<_> = exercises.iter().map(|(_, id, _)| *id).collect();
+    let is_there = |wanted: &str| names.contains(wanted);
     for (pointer, id, exercise) in &exercises {
         let is_prepared = !list(&exercise["prepare"]).is_empty();
         let own = strings(&exercise["requires"]).filter(|_| is_prepared);

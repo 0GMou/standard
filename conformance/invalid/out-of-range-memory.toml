@@ -1,0 +1,11 @@
+description = 'More memory than any computer has.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'minimum = 1024, ideal = 2048'
+replace = 'minimum = 1024, ideal = 9223372036854775807'
+
+[[expected]]
+code = "out-of-range"
+file = "labs/office.toml"
+line = 23

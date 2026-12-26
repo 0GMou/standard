@@ -1,0 +1,11 @@
+description = 'A translated title has the same limits as the original.'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = 'title = "Fundamentos"'
+replace = 'title = "Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos Fundamentos "'
+
+[[expected]]
+code = "out-of-range"
+file = "translations/es/questions/basics.toml"
+line = 1

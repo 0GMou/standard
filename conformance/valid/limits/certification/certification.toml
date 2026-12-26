@@ -1,0 +1,12 @@
+standard = "0.2"
+id = "limits"
+version = "0.0.0"
+language = "en"
+title = "Limits"
+description = "What looks wrong and is right."
+image = "assets/card.svg"
+license = "Apache-2.0"
+
+[[blocks]]
+id = "all"
+title = "All"

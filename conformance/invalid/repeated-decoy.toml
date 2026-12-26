@@ -1,0 +1,11 @@
+description = 'A wrong choice that is also right.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'decoys = ["icmp", "arp"]'
+replace = 'decoys = ["icmp", "TCP"]'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/case.toml"
+line = 33

@@ -1,0 +1,16 @@
+description = 'Three variables that must be different, with only two values.'
+
+[[changes]]
+file = "variables/people.toml"
+find = 'distinct-from = ["team"]'
+replace = '''distinct-from = ["team"]
+
+[third-team]
+type = "choice"
+values = ["sales", "support"]
+distinct-from = ["team", "other-team"]'''
+
+[[expected]]
+code = "impossible-range"
+file = "variables/people.toml"
+line = 31

@@ -26,12 +26,15 @@
     "order": {
       "description": "Position among the items of the same block. Ties are sorted by id.",
       "type": "integer",
+      "minimum": -1000000,
+      "maximum": 1000000,
       "default": 0
     },
     "revision": {
       "description": "Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos.",
       "type": "integer",
       "minimum": 1,
+      "maximum": 1000000,
       "default": 1
     },
     "block": {
@@ -43,6 +46,7 @@
       "description": "Points of the `syllabus` of certification.toml on which it works.",
       "x-since": "0.3",
       "type": "array",
+      "maxItems": 1000,
       "uniqueItems": true,
       "default": [],
       "items": { "$ref": "#/$defs/id", "x-ref": "syllabus" }
@@ -50,13 +54,22 @@
     "variableGroups": {
       "description": "Groups of variables it uses, by file name in variables/.",
       "type": "array",
+      "maxItems": 100,
       "uniqueItems": true,
       "default": [],
       "items": { "$ref": "#/$defs/id", "x-ref": "variables" }
     },
     "integerOrTemplate": {
+      "x-range": [0, 4294967295],
       "anyOf": [
-        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        { "type": "string", "pattern": "^\\{\\{(var|param)\\.[a-z][a-z0-9-]*\\}\\}$" }
+      ]
+    },
+    "port": {
+      "x-range": [1, 65535],
+      "anyOf": [
+        { "type": "integer", "minimum": 1, "maximum": 65535 },
         { "type": "string", "pattern": "^\\{\\{(var|param)\\.[a-z][a-z0-9-]*\\}\\}$" }
       ]
     },
@@ -76,12 +89,14 @@
         "minimum": {
           "description": "Below this amount the lab must not start.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 16777216
         },
         "ideal": {
           "description": "Amount to give when the computer has room for it.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 16777216
         }
       }
     },
@@ -133,6 +148,7 @@
             "description": "Machines on which it may be used. 0 forbids it.",
             "type": "integer",
             "minimum": 0,
+            "maximum": 1000,
             "default": 0
           },
           "on-breach": {
@@ -154,7 +170,8 @@
         "minutes": {
           "description": "Time to write it, counted after the exercise or exam ends.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 10080
         },
         "checklist": {
           "description": "Points that the learner reviews.",
@@ -191,6 +208,7 @@
     },
     "steps": {
       "type": "array",
+      "maxItems": 1000,
       "default": [],
       "items": { "$ref": "#/$defs/step" }
     },
@@ -226,6 +244,7 @@
     "checks": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 1000,
       "items": { "$ref": "#/$defs/check" }
     },
     "check": {
@@ -245,7 +264,7 @@
           "description": "Value of each parameter of the reused check.",
           "type": "object",
           "default": {},
-          "additionalProperties": { "type": ["string", "integer"] }
+          "additionalProperties": { "type": ["string", "integer"], "maxLength": 8192 }
         }
       }
     },
@@ -353,7 +372,7 @@
       "properties": {
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
-        "port": { "description": "Port number.", "$ref": "#/$defs/integerOrTemplate" },
+        "port": { "description": "Port number.", "$ref": "#/$defs/port" },
         "protocol": { "description": "Transport protocol. `udp` cannot be combined with `from`.", "enum": ["tcp", "udp"], "default": "tcp" },
         "open": { "description": "`false` checks that it is closed.", "type": "boolean", "default": true },
         "from": { "description": "Other machine of the lab that tries to connect. Without it, checks that the machine itself is listening.", "type": "string", "minLength": 1 },
@@ -371,7 +390,7 @@
         "machine": { "$ref": "#/$defs/machine" },
         "run": { "description": "Command for the shell of the machine.", "type": "string", "minLength": 1 },
         "as-learner": { "$ref": "#/$defs/asLearner" },
-        "exit-code": { "description": "Expected exit code.", "type": "integer", "default": 0 },
+        "exit-code": { "description": "Expected exit code.", "type": "integer", "minimum": -2147483648, "maximum": 4294967295, "default": 0 },
         "output-equals": { "description": "Exact standard output, ignoring space at both ends.", "type": "string" },
         "output-contains": { "description": "Text that must appear in the standard output.", "type": "string", "minLength": 1 },
         "output-matches": { "description": "Regular expression that must match somewhere in the standard output.", "type": "string", "minLength": 1, "x-regex": true },

@@ -1,6 +1,7 @@
 //! A repository with several certifications and the index that describes them.
 
 use std::fs;
+use std::io;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
@@ -88,16 +89,35 @@ pub fn check(root: &Path) -> Vec<Diagnostic> {
         mut diagnostics,
     } = read(root);
     if let Some(index) = index
-        && fs::read_to_string(root.join(INDEX)).ok().as_ref() != Some(&index)
+        && !(is_own_index(root)
+            && fs::read(root.join(INDEX)).is_ok_and(|own| own == index.as_bytes()))
     {
         diagnostics.push(Diagnostic::of_file(Code::OutdatedIndex, INDEX, &[]));
     }
     diagnostics
 }
 
+/// Whether the index is a file of the catalog, and not a link to another place.
+fn is_own_index(root: &Path) -> bool {
+    fs::symlink_metadata(root.join(INDEX)).is_ok_and(|data| data.is_file())
+}
+
+/// Writes the index. A link in its place is replaced, and what it leads to stays as it is.
+pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
+    let path = root.join(INDEX);
+    if fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink()) {
+        fs::remove_file(&path)?;
+    }
+    fs::write(path, index)
+}
+
 /// Names of the folders with certifications. A link could lead outside the catalog.
 fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
     let mut names = Vec::new();
+    if fs::symlink_metadata(root).is_ok_and(|data| !data.is_dir()) {
+        diagnostics.push(Diagnostic::of_file(Code::UnsafePath, CERTIFICATIONS, &[]));
+        return names;
+    }
     for entry in fs::read_dir(root).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         match entry.file_type() {

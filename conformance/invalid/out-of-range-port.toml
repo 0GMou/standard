@@ -1,0 +1,11 @@
+description = 'A port that does not exist.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'port = 80 }'
+replace = 'port = 70000 }'
+
+[[expected]]
+code = "out-of-range"
+file = "labs/office.toml"
+line = 34

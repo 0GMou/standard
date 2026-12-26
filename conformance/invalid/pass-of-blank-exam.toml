@@ -1,0 +1,11 @@
+description = 'With the lowest score of the scale as the pass mark, a blank exam passes.'
+
+[[changes]]
+file = "exams/final.toml"
+find = 'score = 700'
+replace = 'score = 100'
+
+[[expected]]
+code = "pass-out-of-range"
+file = "exams/final.toml"
+line = 4

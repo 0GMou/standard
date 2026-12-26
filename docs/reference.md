@@ -11,7 +11,7 @@ Identity of the certification and its blocks.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `authors` | list |  | Who wrote it. |
-| `blocks` | list | required | Thematic blocks, in order. |
+| `blocks` | list | required | Thematic blocks, in order. Up to 1000 items. |
 | `blocks[].description` | Markdown |  | What it covers. Translatable. |
 | `blocks[].id` | string | required | Identifier used by lessons, questions and exercises. |
 | `blocks[].title` | text | required | Visible name. Translatable. |
@@ -19,7 +19,7 @@ Identity of the certification and its blocks.
 | `id` | string | required | Permanent identifier. Changing it creates a different certification. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
-| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Since version 0.3. |
+| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Up to 100 items. Since version 0.3. |
 | `learner-data[].id` | string | required | Identifier used by the labs. |
 | `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
 | `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
@@ -33,9 +33,9 @@ Identity of the certification and its blocks.
 | `sources[].title` | string | required | Name of the source. |
 | `sources[].url` | string | required | Address of the source. |
 | `standard` | string | required | Version of the standard it is written for. |
-| `syllabus` | list |  | What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes. Since version 0.3. |
+| `syllabus` | list |  | What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes. Up to 10000 items. Since version 0.3. |
 | `title` | text | required | Name on the catalog card. Translatable. |
-| `version` | string | required | Version of the certification, as three numbers. Raise it on every published change. |
+| `version` | string | required | Version of the certification, as three numbers of up to nine digits. Raise it on every published change. |
 
 ## `lessons/<id>.toml`
 
@@ -44,9 +44,9 @@ A theory lesson. Its text is in lessons/<id>.md.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
-| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Up to 1000 items. Since version 0.3. |
 | `minutes` | integer |  | Estimated reading time. |
-| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
 | `title` | text | required | Visible name. Translatable. |
 
 ## `questions/<id>.toml`
@@ -56,52 +56,52 @@ A set of questions of one block.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
-| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Up to 1000 items. Since version 0.3. |
 | `introduction` | Markdown |  | Text shown with every question of the set, such as a case study. Translatable. |
-| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
 | `questions` | list | required | The questions. |
 | `title` | text | required | Visible name. Translatable. |
 | `together` | boolean | `false` | Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item. Since version 0.3. |
-| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. Up to 100 items. |
 
 ### Question
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `accepted` | list of text |  | Accepted answers of `text`, compared without space at both ends. Translatable. |
+| `accepted` | list of text |  | Accepted answers of `text`, compared without space at both ends. Up to 100 items. Translatable. |
 | `answer` | string |  | Id of the right option of `single`. |
-| `answers` | list |  | Ids of the right options of `multiple`, or of the right areas of `hotspot`. |
-| `areas` | list |  | Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image. Since version 0.3. |
-| `areas[].height` | number | required | Height. |
+| `answers` | list |  | Ids of the right options of `multiple`, or of the right areas of `hotspot`. Up to 100 items. |
+| `areas` | list |  | Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image. Up to 100 items. Since version 0.3. |
+| `areas[].height` | number | required | Height. Up to 100. |
 | `areas[].id` | string | required | Identifier, unique in the question. |
 | `areas[].title` | text | required | What there is in it, for those who do not see the image. It should not give the answer away. Translatable. |
-| `areas[].width` | number | required | Width. |
-| `areas[].x` | number | required | Left side. |
-| `areas[].y` | number | required | Top side. |
+| `areas[].width` | number | required | Width. Up to 100. |
+| `areas[].x` | number | required | Left side. From 0 to 100. |
+| `areas[].y` | number | required | Top side. From 0 to 100. |
 | `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
-| `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Since version 0.3. |
-| `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Translatable. |
+| `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Up to 1000 items. Since version 0.3. |
+| `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Up to 100 items. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
-| `gaps` | list |  | The gaps of `gaps`. Since version 0.3. |
-| `gaps[].accepted` | list of text | required | Right answers, compared without space at both ends. Translatable. |
-| `gaps[].decoys` | list of text |  | Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones. Translatable. |
+| `gaps` | list |  | The gaps of `gaps`. Up to 100 items. Since version 0.3. |
+| `gaps[].accepted` | list of text | required | Right answers, compared without space at both ends. Up to 100 items. Translatable. |
+| `gaps[].decoys` | list of text |  | Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones. Up to 100 items. Translatable. |
 | `gaps[].id` | string | required | Identifier, unique in the question. |
 | `grading` | `all-or-nothing`, `partial` | `all-or-nothing` | `partial` gives part of the points for a partly right answer. See the scoring rules. |
 | `id` | string | required | Identifier, unique in the set. |
 | `image` | reference to asset |  | Image of `hotspot`, inside assets/. Since version 0.3. |
 | `kind` | `single`, `multiple`, `order`, `match`, `text`, `number`, `gaps`, `hotspot` | required | `single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3. |
-| `options` | list |  | Options of `single`, `multiple` and `order`. |
+| `options` | list |  | Options of `single`, `multiple` and `order`. Up to 100 items. |
 | `options[].credit` | number |  | Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either. Since version 0.3. |
 | `options[].explanation` | Markdown |  | Why this option is right or wrong. Not in `order`. Translatable. Since version 0.3. |
 | `options[].id` | string | required | Identifier, unique in the question. |
 | `options[].text` | Markdown | required | Visible text. Translatable. |
-| `pairs` | list |  | Right pairs of `match`. |
+| `pairs` | list |  | Right pairs of `match`. Up to 100 items. |
 | `pairs[].id` | string | required | Identifier, unique in the question. |
 | `pairs[].left` | Markdown | required | Fixed side. Translatable. |
 | `pairs[].right` | Markdown | required | Side to choose. Translatable. |
-| `penalty` | number | `0` | Points taken away for a wrong answer. A blank answer is never penalized. |
-| `points` | number | `1` | Points for a right answer. |
-| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
+| `penalty` | number | `0` | Points taken away for a wrong answer. A blank answer is never penalized. From 0 to 1000000. |
+| `points` | number | `1` | Points for a right answer. Up to 1000000. |
+| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. From 1 to 1000000. |
 | `scored` | boolean | `true` | `false` shows the question in an exam without counting it and without telling the learner. |
 | `shuffle` | boolean |  | Whether `single` and `multiple` may show the options in another order. |
 | `text` | Markdown | required | The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code. Translatable. |
@@ -115,11 +115,11 @@ A practical exercise.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `apply` | list |  | Steps that run what the learner has made, such as a playbook, before each check. If one fails, no objective is achieved. Since version 0.3. |
+| `apply` | list |  | Steps that run what the learner has made, such as a playbook, before each check. If one fails, no objective is achieved. Up to 1000 items. Since version 0.3. |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
 | `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check. Since version 0.3. |
 | `console` | list |  | Machines with Linux of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. Since version 0.3. |
-| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Since version 0.3. |
+| `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Up to 1000 items. Since version 0.3. |
 | `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. Since version 0.3. |
 | `credentials[].machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `credentials[].password` | string | required | Its password, which the statement has to give. |
@@ -127,29 +127,29 @@ A practical exercise.
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
-| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. |
+| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. From 1 to 10080. |
 | `deliverable.title` | text | required | Name of the written work. Translatable. |
 | `grading` | `by-objective`, `all-or-nothing` | `by-objective` | `by-objective` gives the points of each objective achieved. `all-or-nothing` needs all of them. |
 | `hints` | list of Markdown |  | Hints, shown one at a time. Translatable. |
-| `minutes` | integer |  | Estimated time. |
-| `objectives` | list | required | What is graded. |
-| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
-| `prepare` | list |  | Steps that create the starting point of this exercise. |
+| `minutes` | integer |  | Estimated time. From 1 to 10080. |
+| `objectives` | list | required | What is graded. Up to 100 items. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
+| `prepare` | list |  | Steps that create the starting point of this exercise. Up to 1000 items. |
 | `reboot` | boolean | `false` | Restart the machines before checking, so that only what survives counts. |
-| `requires` | list |  | Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps. |
-| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. |
+| `requires` | list |  | Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps. Up to 100 items. |
+| `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. From 1 to 1000000. |
 | `scenario` | reference to scenario | required | File name in scenarios/, without extension. |
 | `scored` | boolean | `true` | `false` shows it in an exam without counting it and without telling the learner. |
 | `solution` | Markdown |  | Explained solution, shown after the hints. Translatable. |
-| `solve` | list |  | Steps that solve it automatically. Mandatory when another exercise requires it. |
+| `solve` | list |  | Steps that solve it automatically. Mandatory when another exercise requires it. Up to 1000 items. |
 | `statement` | Markdown | required | What the learner must achieve. Translatable. |
 | `title` | text | required | Visible name. It cannot contain variables. Translatable. |
 | `tool-limits` | list |  | Programs that are forbidden or limited to a number of machines. |
-| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. |
+| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. From 0 to 1000. |
 | `tool-limits[].on-breach` | `fail`, `warn` | `fail` | `fail` gives no points for the exercise or exam that declares the limit. `warn` only tells the learner. |
 | `tool-limits[].program` | string | required | Program name, without path or arguments. |
-| `undoes` | list |  | Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later. |
-| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+| `undoes` | list |  | Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later. Up to 100 items. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. Up to 100 items. |
 
 ## `scenarios/<id>.toml`
 
@@ -159,9 +159,9 @@ A lab with its variables and starting point. Exercises of the same scenario shar
 | --- | --- | --- | --- |
 | `introduction` | Markdown |  | Situation shown with every exercise of the scenario. Translatable. |
 | `lab` | reference to lab | required | File name in labs/, without extension. |
-| `prepare` | list |  | Steps after those of the lab and before any exercise. |
+| `prepare` | list |  | Steps after those of the lab and before any exercise. Up to 1000 items. |
 | `title` | text | required | Visible name. Translatable. |
-| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. Up to 100 items. |
 
 ## `variables/<id>.toml`
 
@@ -174,7 +174,7 @@ An IP address inside a network of the same group, without prefix length.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. Up to 100 items. |
 | `maximum` | integer | required | Highest position inside the network, included. |
 | `minimum` | integer | required | Lowest position inside the network. 1 is the first usable address. |
 | `network` | string | required | Name of a `network` variable of the same group. |
@@ -185,8 +185,8 @@ One value from a list.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `distinct-from` | list |  | Other variables of the group whose value must be different. |
-| `values` | list | required | Possible values. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. Up to 100 items. |
+| `values` | list | required | Possible values. Up to 1000 items. |
 
 ### Variable `integer`
 
@@ -194,9 +194,9 @@ A whole number, such as a port or a numeric id.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `distinct-from` | list |  | Other variables of the group whose value must be different. |
-| `maximum` | integer | required | Highest value, included. |
-| `minimum` | integer | required | Lowest value, included. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. Up to 100 items. |
+| `maximum` | integer | required | Highest value, included. From -9007199254740991 to 9007199254740991. |
+| `minimum` | integer | required | Lowest value, included. From -9007199254740991 to 9007199254740991. |
 
 ### Variable `lookup`
 
@@ -205,7 +205,7 @@ The value that goes with that of another variable, such as the port of each serv
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `from` | string | required | Name of a `choice` variable of the same group. Since version 0.3. |
-| `values` | table | required | The value for each one of those of `from`. |
+| `values` | table | required | The value for each one of those of `from`. Up to 1000 items. |
 
 ### Variable `network`
 
@@ -213,9 +213,9 @@ A network inside a larger one, written as `10.20.30.0/24`.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `distinct-from` | list |  | Other variables of the group whose value must be different. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. Up to 100 items. |
 | `pool` | string | required | Larger network from which it is taken, such as `10.0.0.0/8`. |
-| `prefix` | integer | required | Prefix length of the generated network. |
+| `prefix` | integer | required | Prefix length of the generated network. From 1 to 128. |
 
 ### Variable `string`
 
@@ -224,8 +224,8 @@ Random characters.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `characters` | `lowercase`, `alphanumeric`, `hexadecimal`, `digits` | `lowercase` | `lowercase`: a-z. `alphanumeric`: a-z, A-Z and 0-9. `hexadecimal`: 0-9 and a-f. `digits`: 0-9. |
-| `distinct-from` | list |  | Other variables of the group whose value must be different. |
-| `length` | integer | required | Number of characters. |
+| `distinct-from` | list |  | Other variables of the group whose value must be different. Up to 100 items. |
+| `length` | integer | required | Number of characters. From 1 to 128. |
 
 ### Variable `text`
 
@@ -247,41 +247,41 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud.service` | string | required | Cloud provider, in lower case. |
 | `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. Since version 0.3. |
 | `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. Since version 0.3. |
-| `machines` | list |  | Machines of the lab. |
-| `networks` | list |  | Private networks of the lab. |
+| `machines` | list |  | Machines of the lab. Up to 100 items. |
+| `networks` | list |  | Private networks of the lab. Up to 100 items. |
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
 | `networks[].id` | string | required | Identifier used by the machines. |
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
 | `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. Since version 0.3. |
-| `prepare` | list |  | Steps that leave the lab ready for any scenario. |
-| `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Since version 0.3. |
+| `prepare` | list |  | Steps that leave the lab ready for any scenario. Up to 1000 items. |
+| `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Up to 1000 items. Since version 0.3. |
 | `title` | text | required | Visible name. Translatable. |
-| `variables` | list |  | Groups of variables it uses, by file name in variables/. |
+| `variables` | list |  | Groups of variables it uses, by file name in variables/. Up to 100 items. |
 
 ### Machine
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `cpus` | table | required | Virtual processors. |
-| `cpus.ideal` | integer | required | Amount to give when the computer has room for it. |
-| `cpus.minimum` | integer | required | Below this amount the lab must not start. |
-| `disk-gib` | integer | required | Largest size of the system disk. |
+| `cpus.ideal` | integer | required | Amount to give when the computer has room for it. From 1 to 16777216. |
+| `cpus.minimum` | integer | required | Below this amount the lab must not start. From 1 to 16777216. |
+| `disk-gib` | integer | required | Largest size of the system disk. From 1 to 65536. |
 | `empty` | integer or variable |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. Since version 0.3. |
-| `extra-disks` | list |  | Additional empty disks. |
-| `extra-disks[].size-gib` | integer | required | Size of the disk. |
+| `extra-disks` | list |  | Additional empty disks. Up to 100 items. |
+| `extra-disks[].size-gib` | integer | required | Size of the disk. From 1 to 65536. |
 | `id` | string | required | Identifier and host name. |
 | `image` | reference to image |  | File name in images/, without extension. |
-| `interfaces` | list |  | Connections to the networks of the lab. |
+| `interfaces` | list |  | Connections to the networks of the lab. Up to 100 items. |
 | `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |
 | `interfaces[].network` | string | required | Network of the lab. |
 | `learner-access` | boolean | `true` | `false` hides the way in, as with a machine that must be reached from another one. |
 | `learner-admin` | boolean | `true` | Whether that user can act as administrator. |
 | `learner-user` | string | `student` | User with which the learner logs in. |
 | `memory-mib` | table | required | Memory. |
-| `memory-mib.ideal` | integer | required | Amount to give when the computer has room for it. |
-| `memory-mib.minimum` | integer | required | Below this amount the lab must not start. |
+| `memory-mib.ideal` | integer | required | Amount to give when the computer has room for it. From 1 to 16777216. |
+| `memory-mib.minimum` | integer | required | Below this amount the lab must not start. From 1 to 16777216. |
 | `nested-virtualization` | boolean | `false` | Whether it runs virtual machines inside. |
-| `pages` | list |  | Web pages that the machine serves, such as the one of a server that the learner configures. The application opens them in the browser of the learner, without giving them the network of the lab. Since version 0.3. |
+| `pages` | list |  | Web pages that the machine serves, such as the one of a server that the learner configures. The application opens them in the browser of the learner, without giving them the network of the lab. Up to 100 items. Since version 0.3. |
 
 ## `images/<id>.toml`
 
@@ -296,7 +296,7 @@ A system image for the machines of the labs.
 | `credentials.user` | string | required | Administrator user. |
 | `initialization` | `cloud-init`, `windows-unattend`, `none` | `none` | How the application prepares the first start. `none` needs `credentials`. |
 | `license` | table |  | Conditions that the learner must meet. Omit it when there are none. |
-| `license.expires-days` | integer |  | Days it works after the first start. Windows says it itself. |
+| `license.expires-days` | integer |  | Days it works after the first start. Windows says it itself. From 1 to 36500. |
 | `license.name` | string | required | Name of the license. |
 | `license.notice` | Markdown | required | What the learner must know or do. Translatable. |
 | `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
@@ -312,8 +312,8 @@ A system image for the machines of the labs.
 | `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. |
 | `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
 | `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
-| `shell.start-seconds` | integer | `600` | Longest time that it takes to start. |
-| `sources` | list | required | Where to get it for each environment. |
+| `shell.start-seconds` | integer | `600` | Longest time that it takes to start. From 1 to 86400. |
+| `sources` | list | required | Where to get it for each environment. Up to 100 items. |
 | `title` | string | required | Visible name. |
 
 ### Source `cloud`
@@ -334,7 +334,7 @@ A container image.
 | --- | --- | --- | --- |
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `reference` | string | required | Full reference with its digest, such as `registry.example/name@sha256:…`. |
-| `size-mib` | integer | required | Size of the download. |
+| `size-mib` | integer | required | Size of the download. From 1 to 16777216. |
 
 ### Source `disk`
 
@@ -347,7 +347,7 @@ A disk that the application downloads.
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `packaging` | `none`, `xz`, `gzip`, `zip`, `tar-xz`, `tar-gzip` | `none` | How the download is packed. An archive contains a single disk. |
 | `providers` | list | required | Environments in which this source works. The application converts the disk format when needed. |
-| `size-mib` | integer | required | Size of the download. |
+| `size-mib` | integer | required | Size of the download. From 1 to 16777216. |
 | `url` | string | required | Address of one exact build, never of the latest one. |
 
 ### Source `learner`
@@ -363,7 +363,7 @@ A disk, or an installer, that the learner gets and gives to the application, bec
 | `format` | `qcow2`, `vhdx`, `vhd`, `raw`, `iso` | required | Disk format. `iso` is an installer, and not a disk with the system already installed. |
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
 | `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `editions`, in a `windows` one with `windows-unattend`. Since version 0.3. |
-| `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. |
+| `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. From 1 to 2048. |
 | `installation.editions` | list |  | Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`. |
 | `installation.kickstart` | reference to file |  | Answers for the installer of the systems of the Red Hat family, inside files/. |
 | `installation.language` | string |  | Language of that installer. `en-US` when it is omitted. |
@@ -387,7 +387,7 @@ Checks written once and reused with `use`.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `checks` | list | required | Checks that must all pass. They cannot reuse others. |
+| `checks` | list | required | Checks that must all pass. They cannot reuse others. Up to 1000 items. |
 | `parameters` | list |  | Names that whoever reuses it must fill in. Written as `{{param.name}}`. |
 
 ## `exams/<id>.toml`
@@ -396,27 +396,27 @@ A mock exam. Hints and solutions are never shown during it.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `allowed-material` | list |  | What may be consulted. |
+| `allowed-material` | list |  | What may be consulted. Up to 100 items. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
 | `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
-| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. |
+| `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. From 1 to 10080. |
 | `deliverable.title` | text | required | Name of the written work. Translatable. |
-| `duration-minutes` | integer | required | Time limit. |
+| `duration-minutes` | integer | required | Time limit. From 1 to 10080. |
 | `feedback` | `none`, `result`, `blocks`, `full` | `blocks` | What is shown at the end. `none`: only that it was handed in. `result`: score and whether it passes. `blocks`: also the score of each block. `full`: also each answer and objective. |
 | `instructions` | Markdown |  | Text shown before it starts. Translatable. |
 | `internet` | `allowed`, `lab-offline`, `computer-offline` | `allowed` | `allowed`: nothing is cut. `lab-offline`: cut only for the lab. `computer-offline`: cut for the whole computer, if the learner accepts. |
-| `max-restores` | integer |  | Times that the learner may restore the lab. Without it, there is no limit. |
+| `max-restores` | integer |  | Times that the learner may restore the lab. Without it, there is no limit. From 0 to 1000. |
 | `navigation` | `free`, `by-section`, `forward-only` | `free` | `free` allows going back. `forward-only` does not. `by-section` allows it inside each section, but not to the previous ones, since version 0.3. |
-| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. |
+| `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
 | `pass` | table | required | Pass mark. |
-| `pass.maximum` | number | `100` | Highest score of the scale. With 0 and 100, the score is a percentage. |
-| `pass.minimum` | number | `0` | Lowest score of the scale. |
+| `pass.maximum` | number | `100` | Highest score of the scale. With 0 and 100, the score is a percentage. From -1000000 to 1000000. |
+| `pass.minimum` | number | `0` | Lowest score of the scale. From -1000000 to 1000000. |
 | `pass.official` | boolean | required | Whether the pass mark is published by whoever sets the exam. `false` shows it as an estimate. |
-| `pass.score` | number | required | Lowest score that passes. |
+| `pass.score` | number | required | Lowest score that passes. It is higher than `minimum`. |
 | `pausable` | boolean | `false` | Whether the clock can be stopped. |
 | `reboot` | boolean | `false` | Restart the machines before checking every exercise, even if the exercise does not ask for it. |
-| `sections` | list | required | Parts of the exam, in order. |
+| `sections` | list | required | Parts of the exam, in order. Up to 100 items. |
 | `shared-machines` | boolean | `false` | Whether the exercises of the same scenario happen in the same machines, as when the whole exam has a single environment. What is broken in one affects the others. Since version 0.3. |
 | `sources` | list |  | Where the facts come from. |
 | `sources[].checked` | string | required | Date on which it was last read. |
@@ -425,7 +425,7 @@ A mock exam. Hints and solutions are never shown during it.
 | `timer` | `floating`, `page` | `floating` | `floating` stays above every window. `page` is only on the page. |
 | `title` | text | required | Visible name. Translatable. |
 | `tool-limits` | list |  | Programs that are forbidden or limited to a number of machines. |
-| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. |
+| `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. From 0 to 1000. |
 | `tool-limits[].on-breach` | `fail`, `warn` | `fail` | `fail` gives no points for the exercise or exam that declares the limit. `warn` only tells the learner. |
 | `tool-limits[].program` | string | required | Program name, without path or arguments. |
 
@@ -471,7 +471,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | `run` | string |  | Command for the shell of the machine. |
 | `script` | reference to script |  | Script to run, inside scripts/. |
 | `substitute` | boolean |  | Replace the variables inside the copied file. |
-| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. From 1 to 3600. |
 | `to` | string |  | Full destination path of `file`. |
 
 ### Reused check
@@ -493,7 +493,7 @@ A resource in the learner's cloud account. The application asks the provider; th
 | `name` | string | required | Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`. |
 | `properties` | table |  | Properties that must have the given value, as the provider calls them. One inside another is written with a dot. |
 | `resource` | string | required | Type of resource, as the provider calls it. With `aws`, the one of CloudFormation, such as `AWS::EC2::VPC`. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 
 ### Check `command`
 
@@ -502,14 +502,14 @@ The result of a command. The command must not change the machine.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
-| `exit-code` | integer | `0` | Expected exit code. |
+| `exit-code` | integer | `0` | Expected exit code. From -2147483648 to 4294967295. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `output-contains` | string |  | Text that must appear in the standard output. |
 | `output-equals` | string |  | Exact standard output, ignoring space at both ends. |
 | `output-matches` | string |  | Regular expression that must match somewhere in the standard output. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 | `run` | string | required | Command for the shell of the machine. |
-| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. From 1 to 3600. |
 
 ### Check `file`
 
@@ -525,7 +525,7 @@ A file, directory or link. Every declared property must match.
 | `mode` | string |  | Permissions in octal. Only for `linux` machines. |
 | `owner` | string |  | Owner user. Only for `linux` machines. |
 | `path` | string | required | Full path. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 | `target` | string |  | Path that the link points to. |
 | `type` | `file`, `directory`, `link` |  | What the path must be. |
 
@@ -536,7 +536,7 @@ A local group.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `exists` | boolean | `true` | `false` checks that it is absent. |
-| `gid` | integer or variable |  | Numeric id. Only for `linux` machines. |
+| `gid` | integer or variable |  | Numeric id. From 0 to 4294967295. Only for `linux` machines. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `name` | string | required | Group name. |
 
@@ -549,9 +549,9 @@ A network port of the machine.
 | `from` | string |  | Other machine of the lab that tries to connect. Without it, checks that the machine itself is listening. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `open` | boolean | `true` | `false` checks that it is closed. |
-| `port` | integer or variable | required | Port number. |
+| `port` | integer or variable | required | Port number. From 1 to 65535. |
 | `protocol` | `tcp`, `udp` | `tcp` | Transport protocol. `udp` cannot be combined with `from`. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 
 ### Check `procedure`
 
@@ -576,9 +576,9 @@ A script of the certification, run inside the machine. It passes when it ends wi
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 | `script` | reference to script | required | Script to run, inside scripts/. |
-| `timeout-seconds` | integer | `60` | Longest time that one run may take. |
+| `timeout-seconds` | integer | `60` | Longest time that one run may take. From 1 to 3600. |
 
 ### Check `service`
 
@@ -589,7 +589,7 @@ A service of the system.
 | `enabled` | boolean |  | Whether it must start with the system. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `name` | string | required | Service name. |
-| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. |
+| `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 | `running` | boolean |  | Whether it must be running now. |
 
 ### Check `user`
@@ -606,7 +606,7 @@ A local user account.
 | `name` | string | required | User name. |
 | `password` | string |  | Password with which the user enters. A locked account does not have it. Only for `linux` machines. Since version 0.3. |
 | `shell` | string |  | Login shell. Only for `linux` machines. |
-| `uid` | integer or variable |  | Numeric id. Only for `linux` machines. |
+| `uid` | integer or variable |  | Numeric id. From 0 to 4294967295. Only for `linux` machines. |
 
 ## Errors
 
@@ -629,6 +629,7 @@ A local user account.
 | `invalid-format` | … does not have the expected form: … |
 | `out-of-range` | The value is outside its limit: …. |
 | `duplicate-value` | The list has repeated values. |
+| `too-complex` | No application can be asked for so much. The limit is: …. |
 | `duplicate-id` | The id … is already used in this list. |
 | `unknown-reference` | … does not exist. Expected: …. |
 | `invalid-regex` | The regular expression is not valid. |
@@ -644,6 +645,8 @@ A local user account.
 | `misplaced-gap` | … must be exactly once in the text of the question. |
 | `misplaced-credit` | The right option already gives all the points. |
 | `invalid-network` | … is not a network, such as 10.20.30.0/24. |
+| `reserved-network` | … has addresses that every computer keeps for itself, such as those of 127.0.0.0/8. Use a private network, such as 10.20.30.0/24. |
+| `no-room` | … has … addresses for machines, and … are connected to it. |
 | `invalid-address` | … is not an address of the network …. |
 | `duplicate-address` | Another machine already has the address …. |
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
@@ -661,11 +664,11 @@ A local user account.
 | `dependency-cycle` | These exercises have no possible order: …. |
 | `not-shareable` | The exercises … and … cannot share machines in an exam: one destroys the result of the other, or is prepared over it. |
 | `missing-solve` | Another exercise requires this one, so it needs `solve` steps: …. |
-| `pass-out-of-range` | The pass mark must be inside the scale. |
+| `pass-out-of-range` | The pass mark must be inside the scale, and higher than its lowest score: with that one, a blank exam would pass. |
 | `not-enough-items` | The section asks for … and there are …. |
 | `incomplete-weights` | Either every section has `weight` or none does. |
 | `repeated-item` | … is already in another section. |
-| `nothing-scored` | Nothing in this section counts for the score. |
+| `nothing-scored` | In this section, everything that is picked could be without score. |
 | `internet-needed` | The internet is cut, but this needs it: …. |
 | `empty-certification` | The certification has no lessons, questions or exercises. |
 | `translation-mismatch` | … does not correspond to any text of the original. |

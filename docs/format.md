@@ -28,7 +28,7 @@ This document says what a certification means. The keys of each file are in the 
 | `exams/<id>.toml` | Mock exams |
 | `assets/` | What the texts show. Images: `svg`, `png`, `jpg`, `jpeg`, `webp`, `gif`. Videos: `mp4`, `webm`. Sounds: `mp3`, `ogg`, `m4a`. Subtitles: `vtt` |
 | `scripts/` | Scripts for the machines: `sh` for Linux, `ps1` for Windows |
-| `files/` | Files to copy to the machines, or for the learner to download |
+| `files/` | Files to copy to the machines, or for the learner to download. An application only gives the learner those that a text links to |
 | `reference/` | Markdown documents that an exam allows |
 | `translations/<language>/` | Translations |
 | `README.md`, `CHANGELOG.md`, either with `.<language>`, and `LICENSE` | About the certification. Applications ignore them |
@@ -87,7 +87,7 @@ Texts are Markdown where the reference says so, and plain text elsewhere.
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
-- Links lead to `https://`, `http://`, `#`, a lesson, as `lessons/<id>.md`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it.
+- Links lead to `https://`, `http://`, `#`, a lesson, as `lessons/<id>.md`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution or an explanation.
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 

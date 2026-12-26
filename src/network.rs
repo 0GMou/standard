@@ -49,15 +49,6 @@ impl Network {
         known.into_iter().any(|known| self.overlaps(known))
     }
 
-    /// Whether it is one of those that nobody has in the internet.
-    pub fn is_private(self) -> bool {
-        const PRIVATE: [&str; 4] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"];
-        let known = PRIVATE.iter().filter_map(|text| Network::parse(text));
-        known
-            .into_iter()
-            .any(|known| self.prefix >= known.prefix && self.overlaps(known))
-    }
-
     fn overlaps(self, other: Network) -> bool {
         let prefix = self.prefix.min(other.prefix);
         let start = |network: Network| Network { prefix, ..network }.first();
@@ -146,23 +137,22 @@ mod tests {
 
     #[test]
     fn what_a_lab_cannot_have_is_known() {
-        for (text, reserved, private) in [
-            ("10.20.30.0/24", false, true),
-            ("172.31.0.0/16", false, true),
-            ("fd00:1::/64", false, true),
-            ("203.0.113.0/24", false, false),
-            ("8.0.0.0/7", false, false),
-            ("0.0.0.0/0", true, false),
-            ("126.0.0.0/7", true, false),
-            ("168.0.0.0/7", true, false),
-            ("239.1.0.0/16", true, false),
-            ("::/0", true, false),
-            ("::1/128", true, false),
-            ("fe80::/64", true, false),
+        for (text, reserved) in [
+            ("10.20.30.0/24", false),
+            ("172.31.0.0/16", false),
+            ("fd00:1::/64", false),
+            ("203.0.113.0/24", false),
+            ("8.0.0.0/7", false),
+            ("0.0.0.0/0", true),
+            ("126.0.0.0/7", true),
+            ("168.0.0.0/7", true),
+            ("239.1.0.0/16", true),
+            ("::/0", true),
+            ("::1/128", true),
+            ("fe80::/64", true),
         ] {
             let network = Network::parse(text).unwrap();
-            let found = (network.is_reserved(), network.is_private());
-            assert_eq!(found, (reserved, private), "{text}");
+            assert_eq!(network.is_reserved(), reserved, "{text}");
         }
     }
 

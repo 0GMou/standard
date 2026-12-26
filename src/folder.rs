@@ -12,7 +12,7 @@ const MIB: u64 = 1024 * 1024;
 const TEXT_LIMIT_MIB: u64 = 1;
 const BINARY_LIMIT_MIB: u64 = 50;
 /// Files and folders of a certification.
-const FILES_LIMIT: usize = 10_000;
+pub const FILES_LIMIT: usize = 10_000;
 const PATH_LIMIT: usize = 200;
 
 /// Kinds of data file. Each one has a folder and a schema.

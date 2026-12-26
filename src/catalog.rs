@@ -147,7 +147,7 @@ fn entry(certification: &Certification, folder: &str) -> Value {
             (language.clone(), texts)
         })
         .collect();
-    let all = |name: &str| resolved[name].as_object().into_iter().flatten();
+    let needs = needs(&resolved);
     json!({
         "id": manifest["id"],
         "folder": folder,
@@ -160,9 +160,19 @@ fn entry(certification: &Certification, folder: &str) -> Value {
         "license": manifest["license"],
         "translations": translations,
         "modules": resolved["modules"],
+        "labs": needs["labs"],
+        "images": needs["images"],
+        "files": files(certification),
+    })
+}
+
+/// What the labs and the images of a resolved certification ask for, as the index says it. After
+/// downloading a certification, an application can know with it whether the index told the truth.
+pub fn needs(resolved: &Value) -> Value {
+    let all = |name: &str| resolved[name].as_object().into_iter().flatten();
+    json!({
         "labs": all("labs").map(|(id, lab)| lab_summary(id, lab)).collect::<Vec<_>>(),
         "images": all("images").map(|(id, image)| image_summary(id, image)).collect::<Vec<_>>(),
-        "files": files(certification),
     })
 }
 

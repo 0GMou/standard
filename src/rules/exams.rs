@@ -25,7 +25,9 @@ fn pass_mark(exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
     let number = |key: &str| exam.value["pass"][key].as_f64().unwrap_or_default();
     let (minimum, maximum) = (number("minimum"), number("maximum"));
     let score = number("score");
-    if minimum >= maximum || score <= minimum || score > maximum {
+    // Closer to the lowest one than this, a blank exam would also reach it when the scores are rounded.
+    let margin = (maximum - minimum) * 1e-6;
+    if minimum >= maximum || score <= minimum + margin || score > maximum {
         diagnostics.push(exam.diagnostic(Code::PassOutOfRange, "/pass", &[]));
     }
 }

@@ -59,6 +59,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
     steps:
+      # Nothing is published before 1.0.
+      - run: case "$TAG" in v0.* | 0.*) exit 1 ;; esac
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true

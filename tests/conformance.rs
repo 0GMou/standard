@@ -1,6 +1,6 @@
 //! Runs the conformance cases against this implementation.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -391,4 +391,47 @@ fn reference_is_up_to_date() {
         written == reference::write(),
         "run `cargo run -- reference > docs/reference.md`"
     );
+}
+
+/// An author who only reads the reference finds every key of the format in it.
+#[test]
+fn reference_has_every_key() {
+    // The keys that go together in each section, by what goes before them.
+    let mut tables = BTreeMap::<(usize, &str), BTreeSet<&str>>::new();
+    let text = reference::write();
+    let mut section = 0;
+    for line in text.lines() {
+        section += usize::from(line.starts_with('#'));
+        if let Some(key) = line
+            .strip_prefix("| `")
+            .and_then(|rest| rest.split('`').next())
+        {
+            let (before, name) = key.rsplit_once('.').unwrap_or(("", key));
+            tables.entry((section, before)).or_default().insert(name);
+        }
+    }
+    fn look(schema: &Value, action: &mut dyn FnMut(BTreeSet<&str>)) {
+        if let Some(keys) = schema["properties"].as_object() {
+            action(keys.keys().map(String::as_str).collect());
+        }
+        let inside = schema.as_object().into_iter().flatten();
+        for (name, value) in inside.filter(|(name, _)| *name != "if") {
+            match value {
+                Value::Array(items) => items.iter().for_each(|item| look(item, action)),
+                Value::Object(entries) if ["properties", "$defs"].contains(&name.as_str()) => {
+                    entries.values().for_each(|one| look(one, action));
+                }
+                value => look(value, action),
+            }
+        }
+    }
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas");
+    for file in fs::read_dir(folder).unwrap() {
+        let path = file.unwrap().path();
+        let schema: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        look(&schema, &mut |keys| {
+            let is_there = tables.values().any(|table| table.is_superset(&keys));
+            assert!(is_there, "{}: {keys:?}", path.display());
+        });
+    }
 }

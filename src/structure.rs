@@ -238,6 +238,10 @@ fn explain(pointer: &str, value: &Value, fault: Fault) -> (Code, Vec<String>) {
             let arguments = vec![shown(value), pattern.to_string()];
             (Code::InvalidFormat, arguments)
         }
+        Fault::Date => (
+            Code::InvalidFormat,
+            vec![shown(value), "YYYY-MM-DD".to_string()],
+        ),
         Fault::Limit(what, relation, limit) => {
             let text = format!("{what} {relation} {limit}");
             (Code::OutOfRange, vec![text.trim_start().to_string()])

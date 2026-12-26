@@ -4,7 +4,7 @@
 
 The open format for describing a certification (a complete course) with text files, without code. The [application](https://github.com/0GMou/platform) reads it, and any other application can adopt it.
 
-**Status:** version 0.3 of the format. It also reads what is written for 0.2.
+**Status:** version 0.3 of the format, which version 1.0 of the validator reads. It also reads what is written for 0.2.
 
 | To | Read |
 | --- | --- |
@@ -15,9 +15,9 @@ The open format for describing a certification (a complete course) with text fil
 
 ## Validator
 
-It checks a certification without installing the application, and gives the file and line of each problem. There is no download yet: there will be one with version 1.0.
+It checks a certification without installing the application, and gives the file and line of each problem. Download the [latest version](https://github.com/0GMou/standard/releases/latest): the program is inside `validator-windows-x86-64.zip` or `validator-linux-x86-64.tar.gz`.
 
-Until then, a single command builds it and makes it available in any terminal. It requires [Rust](https://www.rust-lang.org/tools/install) 1.88 or later. Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
+A single command can also build it, and makes it available in any terminal. It requires [Rust](https://www.rust-lang.org/tools/install) 1.88 or later. Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
 
 ```sh
 cargo install --locked --git https://github.com/0GMou/standard
@@ -34,7 +34,7 @@ validator guide                            # show the complete guide
 To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`:
 
 ```yaml
-- uses: 0GMou/standard@v0.3.0
+- uses: 0GMou/standard@v1.0.0
 ```
 
 ## Development

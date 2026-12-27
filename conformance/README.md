@@ -37,6 +37,8 @@ Each one of `questions` has a `question`, as in a set, and its `answers`. Each a
 
 Each one of `exams` has its `pass`, its `penalty` if it has one, its `sections` and the `items` that were picked, with the position of their section, from 0. An item without `fraction` is a blank one.
 
+The points of an exercise, which come from its objectives, are explained in the [standard](../docs/format.md#objectives) but have no cases yet.
+
 ## The complete form
 
 It is a single JSON object with everything an application needs:

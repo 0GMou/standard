@@ -39,6 +39,11 @@ pub fn placeholders(text: &str) -> impl Iterator<Item = (Placeholder<'_>, &str)>
     })
 }
 
+/// Whether a text has something else than placeholders, which are the same in every language.
+pub fn has_words(text: &str) -> bool {
+    !PLACEHOLDER.replace_all(text, "").trim().is_empty()
+}
+
 /// Every gap that a question has to complete, by its id, as many times as it is written.
 pub fn gaps(text: &str) -> impl Iterator<Item = &str> {
     GAP.captures_iter(text)
@@ -376,6 +381,16 @@ pub fn escape_expression(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_words_have_to_be_translated() {
+        for text in ["{{var.user}}", " {{machine.server.address}} "] {
+            assert!(!has_words(text), "{text}");
+        }
+        for text in ["The {{var.user}}", "12", "{{other}}"] {
+            assert!(has_words(text), "{text}");
+        }
+    }
 
     #[test]
     fn what_looks_the_same_is_the_same() {

@@ -2,21 +2,14 @@
 
 <img src="https://raw.githubusercontent.com/0GMou/platform/main/brand/banner.svg" alt="" width="100%">
 
-# The standard for certifications
+# The standard for learning by doing
 
 A complete course, with its theory, its labs and its exams, described in text files.<br>
 Without programming, and for any application that wants to read it.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/0GMou/standard/ci.yml?branch=main&style=flat-square&label=tests&labelColor=181818)](https://github.com/0GMou/standard/actions/workflows/ci.yml?query=branch%3Amain)
-[![License](https://img.shields.io/github/license/0GMou/standard?style=flat-square&label=license&labelColor=181818&color=d1121c)](LICENSE)
-
-**English** · [Español](README.es.md)
-
-[Author guide](author-kit/guide.md) · [Validator](#validator) · [Format](docs/format.md) · [Reference](docs/reference.md) · [The application](https://github.com/0GMou/platform)
+**[Author guide](author-kit/guide.md)** · [Validator](#validator) · [Format](docs/format.md) · [Reference](docs/reference.md) · [The application](https://github.com/0GMou/platform) · [Español](README.es.md)
 
 </div>
-
-**Status:** version 1.0 of the format.
 
 ## This is how an exercise is written
 
@@ -62,13 +55,7 @@ checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
 
 It checks a certification without installing the application, and gives the file and line of each problem. Download the [latest version](https://github.com/0GMou/standard/releases/latest): the program is inside `validator-windows-x86-64.zip` or `validator-linux-x86-64.tar.gz`.
 
-A single command can also build it, and makes it available in any terminal. It requires a recent version of [Rust](https://www.rust-lang.org/tools/install). Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
-
-```sh
-cargo install --locked --git https://github.com/0GMou/standard
-```
-
-To update it, repeat the command. It is used like this:
+It is used like this:
 
 ```sh
 validator new my-certification --example   # create one with an example of everything
@@ -79,7 +66,7 @@ validator guide                            # show the complete guide
 To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`:
 
 ```yaml
-- uses: 0GMou/standard@v1.0.0
+- uses: 0GMou/standard@main
 ```
 
 ## Development
@@ -97,7 +84,7 @@ A new rule needs a case in [conformance/invalid](conformance/README.md#adding-a-
 
 ## Contributing and security
 
-See the [contribution rules](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/0GMou/platform/blob/main/SECURITY.md), shared by the four repositories of the project.
+See the [contribution rules](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/0GMou/platform/blob/main/SECURITY.md), shared by the whole project.
 
 ## License
 

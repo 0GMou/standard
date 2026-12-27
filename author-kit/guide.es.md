@@ -6,7 +6,7 @@ Cómo crear una certificación: un curso completo con teoría, preguntas, práct
 
 ## Empezar
 
-1. Instala el [validador](../README.es.md#validador), con una sola orden. Después abre una terminal en la carpeta en la que vayas a trabajar.
+1. Descarga el [validador](../README.es.md#validador). Después abre una terminal en la carpeta en la que vayas a trabajar.
 2. Crea un catálogo, que es la carpeta de tus certificaciones, y dentro una certificación. El nombre de su carpeta es su id, en minúsculas y con guiones:
 
    ```sh
@@ -168,8 +168,6 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una máquina que no arranca, o cuya contraseña de `root` no sabe nadie | `console = ["server"]` en el ejercicio, y romperla en `prepare` |
 | Instalar otras máquinas por la red (PXE) | Una máquina con [`empty = true`](#una-máquina-vacía-que-se-instala-por-la-red) |
 | Consultar documentación en el examen | Textos en `reference/`, que el alumno abre durante el simulacro |
-
-[«El faro de Cantil»](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) es una certificación inventada que usa casi todo lo que sigue.
 
 ### La cuenta del alumno en una nube
 

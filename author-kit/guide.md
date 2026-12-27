@@ -6,7 +6,7 @@ How to create a certification: a complete course with theory, questions, practic
 
 ## Start
 
-1. Install the [validator](../README.md#validator), with a single command. Then open a terminal in the folder where you are going to work.
+1. Download the [validator](../README.md#validator). Then open a terminal in the folder where you are going to work.
 2. Create a catalog, which is the folder of your certifications, and a certification inside. The name of its folder is its id, in lower case and with hyphens:
 
    ```sh
@@ -168,8 +168,6 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A machine that does not start, or whose `root` password nobody knows | `console = ["server"]` in the exercise, and break it in `prepare` |
 | Installing other machines by the network (PXE) | A machine with [`empty = true`](#an-empty-machine-that-is-installed-by-the-network) |
 | Reading documentation in the exam | Texts in `reference/`, which the learner opens during the mock exam |
-
-[“The lighthouse of Cantil”](https://github.com/0GMou/mocks/tree/main/certifications/lighthouse) is an invented certification that uses almost everything that follows.
 
 ### The account of the learner in a cloud
 

@@ -8,9 +8,9 @@ replace = 'navigation = "free"'
 [[expected]]
 code = "conflicting-keys"
 file = "exams/parts.toml"
-line = 12
+line = 13
 
 [[expected]]
 code = "conflicting-keys"
 file = "exams/parts.toml"
-line = 13
+line = 14

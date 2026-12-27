@@ -43,7 +43,7 @@
         "url": "https://example.com/syllabus"
       }
     ],
-    "standard": "0.3",
+    "standard": "1.0",
     "syllabus": [
       {
         "block": "users",
@@ -172,6 +172,7 @@
         "score": 60
       },
       "pausable": false,
+      "penalty": 0.25,
       "reboot": false,
       "sections": [
         {
@@ -815,6 +816,7 @@
         "password": "admin",
         "user": "admin"
       },
+      "firmware": "bios",
       "initialization": "none",
       "os": "other",
       "shell": {
@@ -860,6 +862,7 @@
     "linux": {
       "architecture": "x86-64",
       "cpu-level": "x86-64-v2",
+      "firmware": "uefi",
       "initialization": "cloud-init",
       "os": "linux",
       "sources": [
@@ -907,6 +910,7 @@
     },
     "windows": {
       "architecture": "x86-64",
+      "firmware": "uefi",
       "initialization": "windows-unattend",
       "license": {
         "expires-days": 180,
@@ -1312,7 +1316,7 @@
       "block": "network",
       "covers": [],
       "order": 0,
-      "text": "A port identifies a service.\n\n> [!WARNING]\n> An open port that nobody uses is a door that nobody watches.\n\n![Tour of the office](assets/tour.webm \"assets/tour.vtt\")\n\nTake [the notes](files/notes.txt), answer [the questions](questions/basics.toml), and then [publish one](exercises/publish-service.toml) and do [the exam](exams/final.toml).\n",
+      "text": "A port identifies a service.\n\n> [!WARNING]\n> An open port that nobody uses is a door that nobody watches.\n\n![Tour of the office](assets/tour.webm \"assets/tour.vtt\")\n\nTake [the notes](files/notes.txt), answer [the questions](questions/basics.toml), and then [publish one](exercises/publish-service.toml) and do [the exam](exams/final.toml).\n\nBoth the services and [the people](lessons/accounts.md#accounts) have a number.\n",
       "title": "Ports"
     }
   },
@@ -1406,6 +1410,10 @@
             {
               "id": "add",
               "text": "Add the user"
+            },
+            {
+              "id": "test",
+              "text": "Test the access"
             }
           ],
           "penalty": 0,
@@ -1698,52 +1706,52 @@
       "variables": []
     }
   },
-  "standard": "0.3",
+  "standard": "1.0",
   "variables": {
     "net": {
       "client-ip": {
         "distinct-from": [],
+        "kind": "address",
         "maximum": 199,
         "minimum": 100,
-        "network": "lan",
-        "type": "address"
+        "network": "lan"
       },
       "lan": {
         "distinct-from": [],
+        "kind": "network",
         "pool": "10.0.0.0/8",
-        "prefix": 24,
-        "type": "network"
+        "prefix": 24
       },
       "port": {
         "distinct-from": [],
+        "kind": "integer",
         "maximum": 8999,
-        "minimum": 8000,
-        "type": "integer"
+        "minimum": 8000
       },
       "server-ip": {
         "distinct-from": [],
+        "kind": "address",
         "maximum": 99,
         "minimum": 10,
-        "network": "lan",
-        "type": "address"
+        "network": "lan"
       }
     },
     "people": {
       "home": {
-        "type": "text",
+        "kind": "text",
         "value": "/home/{{var.user}}"
       },
       "number": {
         "distinct-from": [],
+        "kind": "integer",
         "maximum": 2999,
-        "minimum": 2000,
-        "type": "integer"
+        "minimum": 2000
       },
       "other-team": {
         "distinct-from": [
           "team"
         ],
-        "type": "choice",
+        "kind": "choice",
         "values": [
           "sales",
           "support"
@@ -1752,26 +1760,26 @@
       "suffix": {
         "characters": "hexadecimal",
         "distinct-from": [],
-        "length": 4,
-        "type": "string"
+        "kind": "string",
+        "length": 4
       },
       "team": {
         "distinct-from": [],
-        "type": "choice",
+        "kind": "choice",
         "values": [
           "sales",
           "support"
         ]
       },
       "user": {
-        "type": "text",
+        "kind": "text",
         "value": "{{var.team}}-{{var.suffix}}"
       }
     },
     "services": {
       "service": {
         "distinct-from": [],
-        "type": "choice",
+        "kind": "choice",
         "values": [
           "web",
           "names"
@@ -1779,7 +1787,7 @@
       },
       "service-port": {
         "from": "service",
-        "type": "lookup",
+        "kind": "lookup",
         "values": {
           "names": 53,
           "web": 80

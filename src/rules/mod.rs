@@ -1,6 +1,8 @@
 //! What a certification must meet beyond its structure.
 
 pub use labs::providers;
+#[cfg(test)]
+pub(crate) use questions::choices;
 
 mod exams;
 mod labs;
@@ -10,12 +12,12 @@ mod translations;
 mod values;
 mod variables;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
 use self::values::{Expressions, Values};
-use crate::certification::{Certification, are_enough, list, newer, strings};
+use crate::certification::{Certification, are_enough, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
@@ -32,6 +34,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         certification,
         blocks,
         syllabus: syllabus_,
+        headings: Headings::new(certification),
     };
     for (name, _, document) in certification.documents() {
         if are_enough(&diagnostics) {
@@ -46,7 +49,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
             &mut diagnostics,
         );
     }
-    texts(certification, &mut used, &mut diagnostics);
+    texts(certification, &known.headings, &mut used, &mut diagnostics);
     // The rest follows references, so it needs all of them to lead somewhere.
     if !diagnostics
         .iter()
@@ -62,7 +65,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
         exams::check(certification, &mut diagnostics);
     }
-    translations::check(certification, &mut used, &mut diagnostics);
+    translations::check(certification, &known.headings, &mut used, &mut diagnostics);
     content(certification, &used, &mut diagnostics);
     syllabus(certification, &mut diagnostics);
     diagnostics
@@ -81,6 +84,50 @@ struct Known<'a> {
     certification: &'a Certification,
     blocks: BTreeSet<&'a str>,
     syllabus: BTreeSet<&'a str>,
+    headings: Headings,
+}
+
+/// The headings of each Markdown file, also of the translated ones, by its path.
+struct Headings(BTreeMap<String, BTreeSet<String>>);
+
+impl Headings {
+    fn new(certification: &Certification) -> Self {
+        let texts = all_texts(certification);
+        Headings(
+            texts
+                .map(|(path, text)| (path, text::headings(text)))
+                .collect(),
+        )
+    }
+
+    /// Whether a page has a heading. In a translation, the page that the learner sees is the translated
+    /// one if there is one.
+    fn has(&self, language: Option<&str>, page: &str, heading: &str) -> bool {
+        let translated = language.map(|language| format!("translations/{language}/{page}"));
+        let translated = translated.and_then(|path| self.0.get(&path));
+        let headings = translated.or_else(|| self.0.get(page));
+        headings.is_none_or(|headings| headings.contains(heading))
+    }
+}
+
+/// Every Markdown file with its path, also the translated ones.
+fn all_texts(certification: &Certification) -> impl Iterator<Item = (String, &String)> {
+    let original = certification.texts.iter();
+    let original = original.map(|(path, text)| (path.clone(), text));
+    let translations = certification.translations.iter();
+    original.chain(translations.flat_map(|(language, translation)| {
+        let texts = translation.texts.iter();
+        texts.map(move |(path, text)| (format!("translations/{language}/{path}"), text))
+    }))
+}
+
+/// Where a Markdown text is, to know to which headings its links lead.
+#[derive(Clone, Copy)]
+struct Place<'a> {
+    headings: &'a Headings,
+    language: Option<&'a str>,
+    /// Path of the original, when the text is a whole file.
+    file: Option<&'a str>,
 }
 
 /// Rules that the schemas express with their own keywords: references, texts, identifiers and
@@ -94,6 +141,11 @@ fn document_rules(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let certification = known.certification;
+    let place = Place {
+        headings: &known.headings,
+        language: None,
+        file: None,
+    };
     structure::visit(
         structure::root(name),
         &document.value,
@@ -112,12 +164,9 @@ fn document_rules(
                         usize::MAX => pointer.to_string(),
                         index => join(pointer, &index.to_string()),
                     };
-                    for problem in markdown(certification, text, used) {
-                        diagnostics.push(document.diagnostic(
-                            problem.code,
-                            &pointer,
-                            &problem.arguments(),
-                        ));
+                    for problem in markdown(certification, text, place, used) {
+                        let detail = [problem.detail.as_str()];
+                        diagnostics.push(document.diagnostic(problem.code, &pointer, &detail));
                     }
                 }
             }
@@ -188,43 +237,44 @@ fn duplicate_ids(
 fn markdown(
     certification: &Certification,
     text: &str,
+    place: Place,
     used: &mut BTreeSet<String>,
 ) -> Vec<TextProblem> {
-    let mut problems = text::check_markdown(text, |path| certification.has(path));
-    let standard = certification.manifest.value["standard"].as_str();
     for mention in text::mentions(text) {
         used.extend(mention.files().map(str::to_string));
-        let since = newer(text::since(&mention.target), standard);
-        if let (Some(since), false) = (since, mention.is_shown) {
-            problems.push(mention.newer(since));
-        }
     }
-    problems
+    let has_heading = |page: &str, heading: &str| {
+        let page = if page.is_empty() {
+            place.file
+        } else {
+            Some(page)
+        };
+        // One in a file of data leads to somewhere of the page in which the application shows it.
+        page.is_none_or(|page| place.headings.has(place.language, page, heading))
+    };
+    text::check_markdown(text, |path| certification.has(path), has_heading)
 }
 
 /// Lessons and reference documents.
 fn texts(
     certification: &Certification,
+    headings: &Headings,
     used: &mut BTreeSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let translated = certification
-        .translations
-        .iter()
-        .flat_map(|(language, translation)| {
-            translation
-                .texts
-                .iter()
-                .map(move |(path, text)| (format!("translations/{language}/{path}"), text))
-        });
-    let original = certification
-        .texts
-        .iter()
-        .map(|(path, text)| (path.clone(), text));
-    for (path, text) in original.chain(translated) {
+    for (path, text) in all_texts(certification) {
         if are_enough(diagnostics) {
             return;
         }
+        let (language, file) = match folder::role(&path) {
+            Role::Translation(language, original) => (Some(language), original),
+            _ => (None, path.clone()),
+        };
+        let place = Place {
+            headings,
+            language: language.as_deref(),
+            file: Some(&file),
+        };
         let lines = Lines::new(text);
         let mut report = |code, offset, arguments: &[&str]| {
             let (line, column) = lines.position(offset);
@@ -234,8 +284,8 @@ fn texts(
                 ..Diagnostic::of_file(code, path.clone(), arguments)
             });
         };
-        for problem in markdown(certification, text, used) {
-            report(problem.code, problem.offset, &problem.arguments());
+        for problem in markdown(certification, text, place, used) {
+            report(problem.code, problem.offset, &[&problem.detail]);
         }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;

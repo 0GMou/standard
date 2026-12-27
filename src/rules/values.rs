@@ -52,7 +52,7 @@ impl<'a> Values<'a> {
     /// The lowest and the highest value of a variable. There is nothing when it is not always a number.
     pub fn numbers(&self, name: &str) -> Option<(f64, f64)> {
         let variable = self.get(name)?;
-        if !matches!(variable["type"].as_str()?, "choice" | "integer" | "lookup") {
+        if !matches!(variable["kind"].as_str()?, "choice" | "integer" | "lookup") {
             return None;
         }
         let mut limits = (f64::INFINITY, f64::NEG_INFINITY);
@@ -118,7 +118,7 @@ impl<'a> Values<'a> {
 
     fn sample(&self, variable: &Value) -> Vec<String> {
         let number = |key: &str| variable[key].as_u64().unwrap_or_default();
-        match variable["type"].as_str().unwrap_or_default() {
+        match variable["kind"].as_str().unwrap_or_default() {
             "choice" => list(&variable["values"]).iter().map(plain).collect(),
             "lookup" => {
                 let values = variable["values"].as_object().into_iter().flatten();
@@ -261,7 +261,7 @@ pub fn check(
         let range = structure::keyword(nodes, "x-range").map(list);
         if let Some([lowest, highest]) = range
             && let Some(name) = text::single_variable(text)
-            && let Some(kind) = values.get(name).and_then(|variable| variable["type"].as_str())
+            && let Some(kind) = values.get(name).and_then(|variable| variable["kind"].as_str())
             // The digits of a text or of some random characters can be a number too.
             && !matches!(kind, "text" | "string")
         {

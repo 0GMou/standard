@@ -10,7 +10,7 @@ use crate::diagnostic::{Code, Language, Severity};
 use crate::structure::{self, Node, keyword, plain};
 
 /// Order in which an author needs the files.
-const FILES: [&str; 11] = [
+const FILES: [&str; 12] = [
     "certification",
     "lesson",
     "questions",
@@ -22,6 +22,7 @@ const FILES: [&str; 11] = [
     "check",
     "exam",
     "catalog",
+    "index",
 ];
 
 pub fn write() -> String {

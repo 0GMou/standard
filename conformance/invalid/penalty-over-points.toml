@@ -1,0 +1,11 @@
+description = 'A wrong answer that takes away more than what a right one gives.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'penalty = 0.25'
+replace = 'penalty = 2'
+
+[[expected]]
+code = "out-of-range"
+file = "questions/basics.toml"
+line = 14

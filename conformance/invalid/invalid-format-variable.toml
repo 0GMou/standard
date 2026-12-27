@@ -5,7 +5,7 @@ file = "variables/people.toml"
 find = '[suffix]'
 replace = '''
 [Extra]
-type = "string"
+kind = "string"
 length = 3
 
 [suffix]'''

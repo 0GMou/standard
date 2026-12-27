@@ -2,7 +2,7 @@ description = 'A version of the standard that does not exist yet. Nothing else i
 
 [[changes]]
 file = "certification.toml"
-find = 'standard = "0.3"'
+find = 'standard = "1.0"'
 replace = '''
 standard = "99.0"
 future = true'''

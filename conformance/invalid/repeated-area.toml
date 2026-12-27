@@ -1,0 +1,11 @@
+description = 'Two areas that whoever does not see the image cannot tell apart.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'title = "Right machine"'
+replace = 'title = "Left machine"'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/case.toml"
+line = 44

@@ -7,7 +7,6 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::SUPPORTED_STANDARD;
 use crate::certification::{self, Certification, list, unsupported_standard};
 use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
 use crate::document::Document;
@@ -65,13 +64,19 @@ pub fn read(root: &Path) -> Report {
                     ..problem
                 });
             }
-            entries.push(entry(&certification, &folder));
+            match entry(&certification, &folder) {
+                Ok(entry) => entries.push(entry),
+                Err(path) => {
+                    let path = format!("{folder}/{path}");
+                    diagnostics.push(Diagnostic::of_file(Code::MissingFile, &path, &[&path]));
+                }
+            }
         }
     }
     sort(&mut diagnostics);
     let index = (!has_errors(&diagnostics)).then(|| {
         let index = json!({
-            "standard": SUPPORTED_STANDARD,
+            "standard": manifest.value["standard"],
             "language": manifest.value["language"],
             "title": manifest.value["title"],
             "description": manifest.value["description"],
@@ -133,8 +138,9 @@ fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
     names
 }
 
-/// What an application shows, and downloads, before installing a certification.
-fn entry(certification: &Certification, folder: &str) -> Value {
+/// What an application shows, and downloads, before installing a certification. It fails with the path of
+/// a file that can no longer be read.
+fn entry(certification: &Certification, folder: &str) -> Result<Value, String> {
     let resolved = resolution::resolve(certification, None);
     let manifest = &resolved["certification"];
     let translations: Map<_, _> = certification
@@ -148,7 +154,7 @@ fn entry(certification: &Certification, folder: &str) -> Value {
         })
         .collect();
     let needs = needs(&resolved);
-    json!({
+    Ok(json!({
         "id": manifest["id"],
         "folder": folder,
         "standard": manifest["standard"],
@@ -162,8 +168,8 @@ fn entry(certification: &Certification, folder: &str) -> Value {
         "modules": resolved["modules"],
         "labs": needs["labs"],
         "images": needs["images"],
-        "files": files(certification),
-    })
+        "files": files(certification)?,
+    }))
 }
 
 /// What the labs and the images of a resolved certification ask for, as the index says it. After
@@ -222,7 +228,7 @@ fn image_summary(id: &str, image: &Value) -> Value {
         "architecture": image["architecture"],
         "sources": sources.collect::<Vec<_>>(),
     });
-    for key in ["cpu-level", "license"] {
+    for key in ["cpu-level", "firmware", "license"] {
         if let Some(value) = image.get(key) {
             summary[key] = value.clone();
         }
@@ -230,15 +236,59 @@ fn image_summary(id: &str, image: &Value) -> Value {
     summary
 }
 
-fn files(certification: &Certification) -> Vec<Value> {
+fn files(certification: &Certification) -> Result<Vec<Value>, String> {
     certification
         .files
         .iter()
         .map(|path| {
-            let content = fs::read(certification.root.join(path)).unwrap_or_default();
+            let content = fs::read(certification.root.join(path)).map_err(|_| path.clone())?;
             let digest = Sha256::digest(&content);
             let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-            json!({ "path": path, "size": content.len(), "sha256": digest })
+            Ok(json!({ "path": path, "size": content.len(), "sha256": digest }))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::template;
+
+    /// Other applications only have the schema to know what the index says.
+    #[test]
+    fn the_index_is_as_its_schema_says() {
+        let folder = std::env::temp_dir().join(format!("catalog-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        template::create_catalog(&folder).unwrap();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/valid/complete");
+        let own = folder.join(CERTIFICATIONS).join("complete");
+        copy(&source.join("certification"), &own);
+        let report = read(&folder);
+        fs::remove_dir_all(&folder).unwrap();
+        let index = report.index.expect("a valid catalog");
+        let index: Value = serde_json::from_str(&index).unwrap();
+        let entry = &index["certifications"][0];
+        assert!(entry["labs"].as_array().is_some_and(|labs| labs.len() > 1));
+
+        assert!(structure::problems("index", &index).is_empty());
+        let mut unknown = Vec::new();
+        structure::visit(structure::root("index"), &index, &mut |at, _, nodes| {
+            let is_copied = ["/cloud/", "/license/", "/sources/"];
+            if nodes.is_empty() && !is_copied.iter().any(|part| at.contains(part)) {
+                unknown.push(at.to_string());
+            }
+        });
+        assert_eq!(unknown, Vec::<String>::new());
+    }
+
+    fn copy(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            match entry.path().is_dir() {
+                true => copy(&entry.path(), &target),
+                false => drop(fs::copy(entry.path(), target).unwrap()),
+            }
+        }
+    }
 }

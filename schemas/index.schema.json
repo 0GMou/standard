@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "index.json",
+  "description": "What a catalog offers, for the applications to show it before downloading anything. It is generated with `validator index`, and is never written by hand. A later version can add keys, so an application ignores those that it does not know.",
+  "type": "object",
+  "required": ["standard", "language", "title", "description", "certifications"],
+  "properties": {
+    "standard": { "description": "The one of catalog.toml. Each certification has its own.", "$ref": "catalog.schema.json#/properties/standard" },
+    "language": { "description": "The one of catalog.toml.", "$ref": "certification.schema.json#/properties/language" },
+    "title": { "description": "The one of catalog.toml.", "type": "string" },
+    "description": { "description": "The one of catalog.toml.", "type": "string" },
+    "certifications": {
+      "description": "Its certifications, sorted by folder.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "title": "Certification of the index",
+      "type": "object",
+      "required": ["id", "folder", "standard", "version", "language", "title", "description", "image", "license", "translations", "modules", "labs", "images", "files"],
+      "properties": {
+        "id": { "description": "The one of its certification.toml, as the six that follow `folder`.", "$ref": "common.schema.json#/$defs/id" },
+        "folder": { "description": "Where it is, from the folder of the index.", "type": "string" },
+        "standard": { "description": "Version of the standard for which it is written. An application looks at it before anything else.", "$ref": "certification.schema.json#/properties/standard" },
+        "version": { "description": "Version of its content.", "$ref": "certification.schema.json#/properties/version" },
+        "language": { "description": "Language in which it is written.", "$ref": "certification.schema.json#/properties/language" },
+        "title": { "description": "Name on the card.", "type": "string" },
+        "description": { "description": "Description on the card.", "type": "string" },
+        "image": { "description": "Image on the card. It is one of `files`.", "type": "string" },
+        "license": { "description": "License of the content.", "$ref": "certification.schema.json#/properties/license" },
+        "translations": {
+          "description": "The `title` and the `description` in each language to which it is translated.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["title", "description"],
+            "properties": {
+              "title": { "description": "Translated name.", "type": "string" },
+              "description": { "description": "Translated description.", "type": "string" }
+            }
+          }
+        },
+        "modules": { "description": "Parts of the application that it needs, sorted.", "type": "array", "items": { "type": "string" } },
+        "labs": { "description": "What each lab asks for.", "type": "array", "items": { "$ref": "#/$defs/lab" } },
+        "images": { "description": "The systems that its labs use.", "type": "array", "items": { "$ref": "#/$defs/image" } },
+        "files": { "description": "All its files, sorted by path.", "type": "array", "items": { "$ref": "#/$defs/file" } }
+      }
+    },
+    "lab": {
+      "title": "Lab of the index",
+      "type": "object",
+      "required": ["id", "title", "providers", "machines", "cpus", "memory-mib", "disk-gib", "internet", "nested-virtualization"],
+      "properties": {
+        "id": { "description": "Its id.", "$ref": "common.schema.json#/$defs/id" },
+        "title": { "description": "Its name.", "type": "string" },
+        "providers": { "description": "Environments that can run all its machines, sorted.", "type": "array", "items": { "type": "string" } },
+        "machines": { "description": "How many it has.", "type": "integer", "minimum": 0 },
+        "cpus": { "description": "The highest minimum of its machines, which share the processors of the computer.", "type": "integer", "minimum": 0 },
+        "memory-mib": {
+          "description": "The memory of all its machines together.",
+          "type": "object",
+          "required": ["minimum", "ideal"],
+          "properties": {
+            "minimum": { "description": "Below it the lab does not start.", "type": "integer", "minimum": 0 },
+            "ideal": { "description": "What it uses when there is room.", "type": "integer", "minimum": 0 }
+          }
+        },
+        "disk-gib": { "description": "The disks of all its machines together, also the extra ones.", "type": "integer", "minimum": 0 },
+        "internet": { "description": "Whether any of its networks goes out to the internet.", "type": "boolean" },
+        "nested-virtualization": { "description": "Whether any machine makes others inside it.", "type": "boolean" },
+        "cloud": { "description": "The `cloud` of the lab, if it has one, with its `permissions`.", "type": "object" }
+      }
+    },
+    "image": {
+      "title": "Image of the index",
+      "type": "object",
+      "required": ["id", "title", "architecture", "sources"],
+      "properties": {
+        "id": { "description": "Its id.", "$ref": "common.schema.json#/$defs/id" },
+        "title": { "description": "Its name.", "type": "string" },
+        "architecture": { "description": "Its processor architecture.", "type": "string" },
+        "cpu-level": { "description": "Lowest x86-64 processor level that can start it, if it says so.", "type": "string" },
+        "firmware": { "description": "How its disk starts.", "type": "string" },
+        "license": { "description": "The `license` of the image, if it has one.", "type": "object" },
+        "sources": {
+          "description": "Where it comes from. Each one has its `kind` and, if they are in the image, its `architecture`, `providers`, `service`, `node` and `size-mib`.",
+          "type": "array",
+          "items": { "type": "object", "required": ["kind"] }
+        }
+      }
+    },
+    "file": {
+      "title": "File of the index",
+      "type": "object",
+      "required": ["path", "size", "sha256"],
+      "properties": {
+        "path": { "description": "Its path, from the folder of the certification.", "type": "string" },
+        "size": { "description": "Its bytes.", "type": "integer", "minimum": 0 },
+        "sha256": { "description": "Its SHA-256, in hexadecimal and in lower case.", "type": "string", "pattern": "^[0-9a-f]{64}$", "x-example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+      }
+    }
+  }
+}

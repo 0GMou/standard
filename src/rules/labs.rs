@@ -89,6 +89,9 @@ fn installation_rules(
         if value["os"] != system.0 || value["initialization"] != system.1 {
             conflict(format!("`{key}`, `os`, `initialization`"));
         }
+        if value["firmware"] == "bios" {
+            conflict("`installation`, `firmware = \"bios\"`".into());
+        }
         if let Some(file) = kickstart {
             kickstart_rules(certification, file, diagnostics);
         }
@@ -275,7 +278,7 @@ fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
     };
     values
         .get(name)
-        .is_none_or(|variable| match variable["type"].as_str() {
+        .is_none_or(|variable| match variable["kind"].as_str() {
             Some("address") => variable["network"].as_str() == text::single_variable(cidr),
             Some("choice") => list(&variable["values"])
                 .iter()

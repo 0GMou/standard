@@ -6,23 +6,23 @@ find = 'value = "/home/{{var.user}}"'
 replace = '''value = "/home/{{var.user}}"
 
 [a0]
-type = "text"
+kind = "text"
 value = "0123456789abcdef"
 
 [a1]
-type = "text"
+kind = "text"
 value = "{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}{{var.a0}}"
 
 [a2]
-type = "text"
+kind = "text"
 value = "{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}{{var.a1}}"
 
 [a3]
-type = "text"
+kind = "text"
 value = "{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}{{var.a2}}"
 
 [a4]
-type = "text"
+kind = "text"
 value = "{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}{{var.a3}}"
 '''
 

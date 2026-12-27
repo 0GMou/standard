@@ -19,9 +19,9 @@ pub mod text;
 mod translation;
 
 /// Newest version of the standard that this library understands.
-pub const SUPPORTED_STANDARD: &str = "0.3";
+pub const SUPPORTED_STANDARD: &str = "1.0";
 /// The oldest one. What is written for it, or for any other in between, still means the same.
-pub const OLDEST_STANDARD: &str = "0.2";
+pub const OLDEST_STANDARD: &str = "1.0";
 
 /// Whether something written for a version of the standard can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,9 +57,9 @@ mod tests {
         for (standard, expected) in [
             (OLDEST_STANDARD, Support::Supported),
             (SUPPORTED_STANDARD, Support::Supported),
-            ("0.1", Support::Older),
-            ("0.10", Support::Newer),
-            ("1.0", Support::Newer),
+            ("0.3", Support::Older),
+            ("1.10", Support::Newer),
+            ("2.0", Support::Newer),
         ] {
             assert_eq!(support(standard), expected, "{standard}");
         }

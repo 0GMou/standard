@@ -625,6 +625,8 @@ instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales
 
 `shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
 
+Algunos equipos no tienen lo que UEFI necesita para arrancar, como el CHR de MikroTik. Su imagen lleva entonces `firmware = "bios"`. Si no lo sabes, prueba el disco: con el que no es, la consola no dice nada.
+
 Si un ejercicio hace que el alumno cambie una contraseña del equipo, escríbela en el ejercicio. Sin ella, la aplicación no podría entrar a comprobar:
 
 ```toml
@@ -848,6 +850,27 @@ options = [
 
 Un hueco con `decoys` se elige de una lista, y sin ellos se escribe. Las medidas de un área son porcentajes de la imagen. `credit` da parte de los puntos a una opción que funciona pero no es la mejor. Los demás tipos son `multiple`, `order`, `match` y `text`.
 
+Para elegir algunas acciones entre varias y además ordenarlas, usa `match`, con los pasos a la izquierda y lo que sobra en `decoys`:
+
+```toml
+# questions/steps.toml
+block = "files"
+title = "El arranque de la lámpara"
+
+[[questions]]
+id = "steps"
+kind = "match"
+text = "Elige las tres acciones que dejan la lámpara girando, en orden."
+decoys = ["Reiniciar el equipo"]
+pairs = [
+  { id = "first", left = "Paso 1", right = "Copiar el archivo del servicio" },
+  { id = "second", left = "Paso 2", right = "Volver a leer los servicios" },
+  { id = "third", left = "Paso 3", right = "Encender el servicio" },
+]
+```
+
+`penalty` es la parte de los puntos que quita una respuesta incorrecta. Si el examen real la tiene, escríbela en el simulacro y no en las preguntas, porque las mismas pueden estar en otros: `penalty = 0.25` quita una respuesta correcta por cada cuatro incorrectas. Una en blanco nunca quita nada.
+
 ### Lo que puede llevar una lección
 
 ```markdown
@@ -861,12 +884,12 @@ Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercis
 
 - Imágenes, vídeos y sonidos van en `assets/`, y se escriben igual. Entre comillas van los subtítulos, y entre corchetes lo que se dice a quien no los ve.
 - Los avisos son `NOTE`, `TIP`, `IMPORTANT`, `WARNING` y `CAUTION`.
-- Un enlace a `files/` se descarga, y uno a otra lección, unas preguntas, un ejercicio o un simulacro lleva a él.
+- Un enlace a `files/` se descarga, y uno a otra lección, unas preguntas, un ejercicio o un simulacro lleva a él. Para ir a un apartado de una lección, añade su título: `lessons/accounts.md#grupos-de-usuarios`.
 - Un archivo de `assets/` o de `files/` puede tener su traducción, en `translations/<idioma>/` y con la misma ruta.
 
 ### Qué versión declarar
 
-`standard` dice qué versión del formato usas. Las aplicaciones nuevas leen las certificaciones anteriores, así que no hay que cambiarla sin motivo. La referencia indica desde qué versión existe cada clave, y el validador avisa si usas una más nueva que la declarada.
+`standard` dice qué versión del formato usas. Hoy solo existe la `1.0`. Las aplicaciones nuevas leerán las certificaciones anteriores, así que no habrá que cambiarla sin motivo. La referencia indicará desde qué versión existe cada clave nueva, y el validador avisará si usas una más nueva que la declarada.
 
 ## Consejos
 

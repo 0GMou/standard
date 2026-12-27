@@ -625,6 +625,8 @@ instructions = "Sign in and download the disk for virtual machines."
 
 `shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
 
+Some devices do not have what UEFI needs to start, such as the CHR of MikroTik. Then their image also has `firmware = "bios"`. If you do not know, try the disk: without the right one, the console says nothing.
+
 If an exercise makes the learner change a password of the device, write it in the exercise. Without it, the application could not enter to check:
 
 ```toml
@@ -848,6 +850,27 @@ options = [
 
 A gap with `decoys` is chosen from a list, and without them it is written. The measures of an area are percentages of the image. `credit` gives part of the points to an option that works but is not the best. The other kinds are `multiple`, `order`, `match` and `text`.
 
+To choose some actions among several and also sort them, use `match`, with the steps on the left and what is left over in `decoys`:
+
+```toml
+# questions/steps.toml
+block = "files"
+title = "The start of the lamp"
+
+[[questions]]
+id = "steps"
+kind = "match"
+text = "Choose the three actions that leave the lamp turning, in order."
+decoys = ["Restart the computer"]
+pairs = [
+  { id = "first", left = "Step 1", right = "Copy the file of the service" },
+  { id = "second", left = "Step 2", right = "Read the services again" },
+  { id = "third", left = "Step 3", right = "Turn on the service" },
+]
+```
+
+`penalty` is the part of the points that a wrong answer takes away. If the real exam has one, write it in the exam and not in the questions, because the same ones can be in others: `penalty = 0.25` takes away a right answer for every four wrong ones. A blank one never takes anything away.
+
 ### What a lesson can have
 
 ```markdown
@@ -861,12 +884,12 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 
 - Images, videos and sounds go in `assets/`, and are written in the same way. The subtitles go between quotes, and between brackets, what is said to whoever does not see them.
 - The notices are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`.
-- A link to `files/` is downloaded, and one to another lesson, some questions, an exercise or a mock exam leads to it.
+- A link to `files/` is downloaded, and one to another lesson, some questions, an exercise or a mock exam leads to it. To go to a part of a lesson, add its heading: `lessons/accounts.md#user-groups`.
 - A file of `assets/` or `files/` can have its translation, in `translations/<language>/` and with the same path.
 
 ### Which version to declare
 
-`standard` says which version of the format you use. New applications read the earlier certifications, so there is no need to change it without a reason. The reference says since which version each key exists, and the validator warns if you use one that is newer than the declared one.
+`standard` says which version of the format you use. Today there is only `1.0`. New applications will read the earlier certifications, so there will be no need to change it without a reason. The reference will say since which version each new key exists, and the validator will warn if you use one that is newer than the declared one.
 
 ## Advice
 

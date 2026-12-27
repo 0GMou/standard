@@ -14,7 +14,7 @@
     "learner-data": [],
     "license": "Apache-2.0",
     "sources": [],
-    "standard": "0.2",
+    "standard": "1.0",
     "syllabus": [],
     "title": "Minimal",
     "version": "1.0.0"
@@ -38,6 +38,6 @@
   "questions": {},
   "reference": {},
   "scenarios": {},
-  "standard": "0.3",
+  "standard": "1.0",
   "variables": {}
 }

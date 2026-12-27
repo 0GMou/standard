@@ -1,4 +1,4 @@
-# Format, version 0.3
+# Format, version 1.0
 
 This document says what a certification means. The keys of each file are in the [reference](reference.md), which is generated from the [JSON Schemas](../schemas). To write a certification, start with the [author guide](../author-kit/guide.md).
 
@@ -65,8 +65,8 @@ An application that reads a certification without the validator must have limits
 Three versions are independent: that of the application, that of the standard and that of the certification.
 
 - `standard` says for which version of the standard the certification is written. An application must read it before anything else. If it does not support that version, it must say so and not install the certification.
-- A change of the second number only adds. What is written for a version still means the same in every later one with the same first number, so an application must accept all of them, from 0.2 to its own. A change of the first number may be incompatible.
-- Write the lowest version that has what you use: more applications accept it. The validator reports a key that is newer than the declared version (`newer-key`), and the [reference](reference.md) says since when each one exists.
+- A change of the second number only adds. What is written for a version still means the same in every later one with the same first number, so an application must accept all of them, from 1.0 to its own. A change of the first number may be incompatible.
+- Write the lowest version that has what you use: more applications accept it. The validator reports a key that is newer than the declared version (`newer-key`), and the [reference](reference.md) says since when each one exists. What does not say it is of 1.0.
 - `version` identifies the content of the certification. Two different contents never share it.
 - `revision` belongs to each question and exercise. When it goes up, an item already passed stays passed and the application must tell the learner that it has changed.
 
@@ -87,7 +87,8 @@ Texts are Markdown where the reference says so, and plain text elsewhere.
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
-- Links lead to `https://`, `http://`, `#`, a lesson, as `lessons/<id>.md`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution or an explanation.
+- Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution or an explanation.
+- The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that is repeated is followed by `-1`, `-2` and so on. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 
@@ -270,6 +271,14 @@ A container is not a whole computer. It has no services, no extra disks and no r
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
+#### Firmware
+
+`firmware` says how the disk of an image starts. With `uefi`, which is the default, the disk must have what a computer with UEFI needs. Secure Boot can be on for `linux` and `windows`, whose systems are signed, and must be off for `other`. With `bios`, it starts as an old computer, which is the only way for some network devices and old systems.
+
+- It does not count in a container, in a cloud or in a simulator, which start their systems in their own way.
+- The installers always run with `uefi`, so an image with `installation` cannot have `bios`.
+- An environment that cannot start a machine as its image says must say so before making the lab, and not try the other way.
+
 ### Windows
 
 - The user of the learner and the administrator that Windows always has receive the same password, which is another one in each lab, and the application shows it. All the machines of a lab have the same one, so that they recognize each other without a domain.
@@ -357,11 +366,9 @@ A lab can have `cloud` and machines at the same time, for what is managed from a
 - The steps run in the order in which they are written, whichever side they are for. The `run` of one that comes later can name with `{{resource.id}}` what another one has made.
 - The application does not take the key of the account to the machines. If an exercise needs it there, the learner copies it from the application. A machine that has to reach the account needs a network with `internet`.
 - Going back to a previous state empties the account, so the machines go back to their beginning too, and everything is prepared again. If `prepare` of the lab makes no `resource`, their beginning is how it leaves them, and it does not run again.
-- A mock exam with one of these labs is not supported by any application yet.
+- An application may refuse to use one of these labs in a mock exam. It must say so before the exam begins.
 
 An image of a provider can have a larger disk than the one that a machine asks for. Then the machine has the disk of the image, and costs what that disk costs.
-
-The cloud parts are **provisional**: `cloud` in labs, a step with `resource`, `cloud` as a source and the check `cloud-resource`. They have only been used with simulated providers, and they may change.
 
 ## Exercises
 
@@ -475,11 +482,12 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - The application always shuffles the options of `order`, the right side of `match` and the choices of a gap.
 - In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
 - In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
-- A `number` is right when it is as far as `tolerance` from `value`, or less. The learner can write the decimals with a point or a comma.
+- An `order` has three options or more. With two, whoever sees that the one shown is wrong already knows the answer.
 - Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
-- A right answer has something written, because a blank one is never right, and a wrong choice of `decoys` cannot be the same as a right one. A translation must meet this too.
+- A right answer has something written, because a blank one is never right.
+- Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too.
 
 ## Exams
 
@@ -511,12 +519,22 @@ An exam is divided into sections. Each one takes all its questions and exercises
    | `hotspot`, with `partial` | The same as `multiple`, with its areas |
    | `single`, with an option that has `credit` | Its `credit` |
 
-2. An answered question with fraction 0 subtracts its `penalty`. A blank one gives 0.
+2. An answered question with fraction 0 subtracts `penalty` × its `points`. If the exam has its own `penalty`, it takes the place of that of every question, also when it is 0. A blank question gives 0.
 3. An exercise gives the points of its achieved objectives. With `all-or-nothing`, it gives them only if all are achieved.
 4. Breaking a `tool-limits` with `on-breach = "fail"` leaves the exercise, or the whole exam, with a result of 0.
 5. The result of a section is its points divided by the points it could give, without the items with `scored = false`, and never less than 0. A section where nothing counts is left out.
 6. The result of the exam is the same division over all the sections together. If they have `weight`, it is the average of their results with those weights.
 7. The score is `minimum + result × (maximum - minimum)`. It passes when it is equal to or higher than `score`, before rounding, and no section with a `minimum` has a lower result than that percentage. `score` is higher than `minimum`, because with the same one a blank exam would pass.
+
+How an answer is compared:
+
+- A question is blank when nothing is chosen or written in it. In `match` and `gaps`, when all its parts are. If only some are, those are wrong and the question is answered.
+- In `text` and `gaps`, the space at both ends does not count, several spaces together are one, and neither do capitals count, unless `case-sensitive` is true. Everything else does. A gap that is chosen from a list is compared in the same way.
+- In `match`, a pair is right when its choice is written as its `right`, so the pairs that share it can exchange theirs.
+- A `number` is written with digits, and can have a sign, decimals after a point or a comma, and an exponent, as `3e-1`. There is no separator of thousands. Anything else is a wrong answer. It is right when it is as far as `tolerance` from `value`, or less.
+- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits 10⁻⁹ more than its `tolerance`, or 10⁻⁹ × `value` if it is higher than 1. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
+
+The [conformance cases](../conformance/README.md#the-score) have examples of all this.
 
 Real exams do not always publish how they calculate their scale. `official = false` tells the learner that the pass mark is an estimate.
 
@@ -551,7 +569,10 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 | `index.json` | Generated with `validator index` |
 | `certifications/<id>/` | One certification per folder, named after its id |
 
-The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256.
+The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
+
+- Its `standard` is only that of `catalog.toml`. What an application can read is decided by the one of each certification, so a catalog can have some for a new version without hiding the others.
+- A later version can add keys to it. An application ignores those that it does not know, and those that start with `x-`.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.
 - What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions.
@@ -571,4 +592,4 @@ Anyone can publish a certification, so an application must:
 
 ## Compatibility of an application
 
-An application reads the standard correctly when, for the [conformance cases](../conformance), it accepts the valid certifications with the expected complete form and rejects the invalid ones.
+An application reads the standard correctly when, for the [conformance cases](../conformance), it accepts the valid certifications with the expected complete form, rejects the invalid ones and gives the same points and scores.

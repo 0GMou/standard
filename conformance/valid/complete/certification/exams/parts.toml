@@ -2,6 +2,7 @@ title = "Exam by parts"
 duration-minutes = 60
 pass = { score = 60, official = false }
 navigation = "by-section"
+penalty = 0.25
 
 [[sections]]
 id = "case"

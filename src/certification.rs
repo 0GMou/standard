@@ -110,9 +110,6 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
             return None;
         }
         let role = folder::role(path);
-        if let Some(since) = newer(folder::since(path), standard) {
-            diagnostics.push(Diagnostic::of_file(Code::NewerKey, path, &[path, since]));
-        }
         if folder::is_loose(path) {
             subtitles(root, path, diagnostics);
             continue;
@@ -214,7 +211,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
 
 /// The version that something needs, if it did not exist in the one for which the certification is
 /// written. The applications that only know that one would reject it without saying why.
-pub(crate) fn newer(since: Option<&'static str>, standard: Option<&str>) -> Option<&'static str> {
+fn newer(since: Option<&'static str>, standard: Option<&str>) -> Option<&'static str> {
     since.filter(|since| standard.is_some_and(|standard| version(since) > version(standard)))
 }
 
@@ -226,31 +223,15 @@ fn structure(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let root = structure::root(name);
-    for pointer in structure::drop_own_keys(root, &mut document.value) {
-        report_newer(
-            document,
-            &pointer,
-            newer(Some("0.3"), standard),
-            diagnostics,
-        );
-    }
+    structure::drop_own_keys(root, &mut document.value);
     diagnostics.extend(structure::validate(name, document));
     structure::visit(root, &document.value, &mut |pointer, _, nodes| {
         let since = structure::keyword(nodes, "x-since").and_then(Value::as_str);
-        report_newer(document, pointer, newer(since, standard), diagnostics);
+        if let Some(since) = newer(since, standard) {
+            let key = pointer.rsplit('/').next().unwrap_or_default();
+            diagnostics.push(document.diagnostic(Code::NewerKey, pointer, &[key, since]));
+        }
     });
-}
-
-fn report_newer(
-    document: &Document,
-    pointer: &str,
-    since: Option<&str>,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
-    if let Some(since) = since {
-        let key = pointer.rsplit('/').next().unwrap_or_default();
-        diagnostics.push(document.diagnostic(Code::NewerKey, pointer, &[key, since]));
-    }
 }
 
 fn subtitles(root: &Path, path: &str, diagnostics: &mut Vec<Diagnostic>) {
@@ -261,7 +242,8 @@ fn subtitles(root: &Path, path: &str, diagnostics: &mut Vec<Diagnostic>) {
     match folder::read_text(root, path) {
         Ok(text) if text.trim_start_matches('\u{feff}').starts_with(START) => {}
         Ok(_) => {
-            let arguments = [path, START];
+            let arguments = [path, START].map(|text| format!("`{text}`"));
+            let arguments = arguments.each_ref().map(String::as_str);
             diagnostics.push(Diagnostic::of_file(Code::InvalidFormat, path, &arguments));
         }
         Err(diagnostic) => diagnostics.push(diagnostic),
@@ -326,5 +308,20 @@ impl Certification {
     /// Whether the certification has a file.
     pub fn has(&self, path: &str) -> bool {
         self.files.contains(path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No case can have it while there is only one version.
+    #[test]
+    fn what_a_later_version_adds_is_newer_only_for_the_previous_ones() {
+        assert_eq!(newer(Some("1.2"), Some("1.1")), Some("1.2"));
+        assert_eq!(newer(Some("1.10"), Some("1.9")), Some("1.10"));
+        assert_eq!(newer(Some("1.2"), Some("1.2")), None);
+        assert_eq!(newer(Some("1.2"), Some("1.10")), None);
+        assert_eq!(newer(None, Some("1.0")), None);
     }
 }

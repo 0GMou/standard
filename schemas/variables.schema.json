@@ -9,16 +9,16 @@
   "$defs": {
     "variable": {
       "type": "object",
-      "required": ["type"],
-      "properties": { "type": { "enum": ["choice", "integer", "string", "network", "address", "text", "lookup"] } },
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["choice", "integer", "string", "network", "address", "text", "lookup"] } },
       "allOf": [
-        { "if": { "required": ["type"], "properties": { "type": { "const": "choice" } } }, "then": { "$ref": "#/$defs/choice" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "integer" } } }, "then": { "$ref": "#/$defs/integer" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "string" } } }, "then": { "$ref": "#/$defs/string" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "network" } } }, "then": { "$ref": "#/$defs/network" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "address" } } }, "then": { "$ref": "#/$defs/address" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "text" } } }, "then": { "$ref": "#/$defs/text" } },
-        { "if": { "required": ["type"], "properties": { "type": { "const": "lookup" } } }, "then": { "$ref": "#/$defs/lookup" } }
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "choice" } } }, "then": { "$ref": "#/$defs/choice" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "integer" } } }, "then": { "$ref": "#/$defs/integer" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "string" } } }, "then": { "$ref": "#/$defs/string" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "network" } } }, "then": { "$ref": "#/$defs/network" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "address" } } }, "then": { "$ref": "#/$defs/address" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "text" } } }, "then": { "$ref": "#/$defs/text" } },
+        { "if": { "required": ["kind"], "properties": { "kind": { "const": "lookup" } } }, "then": { "$ref": "#/$defs/lookup" } }
       ]
     },
     "distinctFrom": {
@@ -36,7 +36,7 @@
       "required": ["values"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "values": {
           "description": "Possible values.",
           "type": "array",
@@ -55,7 +55,7 @@
       "required": ["minimum", "maximum"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "minimum": { "description": "Lowest value, included.", "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
         "maximum": { "description": "Highest value, included.", "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
         "distinct-from": { "$ref": "#/$defs/distinctFrom" }
@@ -68,7 +68,7 @@
       "required": ["length"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "length": { "description": "Number of characters.", "type": "integer", "minimum": 1, "maximum": 128 },
         "characters": {
           "description": "`lowercase`: a-z. `alphanumeric`: a-z, A-Z and 0-9. `hexadecimal`: 0-9 and a-f. `digits`: 0-9.",
@@ -85,7 +85,7 @@
       "required": ["pool", "prefix"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "pool": { "description": "Larger network from which it is taken, such as `10.0.0.0/8`.", "type": "string", "minLength": 1 },
         "prefix": { "description": "Prefix length of the generated network.", "type": "integer", "minimum": 1, "maximum": 128 },
         "distinct-from": { "$ref": "#/$defs/distinctFrom" }
@@ -98,7 +98,7 @@
       "required": ["network", "minimum", "maximum"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "network": { "description": "Name of a `network` variable of the same group.", "$ref": "common.schema.json#/$defs/id" },
         "minimum": { "description": "Lowest position inside the network. 1 is the first usable address.", "type": "integer", "minimum": 1 },
         "maximum": { "description": "Highest position inside the network, included.", "type": "integer", "minimum": 1 },
@@ -112,7 +112,7 @@
       "required": ["value"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
+        "kind": true,
         "value": { "description": "Text with `{{var.name}}` where a value goes.", "type": "string", "minLength": 1 }
       }
     },
@@ -123,8 +123,8 @@
       "required": ["from", "values"],
       "additionalProperties": false,
       "properties": {
-        "type": true,
-        "from": { "description": "Name of a `choice` variable of the same group.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/id" },
+        "kind": true,
+        "from": { "description": "Name of a `choice` variable of the same group.", "$ref": "common.schema.json#/$defs/id" },
         "values": {
           "description": "The value for each one of those of `from`.",
           "type": "object",

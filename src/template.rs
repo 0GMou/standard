@@ -77,7 +77,11 @@ pub fn create_catalog(folder: &Path) -> io::Result<()> {
 
 fn write(folder: &Path, files: Files, change: impl Fn(&str) -> String) -> io::Result<()> {
     if folder.exists() {
-        return Err(io::ErrorKind::AlreadyExists.into());
+        let detail = format!(
+            "{} already exists, and nothing has been written.",
+            folder.display()
+        );
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, detail));
     }
     for (path, content) in files {
         let target = folder.join(path);

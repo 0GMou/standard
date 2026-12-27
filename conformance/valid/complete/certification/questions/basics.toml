@@ -40,6 +40,7 @@ revision = 2
 options = [
   { id = "create", text = "Create the group" },
   { id = "add", text = "Add the user" },
+  { id = "test", text = "Test the access" },
 ]
 
 [[questions]]

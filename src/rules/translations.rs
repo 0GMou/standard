@@ -6,12 +6,13 @@ use crate::certification::Certification;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::{self, Role};
-use crate::rules::{markdown, questions};
+use crate::rules::{Headings, Place, markdown, questions};
 use crate::structure;
 use crate::translation;
 
 pub fn check(
     certification: &Certification,
+    headings: &Headings,
     used: &mut BTreeSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -85,18 +86,27 @@ pub fn check(
                         diagnostics.push(document.diagnostic(problem.code, &pointer, &refs));
                     }
                 }
+                // Those of the original are already known.
+                let mut known = BTreeSet::new();
+                questions::choices(&original.value, &mut |pointer| {
+                    known.insert(pointer.to_string());
+                });
                 questions::choices(&value, &mut |pointer| {
-                    let pointer = translated(pointer);
-                    diagnostics.push(document.diagnostic(Code::DuplicateValue, &pointer, &[]));
+                    if !known.contains(pointer) {
+                        let pointer = translated(pointer);
+                        diagnostics.push(document.diagnostic(Code::DuplicateValue, &pointer, &[]));
+                    }
                 });
             }
+            let place = Place {
+                headings,
+                language: Some(language),
+                file: None,
+            };
             for (pointer, text) in outcome.markdown {
-                for problem in markdown(certification, &text, used) {
-                    diagnostics.push(document.diagnostic(
-                        problem.code,
-                        &pointer,
-                        &problem.arguments(),
-                    ));
+                for problem in markdown(certification, &text, place, used) {
+                    let detail = [problem.detail.as_str()];
+                    diagnostics.push(document.diagnostic(problem.code, &pointer, &detail));
                 }
             }
         }

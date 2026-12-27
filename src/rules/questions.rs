@@ -1,6 +1,6 @@
 //! Questions: that their answers exist, and that they can be answered.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
@@ -28,7 +28,7 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
                     report(
                         Code::InvalidFormat,
                         &format!("{key}/{position}"),
-                        &[answer, r"\S"],
+                        &[&format!("`{answer}`"), "`useradd`"],
                     );
                 }
             }
@@ -47,29 +47,49 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
     }
 }
 
-/// Wrong choices that are the same as a right one: whoever answers could not tell them apart. It also
-/// looks at a set that is already translated.
+/// Choices that look the same: whoever answers could not tell them apart. It also looks at a set that is
+/// already translated.
 pub fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
     for (index, question) in list(&set["questions"]).iter().enumerate() {
-        let is_exact = question["case-sensitive"] == true;
-        let mut compare = |right: Vec<&str>, decoys: &Value, pointer: String| {
-            let seen = |text: &str| match is_exact {
-                true => text.trim().to_string(),
-                false => text.trim().to_lowercase(),
-            };
-            let right: BTreeSet<_> = right.into_iter().map(seen).collect();
-            for (position, decoy) in strings(decoys).enumerate() {
-                if right.contains(&seen(decoy)) {
-                    report(&format!("{pointer}/decoys/{position}"));
+        let pointer = format!("/questions/{index}");
+        let mut seen = BTreeSet::new();
+        for (position, option) in list(&question["options"]).iter().enumerate() {
+            let text = option["text"].as_str().unwrap_or_default();
+            if !seen.insert(text::visible(text)) {
+                report(&format!("{pointer}/options/{position}/text"));
+            }
+        }
+        let mut titles = BTreeSet::new();
+        for (position, area) in list(&question["areas"]).iter().enumerate() {
+            if !titles.insert(area["title"].as_str().map(str::trim)) {
+                report(&format!("{pointer}/areas/{position}/title"));
+            }
+        }
+        // Several pairs can have the same right side, which is shown once if it is written the same.
+        let mut rights: BTreeMap<String, &str> = BTreeMap::new();
+        let mut lefts = BTreeSet::new();
+        for (position, pair) in list(&question["pairs"]).iter().enumerate() {
+            if !lefts.insert(text::visible(pair["left"].as_str().unwrap_or_default())) {
+                report(&format!("{pointer}/pairs/{position}/left"));
+            }
+            let right = pair["right"].as_str().unwrap_or_default();
+            if *rights.entry(text::visible(right)).or_insert(right) != right {
+                report(&format!("{pointer}/pairs/{position}/right"));
+            }
+        }
+        for (position, decoy) in strings(&question["decoys"]).enumerate() {
+            if rights.insert(decoy.trim().to_string(), decoy).is_some() {
+                report(&format!("{pointer}/decoys/{position}"));
+            }
+        }
+        let normal = |text: &str| text::normal(text, question["case-sensitive"] == true);
+        for (place, gap) in list(&question["gaps"]).iter().enumerate() {
+            let mut known: BTreeSet<_> = strings(&gap["accepted"]).map(normal).collect();
+            for (position, decoy) in strings(&gap["decoys"]).enumerate() {
+                if !known.insert(normal(decoy)) {
+                    report(&format!("{pointer}/gaps/{place}/decoys/{position}"));
                 }
             }
-        };
-        let pairs = list(&question["pairs"]).iter();
-        let right = pairs.filter_map(|pair| pair["right"].as_str()).collect();
-        compare(right, &question["decoys"], format!("/questions/{index}"));
-        for (position, gap) in list(&question["gaps"]).iter().enumerate() {
-            let pointer = format!("/questions/{index}/gaps/{position}");
-            compare(strings(&gap["accepted"]).collect(), &gap["decoys"], pointer);
         }
     }
 }

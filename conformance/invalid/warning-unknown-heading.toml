@@ -1,0 +1,11 @@
+description = 'A link to a heading that does not exist. It is accepted.'
+
+[[changes]]
+file = "lessons/accounts.md"
+find = '[ports](lessons/ports.md)'
+replace = '[ports](lessons/ports.md#closed-ports)'
+
+[[expected]]
+code = "unknown-heading"
+file = "lessons/accounts.md"
+line = 11

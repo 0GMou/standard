@@ -4,7 +4,7 @@
 //! does not know is an error when the schemas are read, because ignoring it would let everything pass.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use regex::Regex;
@@ -215,7 +215,8 @@ pub enum Fault<'a> {
     /// It is none of these.
     Value(&'a [Value]),
     Missing(&'a str),
-    Pattern(&'a str),
+    /// It does not match the `pattern` of this schema.
+    Pattern(&'a Value),
     /// It has the pattern of a date, but the calendar does not have it.
     Date,
     /// Something of it goes beyond a limit: the number, `length` or `items`.
@@ -348,7 +349,7 @@ impl Review<'_> {
                         "pattern" => {
                             let pattern = wanted.as_str().expect("expression");
                             if !node.schemas.patterns[pattern].is_match(text) {
-                                found(Fault::Pattern(pattern));
+                                found(Fault::Pattern(node.schema));
                             }
                         }
                         // Without its pattern, there is already another fault.
@@ -444,8 +445,8 @@ impl Review<'_> {
                 found(Fault::Limit("items", "<=", wanted));
             }
             "uniqueItems" if *wanted == true => {
-                let mut before = items.iter().enumerate();
-                if before.any(|(at, item)| items[..at].iter().any(|other| is_same(other, item))) {
+                let mut seen = BTreeSet::new();
+                if !items.iter().all(|item| seen.insert(identity(item))) {
                     found(Fault::Repeated);
                 }
             }
@@ -518,6 +519,31 @@ fn is_same(one: &Value, other: &Value) -> bool {
             one.len() == other.len() && one.iter().all(is_in)
         }
         _ => one == other,
+    }
+}
+
+/// A text that is equal for two values only when they are the same, to look for repeated ones without
+/// comparing each one with all the others.
+fn identity(value: &Value) -> String {
+    match value {
+        Value::Number(number) => match (number.as_i128(), number.as_f64()) {
+            (None, Some(decimal)) if decimal.fract() == 0.0 && decimal.abs() < 1e18 => {
+                (decimal as i128).to_string()
+            }
+            _ => number.to_string(),
+        },
+        Value::Array(items) => {
+            let items: Vec<_> = items.iter().map(identity).collect();
+            format!("[{}]", items.join(","))
+        }
+        Value::Object(entries) => {
+            let entries: BTreeMap<_, _> = entries.iter().collect();
+            let entries = entries
+                .into_iter()
+                .map(|(key, value)| format!("{}:{}", Value::from(key.as_str()), identity(value)));
+            format!("{{{}}}", entries.collect::<Vec<_>>().join(","))
+        }
+        other => other.to_string(),
     }
 }
 
@@ -726,6 +752,27 @@ mod tests {
                 "{schema} {found:?}"
             );
         }
+    }
+
+    #[test]
+    fn what_is_repeated_is_found_whatever_the_way_in_which_it_is_written() {
+        let unique = json!({ "uniqueItems": true });
+        for (items, is_right) in [
+            (json!([1, "1", true, "true", null, [1], ["1"], "[1]"]), true),
+            (json!([{ "a": 1, "b": 2 }, { "b": 2, "a": 1.0 }]), false),
+            (json!([{ "a": 1 }, { "a": 2 }, { "b": 1 }]), true),
+            (json!([[1, 2], [1.0, 2.0]]), false),
+            (json!([0.5, 0.25, 1e300, -0.0, 0]), false),
+        ] {
+            assert_eq!(
+                faults(unique.clone(), items.clone()).is_empty(),
+                is_right,
+                "{items}"
+            );
+        }
+        // Comparing each one with all the others took minutes.
+        let many: Vec<_> = (0..200_000).map(|number| format!("id-{number}")).collect();
+        assert!(faults(unique, json!(many)).is_empty());
     }
 
     #[test]

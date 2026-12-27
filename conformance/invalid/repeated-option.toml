@@ -1,0 +1,11 @@
+description = 'Two options that look the same, although they are not written the same.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '{ id = "one", text = "1" }'
+replace = '{ id = "one", text = "**0**" }'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 17

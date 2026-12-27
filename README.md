@@ -4,7 +4,7 @@
 
 The open format for describing a certification (a complete course) with text files, without code. The [application](https://github.com/0GMou/platform) reads it, and any other application can adopt it.
 
-**Status:** version 0.3 of the format. It also reads what is written for 0.2.
+**Status:** version 1.0 of the format.
 
 | To | Read |
 | --- | --- |

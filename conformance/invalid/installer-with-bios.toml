@@ -1,0 +1,12 @@
+description = 'An installer in a computer that starts with BIOS: the installation is always done with UEFI.'
+
+[[changes]]
+file = "images/linux.toml"
+find = '''os = "linux"'''
+replace = '''os = "linux"
+firmware = "bios"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/linux.toml"
+line = 34

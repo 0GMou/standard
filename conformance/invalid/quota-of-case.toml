@@ -8,4 +8,4 @@ replace = 'quotas = { case = 1 }'
 [[expected]]
 code = "conflicting-keys"
 file = "exams/parts.toml"
-line = 10
+line = 11

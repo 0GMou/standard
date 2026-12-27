@@ -17,7 +17,7 @@ Usage:
       Creates an empty catalog, the folder that has the certifications.
   validator new <folder> [--example]
       Creates a certification from the empty template, or from the complete example.
-  validator index <folder>
+  validator index <folder> [--language en|es] [--json]
       Checks a catalog and writes its index.
   validator resolve <folder> [--language <tag>]
       Prints the complete form of a certification as JSON.
@@ -99,9 +99,10 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
             Ok(true)
         }
         ["index", folder] => {
+            let language = options.known_language()?;
             let folder = existing(folder)?;
             let catalog::Report { index, diagnostics } = catalog::read(folder);
-            report(&mut output, &diagnostics, Language::default(), options.json)?;
+            report(&mut output, &diagnostics, language, options.json)?;
             if let Some(index) = &index {
                 catalog::write_index(folder, index)?;
             }

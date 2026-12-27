@@ -7,11 +7,11 @@ replace = '''
 value = "/home/{{var.user}}"
 
 [a]
-type = "text"
+kind = "text"
 value = "{{var.b}}"
 
 [b]
-type = "text"
+kind = "text"
 value = "{{var.a}}"'''
 
 [[expected]]

@@ -1,10 +1,55 @@
-# Standard
+<div align="center">
 
-[Español](README.es.md)
+<img src="https://raw.githubusercontent.com/0GMou/platform/main/brand/banner.svg" alt="" width="100%">
 
-The open format for describing a certification (a complete course) with text files, without code. The [application](https://github.com/0GMou/platform) reads it, and any other application can adopt it.
+# The standard for certifications
+
+A complete course, with its theory, its labs and its exams, described in text files.<br>
+Without programming, and for any application that wants to read it.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/0GMou/standard/ci.yml?branch=main&style=flat-square&label=tests&labelColor=181818)](https://github.com/0GMou/standard/actions/workflows/ci.yml?query=branch%3Amain)
+[![License](https://img.shields.io/github/license/0GMou/standard?style=flat-square&label=license&labelColor=181818&color=d1121c)](LICENSE)
+
+**English** · [Español](README.es.md)
+
+[Author guide](author-kit/guide.md) · [Validator](#validator) · [Format](docs/format.md) · [Reference](docs/reference.md) · [The application](https://github.com/0GMou/platform)
+
+</div>
 
 **Status:** version 1.0 of the format.
+
+## This is how an exercise is written
+
+You say what has to be achieved and how it is checked. The application creates the machine, chooses the data of each attempt and grades it.
+
+```toml
+title = "Create a user"
+minutes = 5
+statement = "Create the user `{{var.user}}`, with a home folder, and add it to the group `{{var.team}}`."
+hints = ["`useradd` creates users.", "Its option `-m` creates the home folder, and `-G` adds groups."]
+
+[[objectives]]
+id = "exists"
+title = "The user {{var.user}} exists"
+checks = [{ kind = "user", name = "{{var.user}}" }]
+
+[[objectives]]
+id = "in-group"
+title = "It belongs to the group {{var.team}}"
+checks = [{ kind = "user", name = "{{var.user}}", groups = ["{{var.team}}"] }]
+```
+
+`user` and `team` are variables: you say which values can be chosen, and each lab gets its own. The [complete example](author-kit/example) also has theory, questions, a lab, a mock exam and a translation.
+
+## What a certification can have
+
+- **Theory and questions:** lessons with videos and files, and questions to choose, to order, to complete or about an image.
+- **Labs:** virtual machines, containers, network devices or the learner's own account in a cloud, with their networks and minimum requirements.
+- **Grading:** by how the lab ends up, also after restarting it, by the programs used, or by what the learner finds out and writes.
+- **Mock exams:** with time, parts, a passing score, allowed material and no internet.
+- **Translations:** one folder per language. What is missing is shown in the original language.
+
+## Documentation
 
 | To | Read |
 | --- | --- |
@@ -15,9 +60,9 @@ The open format for describing a certification (a complete course) with text fil
 
 ## Validator
 
-It checks a certification without installing the application, and gives the file and line of each problem. There is no download yet: there will be one with version 1.0.
+It checks a certification without installing the application, and gives the file and line of each problem. Download the [latest version](https://github.com/0GMou/standard/releases/latest): the program is inside `validator-windows-x86-64.zip` or `validator-linux-x86-64.tar.gz`.
 
-Until then, a single command builds it and makes it available in any terminal. It requires [Rust](https://www.rust-lang.org/tools/install) 1.88 or later. Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
+A single command can also build it, and makes it available in any terminal. It requires a recent version of [Rust](https://www.rust-lang.org/tools/install). Windows also needs the Visual Studio Build Tools, which the installer of Rust offers; Debian and Ubuntu, `sudo apt install build-essential`.
 
 ```sh
 cargo install --locked --git https://github.com/0GMou/standard
@@ -34,7 +79,7 @@ validator guide                            # show the complete guide
 To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`:
 
 ```yaml
-- uses: 0GMou/standard@v0.3.0
+- uses: 0GMou/standard@v1.0.0
 ```
 
 ## Development

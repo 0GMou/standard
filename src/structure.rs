@@ -79,14 +79,19 @@ pub fn visit(root: Node, value: &Value, action: &mut dyn FnMut(&str, &Value, &[N
     walk(&root.applicable(value), "", value, action);
 }
 
+/// Whether a table has only the keys that the standard says, and not names that the author chooses.
+pub fn has_known_keys(nodes: &[Node]) -> bool {
+    let mut nodes = nodes.iter();
+    nodes.any(|node| node.schema["additionalProperties"] == false)
+}
+
 /// Takes away the keys that start with `x-` from the tables with known keys. They belong to the author
 /// and their tools.
 pub fn drop_own_keys(root: Node, value: &mut Value) {
     fn walk(nodes: &[Node], value: &mut Value) {
         match value {
             Value::Object(entries) => {
-                let is_closed = |node: &Node| node.schema["additionalProperties"] == false;
-                if nodes.iter().any(is_closed) {
+                if has_known_keys(nodes) {
                     entries.retain(|key, _| !key.starts_with("x-"));
                 }
                 for (key, value) in entries {

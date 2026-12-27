@@ -9,12 +9,12 @@ keep-prepared = true'''
 
 [[changes]]
 file = "labs/account.toml"
-find = 'resources = ["network"]'
+find = 'resources = ["AWS::EC2::VPC"]'
 replace = '''
-resources = ["network"]
+resources = ["AWS::EC2::VPC"]
 
 [[prepare]]
-resource = "network"
+resource = "AWS::EC2::VPC"
 name = "office"'''
 
 [[expected]]

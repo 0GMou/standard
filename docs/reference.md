@@ -262,7 +262,7 @@ Machines and networks. A lab can serve many scenarios.
 | `cloud` | table |  | Isolated space in the learner's own cloud account. |
 | `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
-| `cloud.service` | string | required | Cloud provider, in lower case. |
+| `cloud.service` | `aws` | required | Cloud provider. |
 | `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. |
 | `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. |
 | `machines` | list |  | Machines of the lab. Up to 100 items. |
@@ -349,7 +349,7 @@ An image that a cloud provider already has.
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `kind` | `cloud` | required | Says which of them it is. |
 | `reference` | string | required | Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. With `oci`, the name of a platform image without its date, such as `Canonical-Ubuntu-24.04-aarch64`, because only the latest ones are offered. |
-| `service` | string | required | Cloud provider, in lower case. |
+| `service` | `aws`, `oci` | required | Cloud provider: Amazon Web Services or Oracle Cloud. |
 
 ### Source `container`
 
@@ -408,7 +408,7 @@ A device that the network simulator of the learner already has. Only for `os = "
 | `architecture` | `x86-64`, `arm64` |  | Processor architecture of this source, when it is not the one of the image. |
 | `kind` | `simulator` | required | Says which of them it is. |
 | `node` | string | required | Kind of device, as the simulator calls it, such as `iol-xe`. |
-| `service` | string | required | Simulator, in lower case, such as `cml` for Cisco Modeling Labs. |
+| `service` | `cml` | required | Simulator: Cisco Modeling Labs. |
 
 ## `checks/<id>.toml`
 

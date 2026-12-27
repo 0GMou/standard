@@ -1,9 +1,9 @@
 title = "One server and the cloud"
 
 [cloud]
-service = "example-cloud"
+service = "aws"
 permissions = ["Create and delete networks"]
-resources = ["network"]
+resources = ["AWS::EC2::VPC"]
 
 [[machines]]
 id = "server"

@@ -3,7 +3,7 @@ description = 'A resource of a type that the lab does not declare.'
 [[changes]]
 file = "scenarios/cloud.toml"
 find = '''
-resource = "network"
+resource = "AWS::EC2::VPC"
 name = "inside"'''
 replace = '''
 resource = "machine"

@@ -86,7 +86,7 @@ pub fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
             }
         }
         for (position, decoy) in strings(&question["decoys"]).enumerate() {
-            if rights.insert(decoy.trim().to_string(), decoy).is_some() {
+            if rights.insert(text::visible(decoy), decoy).is_some() {
                 report(&format!("{pointer}/decoys/{position}"));
             }
         }

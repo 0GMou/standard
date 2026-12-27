@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde_json::Value;
 use standard::certification::check;
@@ -204,6 +205,34 @@ fn a_new_catalog_only_needs_its_index() {
     assert_eq!(report.diagnostics, Vec::new());
     fs::write(folder.join("index.json"), report.index.unwrap()).unwrap();
     assert_eq!(catalog::check(&folder), Vec::new());
+}
+
+/// Whoever follows the first steps of a guide finds no errors.
+#[test]
+fn the_first_steps_of_the_guides_work() {
+    for guide in ["guide.md", "guide.es.md"] {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("author-kit");
+        let text = fs::read_to_string(source.join(guide)).unwrap();
+        let steps = text.split("\n## ").nth(1).unwrap();
+        let mut folder = workspace(&format!("steps-of-{guide}"));
+        let mut done = Vec::new();
+        for line in steps.lines().map(str::trim) {
+            if let Some(inside) = line.strip_prefix("cd ") {
+                folder.push(inside);
+            } else if let Some(order) = line.strip_prefix("validator ") {
+                let output = Command::new(env!("CARGO_BIN_EXE_validator"))
+                    .args(order.split(' '))
+                    .current_dir(&folder)
+                    .output()
+                    .unwrap();
+                let said = String::from_utf8_lossy(&output.stdout);
+                assert!(output.status.success(), "{line}: {said}");
+                done.push(order.split(' ').next().unwrap());
+            }
+        }
+        assert_eq!(done, ["catalog", "new", "index"]);
+        assert_eq!(catalog::check(&folder), Vec::new());
+    }
 }
 
 #[test]

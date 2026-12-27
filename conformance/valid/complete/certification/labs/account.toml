@@ -1,6 +1,6 @@
 title = "Cloud account"
 
 [cloud]
-service = "example-cloud"
+service = "aws"
 permissions = ["Create and delete networks"]
-resources = ["network"]
+resources = ["AWS::EC2::VPC"]

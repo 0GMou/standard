@@ -1,0 +1,11 @@
+description = 'A wrong choice that looks the same as a right one, but written with format.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'decoys = ["Logs"]'
+replace = 'decoys = ["`Accounts`"]'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 50

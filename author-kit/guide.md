@@ -18,10 +18,10 @@ How to create a certification: a complete course with theory, questions, practic
    `--example` creates it with a small example of everything: theory, questions, two exercises with their lab, a mock exam and a translation. Without that option it is almost empty.
 
 3. Change the texts of `catalog.toml` and the files of the certification, with any text editor. If you do not want the translation, delete `translations/`.
-4. Check it all as often as you want, and correct what it says:
+4. Check it all as often as you want, and correct what it says. Without errors, it also brings up to date `index.json`, the list of what the catalog has:
 
    ```sh
-   validator check .
+   validator index .
    ```
 
 ## Try it in the application

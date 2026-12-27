@@ -19,8 +19,8 @@ size-mib = 50
 
 [[sources]]
 kind = "cloud"
-service = "example-cloud"
-reference = "linux-1.0"
+service = "aws"
+reference = "123456789012/linux-1.0"
 architecture = "arm64"
 
 [[sources]]

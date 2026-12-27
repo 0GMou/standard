@@ -4,7 +4,7 @@ scenario = "bridge"
 statement = "Create the network `near`, and write its name in `/etc/near`."
 
 [[solve]]
-resource = "network"
+resource = "AWS::EC2::VPC"
 id = "near"
 name = "near"
 
@@ -14,7 +14,7 @@ run = "echo near > /etc/near; echo {{resource.near}} {{resource.far}} > /etc/bot
 [[objectives]]
 id = "network"
 title = "The network exists"
-checks = [{ kind = "cloud-resource", resource = "network", name = "near" }]
+checks = [{ kind = "cloud-resource", resource = "AWS::EC2::VPC", name = "near" }]
 
 [[objectives]]
 id = "file"

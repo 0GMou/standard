@@ -1,0 +1,10 @@
+description = 'A version is written in only one way.'
+
+[[changes]]
+file = "certification.toml"
+find = 'standard = "1.0"'
+replace = 'standard = "01.0"'
+
+[[expected]]
+code = "invalid-format"
+file = "certification.toml"

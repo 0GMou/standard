@@ -508,7 +508,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 
 ## Exams
 
-An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random. With `quotas`, it first takes from each set as many questions as it says.
+An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random. With `quotas`, it first takes from each set as many questions as it says, at random, and `count` picks from what they leave. So with both, a quota is the most that a set can give, and the quotas can add up to more than `count`.
 
 - `navigation` says whether the learner can go back: always (`free`), only inside each section (`by-section`) or never (`forward-only`).
 - A section with `duration-minutes` has its own time inside that of the exam. When it ends, what was answered stays and the next section begins. The time that is left is not added to the next one.

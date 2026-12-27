@@ -2,12 +2,12 @@ description = 'Something that is made in the cloud when the machines are deleted
 
 [[changes]]
 file = "labs/account.toml"
-find = 'resources = ["network"]'
+find = 'resources = ["AWS::EC2::VPC"]'
 replace = '''
-resources = ["network"]
+resources = ["AWS::EC2::VPC"]
 
 [[release]]
-resource = "network"
+resource = "AWS::EC2::VPC"
 name = "office"'''
 
 [[expected]]

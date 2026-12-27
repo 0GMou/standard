@@ -77,7 +77,12 @@ fn walk(
     let Some(entries) = translation.as_object() else {
         return mismatch(Code::TranslationMismatch, pointer, last);
     };
+    let has_own_keys = original.is_object() && structure::has_known_keys(nodes);
     for (key, translation) in entries {
+        // They belong to the author and their tools.
+        if has_own_keys && key.starts_with("x-") {
+            continue;
+        }
         let pointer = join(pointer, key);
         let target = match &mut *original {
             Value::Object(original) => original.get_mut(key).map(|value| {

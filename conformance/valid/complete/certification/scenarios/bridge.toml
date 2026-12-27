@@ -2,7 +2,7 @@ title = "A server that knows the cloud"
 lab = "bridge"
 
 [[prepare]]
-resource = "network"
+resource = "AWS::EC2::VPC"
 id = "far"
 name = "far"
 properties = { range = "10.0.0.0/16" }

@@ -18,10 +18,10 @@ Cómo crear una certificación: un curso completo con teoría, preguntas, práct
    `--example` la crea con un ejemplo pequeño de todo: teoría, preguntas, dos ejercicios con su laboratorio, un simulacro y una traducción. Sin esa opción está casi vacía.
 
 3. Cambia los textos de `catalog.toml` y los archivos de la certificación, con cualquier editor de texto. Con `language = "es"` la escribes en español, y entonces sobra `translations/es/`.
-4. Compruébalo todo cuando quieras, y corrige lo que diga:
+4. Compruébalo todo cuando quieras, y corrige lo que diga. Si no hay errores, también pone al día `index.json`, la lista de lo que tiene el catálogo:
 
    ```sh
-   validator check . --language es
+   validator index . --language es
    ```
 
 ## Probarla en la aplicación

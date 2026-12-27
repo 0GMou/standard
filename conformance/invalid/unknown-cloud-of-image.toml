@@ -1,0 +1,11 @@
+description = 'An image of a cloud that the standard does not know.'
+
+[[changes]]
+file = "images/linux.toml"
+find = 'service = "aws"'
+replace = 'service = "azure"'
+
+[[expected]]
+code = "invalid-value"
+file = "images/linux.toml"
+line = 22

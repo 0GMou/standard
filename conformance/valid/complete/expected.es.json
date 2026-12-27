@@ -286,10 +286,10 @@
               "kind": "cloud-resource",
               "name": "example",
               "properties": {
-                "cidr": "10.0.0.0/16",
-                "public": false
+                "CidrBlock": "10.0.0.0/16",
+                "EnableDnsHostnames": false
               },
-              "resource": "network",
+              "resource": "AWS::EC2::VPC",
               "retry-seconds": 0
             }
           ],
@@ -542,7 +542,7 @@
               "kind": "cloud-resource",
               "name": "near",
               "properties": {},
-              "resource": "network",
+              "resource": "AWS::EC2::VPC",
               "retry-seconds": 0
             }
           ],
@@ -578,7 +578,7 @@
           "as-learner": false,
           "id": "near",
           "name": "near",
-          "resource": "network",
+          "resource": "AWS::EC2::VPC",
           "restart": false,
           "timeout-seconds": 60
         },
@@ -898,8 +898,8 @@
         {
           "architecture": "arm64",
           "kind": "cloud",
-          "reference": "linux-1.0",
-          "service": "example-cloud"
+          "reference": "123456789012/linux-1.0",
+          "service": "aws"
         },
         {
           "format": "iso",
@@ -981,9 +981,9 @@
           "Create and delete networks"
         ],
         "resources": [
-          "network"
+          "AWS::EC2::VPC"
         ],
-        "service": "example-cloud"
+        "service": "aws"
       },
       "keep-prepared": false,
       "learner-data": [],
@@ -991,7 +991,7 @@
       "networks": [],
       "prepare": [],
       "providers": [
-        "cloud:example-cloud"
+        "cloud:aws"
       ],
       "release": [],
       "title": "Cloud account",
@@ -1003,9 +1003,9 @@
           "Create and delete networks"
         ],
         "resources": [
-          "network"
+          "AWS::EC2::VPC"
         ],
-        "service": "example-cloud"
+        "service": "aws"
       },
       "keep-prepared": false,
       "learner-data": [],
@@ -1034,7 +1034,7 @@
       "networks": [],
       "prepare": [],
       "providers": [
-        "cloud:example-cloud",
+        "cloud:aws",
         "container",
         "hyper-v",
         "kvm",
@@ -1303,7 +1303,7 @@
       "networks": [],
       "prepare": [],
       "providers": [
-        "cloud:example-cloud",
+        "cloud:aws",
         "container",
         "hyper-v",
         "kvm",
@@ -1633,7 +1633,7 @@
           "properties": {
             "range": "10.0.0.0/16"
           },
-          "resource": "network",
+          "resource": "AWS::EC2::VPC",
           "restart": false,
           "timeout-seconds": 60
         },
@@ -1661,7 +1661,7 @@
               "before"
             ]
           },
-          "resource": "network",
+          "resource": "AWS::EC2::VPC",
           "restart": false,
           "timeout-seconds": 60
         },
@@ -1671,7 +1671,7 @@
           "properties": {
             "parent": "{{resource.old}}"
           },
-          "resource": "network",
+          "resource": "AWS::EC2::VPC",
           "restart": false,
           "timeout-seconds": 60
         }

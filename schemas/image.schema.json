@@ -185,7 +185,7 @@
       "properties": {
         "kind": true,
         "architecture": { "$ref": "#/$defs/sourceArchitecture" },
-        "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
+        "service": { "description": "Cloud provider: Amazon Web Services or Oracle Cloud.", "enum": ["aws", "oci"] },
         "reference": { "description": "Name or identifier of the image in that provider. With `aws`, the account of its owner and its name, such as `123456789012/image-name`, which are the same in every region. With `oci`, the name of a platform image without its date, such as `Canonical-Ubuntu-24.04-aarch64`, because only the latest ones are offered.", "type": "string", "minLength": 1 }
       }
     },
@@ -198,7 +198,7 @@
       "properties": {
         "kind": true,
         "architecture": { "$ref": "#/$defs/sourceArchitecture" },
-        "service": { "description": "Simulator, in lower case, such as `cml` for Cisco Modeling Labs.", "$ref": "common.schema.json#/$defs/id" },
+        "service": { "description": "Simulator: Cisco Modeling Labs.", "enum": ["cml"] },
         "node": { "description": "Kind of device, as the simulator calls it, such as `iol-xe`.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "x-example": "iol-xe" }
       }
     }

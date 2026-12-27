@@ -1,0 +1,11 @@
+description = 'A device of a simulator that the standard does not know.'
+
+[[changes]]
+file = "images/appliance.toml"
+find = 'service = "cml"'
+replace = 'service = "other"'
+
+[[expected]]
+code = "invalid-value"
+file = "images/appliance.toml"
+line = 27

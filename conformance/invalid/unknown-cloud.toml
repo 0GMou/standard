@@ -1,0 +1,11 @@
+description = 'A lab in a cloud that the standard does not know.'
+
+[[changes]]
+file = "labs/account.toml"
+find = 'service = "aws"'
+replace = 'service = "azure"'
+
+[[expected]]
+code = "invalid-value"
+file = "labs/account.toml"
+line = 4

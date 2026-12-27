@@ -1,3 +1,4 @@
+x-tracker = "PROJ-13"
 title = "Completa"
 description = "Usa cada parte del formato al menos una vez."
 
@@ -6,6 +7,7 @@ title = "Usuarios"
 description = "Cuentas y **grupos**."
 
 [syllabus.accounts]
+x-translator = { name = "A translator" }
 title = "Crear y borrar cuentas"
 
 [learner-data.registration-key]

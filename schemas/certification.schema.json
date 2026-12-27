@@ -6,7 +6,7 @@
   "required": ["standard", "id", "version", "language", "title", "description", "image", "license", "blocks"],
   "additionalProperties": false,
   "properties": {
-    "standard": { "description": "Version of the standard it is written for.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "x-example": "1.0" },
+    "standard": { "description": "Version of the standard it is written for.", "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "x-example": "1.0" },
     "id": { "description": "Permanent identifier. Changing it creates a different certification.", "$ref": "common.schema.json#/$defs/id" },
     "version": {
       "description": "Version of the certification, as three numbers of up to nine digits, such as `1.4.0`. Raise it on every published change.",

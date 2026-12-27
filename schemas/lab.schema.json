@@ -44,7 +44,7 @@
       "required": ["service", "permissions", "resources"],
       "additionalProperties": false,
       "properties": {
-        "service": { "description": "Cloud provider, in lower case.", "$ref": "common.schema.json#/$defs/id" },
+        "service": { "description": "Cloud provider.", "enum": ["aws"] },
         "permissions": {
           "description": "What the lab needs to manage, shown to the learner before installing.",
           "type": "array",

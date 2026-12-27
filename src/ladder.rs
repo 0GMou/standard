@@ -319,6 +319,26 @@ impl<'a> Ladder<'a> {
         Some(sorted)
     }
 
+    /// Whether some exercises, one after another, find what each one requires once those of `done` have
+    /// happened, also in their order.
+    pub fn follows(&self, done: &[usize], then: &[usize]) -> bool {
+        let mut state = BTreeSet::new();
+        let mut happens = |position: &usize| {
+            let exercise = &self.exercises[*position];
+            let is_ready = exercise.requires.iter().all(|one| state.contains(one));
+            exercise.undoes.iter().for_each(|undone| {
+                state.remove(undone);
+            });
+            state.extend(exercise.gives.iter().copied());
+            is_ready
+        };
+        // What has happened did find it, or it was solved then.
+        done.iter().for_each(|one| {
+            happens(one);
+        });
+        then.iter().all(happens)
+    }
+
     /// The groups of exercises that have no possible order, whichever ones are chosen of those that give the
     /// same. One that undoes a state goes after those that give it and those that require it.
     pub fn cycles(&self) -> Vec<Vec<usize>> {
@@ -771,6 +791,19 @@ mod tests {
         let sorted = ladder.order(&[], &all).unwrap();
         assert_eq!(sorted.last(), Some(&end));
         assert_eq!(sorted.len(), 4);
+    }
+
+    #[test]
+    fn what_was_undone_is_not_there_for_the_next_one() {
+        let exercises = users();
+        let ladder = ladder(&exercises);
+        let of = |ids: &[&str]| -> Vec<usize> {
+            let positions = ids.iter().map(|id| ladder.position(id).unwrap());
+            positions.collect()
+        };
+        assert!(ladder.follows(&of(&["create"]), &of(&["allow", "forbid"])));
+        assert!(!ladder.follows(&[], &of(&["allow"])));
+        assert!(!ladder.follows(&of(&["create", "allow", "forbid"]), &of(&["forbid"])));
     }
 
     #[test]

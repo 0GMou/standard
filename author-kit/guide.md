@@ -52,7 +52,7 @@ Give it to the AI with your request and these rules:
 
 > Follow only this document. Do not invent keys. Write original questions: never real exam questions, not even from memory. If you do not know a fact, a download address or a checksum, say so instead of inventing it. Give each file with its full path.
 
-Then run `validator check` and give it the errors until there are none. The validator checks the form, not the content: **have someone who knows the subject review the answers, and try each exercise**.
+Then run `validator index .` in the folder of the catalog, and give it the errors until there are none. The validator checks the form, not the content: **have someone who knows the subject review the answers, and try each exercise**.
 
 ## Order of work
 

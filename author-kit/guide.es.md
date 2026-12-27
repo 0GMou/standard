@@ -52,7 +52,7 @@ Dáselo a la IA con tu petición y con estas reglas:
 
 > Sigue solo este documento. No inventes claves. Escribe preguntas originales: nunca preguntas reales de examen, ni siquiera de memoria. Si no conoces un dato, una dirección de descarga o una huella, dilo en vez de inventarlo. Entrega cada archivo con su ruta completa.
 
-Después ejecuta `validator check` y pásale los errores hasta que no quede ninguno. El validador revisa la forma, no el contenido: **alguien que conozca el tema debe revisar las respuestas y probar cada ejercicio**.
+Después ejecuta `validator index . --language es` en la carpeta del catálogo y pásale los errores hasta que no quede ninguno. El validador revisa la forma, no el contenido: **alguien que conozca el tema debe revisar las respuestas y probar cada ejercicio**.
 
 ## Orden de trabajo
 

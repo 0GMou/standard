@@ -299,7 +299,7 @@ fn measure(group: &Value) -> (BTreeMap<&str, usize>, Wrong<'_>) {
 /// Bytes of the longest value of a variable, without those that it takes from others.
 fn own_length(variable: &Value) -> usize {
     let longest = |value: &Value| plain(value).len();
-    match variable["type"].as_str().unwrap_or_default() {
+    match variable["kind"].as_str().unwrap_or_default() {
         "choice" => list(&variable["values"]).iter().map(longest).max(),
         "lookup" => {
             let values = variable["values"].as_object();
@@ -333,7 +333,7 @@ fn impossible<'a>(variables: &'a Map<String, Value>) -> Option<&'a str> {
     }
     let possible = |name: &str| -> Option<Vec<String>> {
         let variable = &variables[name];
-        match variable["type"].as_str()? {
+        match variable["kind"].as_str()? {
             "choice" => Some(list(&variable["values"]).iter().map(plain).collect()),
             "integer" => {
                 let limit = |key: &str| variable[key].as_i64().map(i128::from);
@@ -416,7 +416,7 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
         {
             report(Code::ImpossibleRange, name, "minimum", &[]);
         }
-        match variable["type"].as_str().unwrap_or_default() {
+        match variable["kind"].as_str().unwrap_or_default() {
             "network" => {
                 let pool = variable["pool"].as_str().unwrap_or_default();
                 match Network::parse(pool) {
@@ -432,7 +432,7 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
             }
             "address" => {
                 let network = variable["network"].as_str().unwrap_or_default();
-                let target = variables.get(network).filter(|v| v["type"] == "network");
+                let target = variables.get(network).filter(|v| v["kind"] == "network");
                 let Some(target) = target else {
                     report(Code::UnknownVariable, name, "network", &[network]);
                     continue;
@@ -448,7 +448,7 @@ fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
             }
             "lookup" => {
                 let from = variable["from"].as_str().unwrap_or_default();
-                let source = variables.get(from).filter(|v| v["type"] == "choice");
+                let source = variables.get(from).filter(|v| v["kind"] == "choice");
                 let Some(source) = source else {
                     report(Code::UnknownVariable, name, "from", &[from]);
                     continue;

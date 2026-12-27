@@ -1,0 +1,414 @@
+# What each answer gives, and the score of an exam. The rules are in the section "Score" of
+# docs/format.md, and the form of these cases, in README.md.
+
+# --- Questions ---
+
+[[questions]]
+answers = [
+  { answer = "right", fraction = 1 },
+  { answer = "useful", fraction = 0.25 },
+  { answer = "wrong", fraction = 0 },
+]
+
+[questions.question]
+id = "single"
+kind = "single"
+text = "Which one is the best?"
+answer = "right"
+options = [
+  { id = "right", text = "A" },
+  { id = "useful", text = "B", credit = 0.25 },
+  { id = "wrong", text = "C" },
+]
+
+[[questions]]
+answers = [
+  { answer = ["a", "b"], fraction = 1 },
+  { answer = ["b", "a"], fraction = 1 },
+  { answer = ["a"], fraction = 0 },
+  { answer = ["a", "b", "c"], fraction = 0 },
+  { answer = [], blank = true },
+]
+
+[questions.question]
+id = "multiple"
+kind = "multiple"
+text = "Which ones?"
+answers = ["a", "b"]
+options = [
+  { id = "a", text = "A" },
+  { id = "b", text = "B" },
+  { id = "c", text = "C" },
+]
+
+[[questions]]
+answers = [
+  { answer = ["a", "b"], fraction = 1 },
+  { answer = ["a"], fraction = 0.5 },
+  { answer = ["a", "b", "c"], fraction = 0.5 },
+  { answer = ["a", "c"], fraction = 0 },
+  { answer = ["c"], fraction = 0 },
+]
+
+[questions.question]
+id = "multiple-partial"
+kind = "multiple"
+text = "Which ones?"
+grading = "partial"
+answers = ["a", "b"]
+options = [
+  { id = "a", text = "A" },
+  { id = "b", text = "B" },
+  { id = "c", text = "C" },
+]
+
+[[questions]]
+answers = [
+  { answer = ["a", "b", "c", "d"], fraction = 1 },
+  { answer = ["a", "b", "d", "c"], fraction = 0.5 },
+  { answer = ["b", "c", "d", "a"], fraction = 0 },
+]
+
+[questions.question]
+id = "order-partial"
+kind = "order"
+text = "Sort them."
+grading = "partial"
+options = [
+  { id = "a", text = "A" },
+  { id = "b", text = "B" },
+  { id = "c", text = "C" },
+  { id = "d", text = "D" },
+]
+
+[[questions]]
+answers = [
+  { answer = ["a", "b", "c"], fraction = 1 },
+  { answer = ["a", "c", "b"], fraction = 0 },
+]
+
+[questions.question]
+id = "order"
+kind = "order"
+text = "Sort them."
+options = [
+  { id = "a", text = "A" },
+  { id = "b", text = "B" },
+  { id = "c", text = "C" },
+]
+
+# Two pairs share their right side, and `-r` is not `-R`.
+[[questions]]
+answers = [
+  { answer = { a = "`-r`", b = "`-r`", c = "`-l`", d = "`-a`" }, fraction = 1 },
+  { answer = { a = "`-r`", b = "-R", c = "`-l`", d = "`-a`" }, fraction = 0.75 },
+  { answer = { a = "`-r`" }, fraction = 0.25 },
+  { answer = { a = "`-l`" }, fraction = 0 },
+  { answer = {}, blank = true },
+]
+
+[questions.question]
+id = "match-partial"
+kind = "match"
+text = "Join them."
+grading = "partial"
+decoys = ["-R"]
+pairs = [
+  { id = "a", left = "A", right = "`-r`" },
+  { id = "b", left = "B", right = "`-r`" },
+  { id = "c", left = "C", right = "`-l`" },
+  { id = "d", left = "D", right = "`-a`" },
+]
+
+[[questions]]
+answers = [
+  { answer = { a = "1", b = "2" }, fraction = 1 },
+  { answer = { a = "1" }, fraction = 0 },
+]
+
+[questions.question]
+id = "match"
+kind = "match"
+text = "Join them."
+pairs = [
+  { id = "a", left = "A", right = "1" },
+  { id = "b", left = "B", right = "2" },
+]
+
+[[questions]]
+answers = [
+  { answer = "systemctl start sshd", fraction = 1 },
+  { answer = "  Systemctl   START\tsshd ", fraction = 1 },
+  { answer = "service ssh start", fraction = 1 },
+  { answer = "systemctlstart sshd", fraction = 0 },
+  { answer = "systemctl start sshd.", fraction = 0 },
+  { answer = "   ", blank = true },
+]
+
+[questions.question]
+id = "text"
+kind = "text"
+text = "Which command?"
+accepted = ["systemctl start sshd", "service  ssh start"]
+
+[[questions]]
+answers = [
+  { answer = " ls  -R", fraction = 1 },
+  { answer = "ls -r", fraction = 0 },
+]
+
+[questions.question]
+id = "text-exact"
+kind = "text"
+text = "Which command?"
+accepted = ["ls -R"]
+case-sensitive = true
+
+[[questions]]
+answers = [
+  { answer = "0.3", fraction = 1 },
+  { answer = " 0,3 ", fraction = 1 },
+  { answer = "+.30", fraction = 1 },
+  { answer = "3e-1", fraction = 1 },
+  { answer = "0.2", fraction = 1 },
+  { answer = "0.4", fraction = 1 },
+  { answer = "0.41", fraction = 0 },
+  { answer = "0.19", fraction = 0 },
+  { answer = "-0.3", fraction = 0 },
+  { answer = "0.3 s", fraction = 0 },
+  { answer = "three tenths", fraction = 0 },
+  { answer = "inf", fraction = 0 },
+  { answer = " ", blank = true },
+]
+
+[questions.question]
+id = "number"
+kind = "number"
+text = "How much?"
+value = 0.3
+tolerance = 0.1
+
+[[questions]]
+answers = [
+  { answer = "1000.4", fraction = 1 },
+  { answer = "1000.2", fraction = 1 },
+  { answer = "1000.40001", fraction = 0 },
+]
+
+[questions.question]
+id = "number-decimals"
+kind = "number"
+text = "How much?"
+value = 1000.3
+tolerance = 0.1
+
+[[questions]]
+answers = [
+  { answer = "4294967296", fraction = 1 },
+  { answer = "4294967297", fraction = 0 },
+  { answer = "4,294,967,296", fraction = 0 },
+]
+
+[questions.question]
+id = "number-exact"
+kind = "number"
+text = "How many?"
+value = 4294967296
+
+[[questions]]
+answers = [
+  { answer = { action = " Allow", protocol = "tcp" }, fraction = 1 },
+  { answer = { action = "add", protocol = "udp" }, fraction = 0.5 },
+  { answer = { action = "add" }, fraction = 0.5 },
+  { answer = { action = "add", protocol = " " }, fraction = 0.5 },
+  { answer = { action = "drop", protocol = "udp" }, fraction = 0 },
+  { answer = { action = " ", protocol = "" }, blank = true },
+]
+
+[questions.question]
+id = "gaps-partial"
+kind = "gaps"
+text = "`firewall {{gap.action}} 80/{{gap.protocol}}`"
+grading = "partial"
+gaps = [
+  { id = "action", accepted = ["add", "allow"] },
+  { id = "protocol", accepted = ["tcp"], decoys = ["udp"] },
+]
+
+[[questions]]
+answers = [
+  { answer = { action = "add", protocol = "tcp" }, fraction = 1 },
+  { answer = { action = "Add", protocol = "tcp" }, fraction = 0 },
+  { answer = { action = "add" }, fraction = 0 },
+]
+
+[questions.question]
+id = "gaps"
+kind = "gaps"
+text = "`firewall {{gap.action}} 80/{{gap.protocol}}`"
+case-sensitive = true
+gaps = [
+  { id = "action", accepted = ["add"] },
+  { id = "protocol", accepted = ["tcp"] },
+]
+
+[[questions]]
+answers = [
+  { answer = ["a", "b"], fraction = 1 },
+  { answer = ["a"], fraction = 0.5 },
+  { answer = ["a", "c"], fraction = 0 },
+  { answer = [], blank = true },
+]
+
+[questions.question]
+id = "hotspot-partial"
+kind = "hotspot"
+text = "Where?"
+image = "assets/plan.svg"
+grading = "partial"
+answers = ["a", "b"]
+areas = [
+  { id = "a", title = "A", x = 0, y = 0, width = 10, height = 10 },
+  { id = "b", title = "B", x = 20, y = 0, width = 10, height = 10 },
+  { id = "c", title = "C", x = 40, y = 0, width = 10, height = 10 },
+]
+
+# --- Exams ---
+
+[[exams]]
+description = "The example of the document."
+pass = { score = 700, minimum = 100, maximum = 1000 }
+sections = [{ weight = 40 }, { weight = 60 }]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 0, points = 1, fraction = 0 },
+  { section = 1, points = 5, fraction = 0.8 },
+]
+score = 712
+passed = true
+
+[[exams]]
+description = "Without weights, the points of every section go together."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{}, {}]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 1, points = 3, fraction = 0 },
+]
+score = 25
+passed = false
+
+[[exams]]
+description = "The penalty is a part of the points of its question, and a blank one has none."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{}]
+items = [
+  { section = 0, points = 6, fraction = 1 },
+  { section = 0, points = 2, fraction = 0, penalty = 0.5 },
+  { section = 0, points = 2, penalty = 0.5 },
+]
+score = 50
+passed = true
+
+[[exams]]
+description = "What gives something is not penalized."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{}]
+items = [
+  { section = 0, points = 1, fraction = 0.25, penalty = 1 },
+]
+score = 25
+passed = false
+
+[[exams]]
+description = "The penalty of the exam takes the place of those of its questions."
+pass = { score = 50, minimum = 0, maximum = 100 }
+penalty = 0.25
+sections = [{}]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 0, points = 1, fraction = 1 },
+  { section = 0, points = 1, fraction = 0 },
+  { section = 0, points = 1, fraction = 0, penalty = 1 },
+]
+score = 37.5
+passed = false
+
+[[exams]]
+description = "With a penalty of 0 in the exam, no question has one."
+pass = { score = 50, minimum = 0, maximum = 100 }
+penalty = 0
+sections = [{}]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 0, points = 1, fraction = 0, penalty = 1 },
+]
+score = 50
+passed = true
+
+[[exams]]
+description = "No section goes below 0, so it takes nothing from the others."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{ weight = 1 }, { weight = 1 }]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 1, points = 1, fraction = 0, penalty = 1 },
+]
+score = 50
+passed = true
+
+[[exams]]
+description = "Without weights, the penalty of a section does take points from another."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{}, {}]
+items = [
+  { section = 0, points = 3, fraction = 1 },
+  { section = 1, points = 1, fraction = 0, penalty = 1 },
+]
+score = 50
+passed = true
+
+[[exams]]
+description = "What does not count neither gives nor takes away, and its section is left out."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{ weight = 1 }, { weight = 9 }]
+items = [
+  { section = 0, points = 1, fraction = 1 },
+  { section = 0, points = 9, fraction = 0, penalty = 1, scored = false },
+  { section = 1, points = 1, fraction = 0, scored = false },
+]
+score = 100
+passed = true
+
+[[exams]]
+description = "The score is enough, but a section is below its minimum."
+pass = { score = 50, minimum = 0, maximum = 100 }
+sections = [{ minimum = 50 }, {}]
+items = [
+  { section = 0, points = 5, fraction = 0.4 },
+  { section = 1, points = 5, fraction = 1 },
+]
+score = 70
+passed = false
+
+[[exams]]
+description = "Three times 0.1 is just in the mark, although a computer adds a little less or more."
+pass = { score = 30, minimum = 0, maximum = 100 }
+sections = [{ minimum = 30 }]
+items = [
+  { section = 0, points = 1, fraction = 0.1 },
+  { section = 0, points = 1, fraction = 0.7 },
+  { section = 0, points = 1, fraction = 0.1 },
+]
+score = 30
+passed = true
+
+[[exams]]
+description = "It is not rounded before comparing it."
+pass = { score = 70, minimum = 0, maximum = 100 }
+sections = [{}]
+items = [
+  { section = 0, points = 10000, fraction = 0.6999 },
+]
+score = 69.99
+passed = false

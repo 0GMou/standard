@@ -6,7 +6,7 @@ find = 'distinct-from = ["team"]'
 replace = '''distinct-from = ["team"]
 
 [third-team]
-type = "choice"
+kind = "choice"
 values = ["sales", "support"]
 distinct-from = ["team", "other-team"]'''
 

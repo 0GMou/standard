@@ -6,17 +6,17 @@
   "required": ["standard", "id", "version", "language", "title", "description", "image", "license", "blocks"],
   "additionalProperties": false,
   "properties": {
-    "standard": { "description": "Version of the standard it is written for.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "standard": { "description": "Version of the standard it is written for.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "x-example": "1.0" },
     "id": { "description": "Permanent identifier. Changing it creates a different certification.", "$ref": "common.schema.json#/$defs/id" },
     "version": {
-      "description": "Version of the certification, as three numbers of up to nine digits. Raise it on every published change.",
+      "description": "Version of the certification, as three numbers of up to nine digits, such as `1.4.0`. Raise it on every published change.",
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$", "x-example": "1.4.0"
     },
     "language": {
       "description": "Language in which the certification is written, such as `en` or `pt-BR`.",
       "type": "string",
-      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$", "x-example": "pt-BR"
     },
     "title": { "description": "Name on the catalog card.", "$ref": "common.schema.json#/$defs/title" },
     "description": {
@@ -27,7 +27,7 @@
       "x-text": "plain"
     },
     "image": { "description": "Image on the catalog card, inside assets/.", "type": "string", "x-ref": "asset" },
-    "license": { "description": "SPDX identifier of the license of the content.", "type": "string", "pattern": "^[A-Za-z0-9.+() -]+$" },
+    "license": { "description": "SPDX expression of the license of the content, such as `CC-BY-SA-4.0`.", "type": "string", "pattern": "^\\(*[A-Za-z0-9][A-Za-z0-9.-]*\\+?\\)*( (AND|OR|WITH) \\(*[A-Za-z0-9][A-Za-z0-9.-]*\\+?\\)*)*$", "x-example": "CC-BY-SA-4.0" },
     "authors": {
       "description": "Who wrote it.",
       "type": "array",
@@ -35,7 +35,7 @@
       "items": { "type": "string", "minLength": 1 }
     },
     "sources": { "$ref": "common.schema.json#/$defs/sources" },
-    "report": { "description": "Page where whoever finds a mistake can tell it.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/httpsUrl" },
+    "report": { "description": "Page where whoever finds a mistake can tell it.", "$ref": "common.schema.json#/$defs/httpsUrl" },
     "blocks": {
       "description": "Thematic blocks, in order.",
       "type": "array",
@@ -54,7 +54,6 @@
     },
     "syllabus": {
       "description": "What the learner has to know or do, such as the official objectives of an exam. Lessons, questions and exercises say with `covers` which ones they work on, the validator warns about those that nothing covers, and the learner sees how each one goes.",
-      "x-since": "0.3",
       "type": "array",
       "maxItems": 10000,
       "default": [],
@@ -73,7 +72,6 @@
     },
     "learner-data": {
       "description": "What the learner has to give to some lab, such as the key of a subscription.",
-      "x-since": "0.3",
       "type": "array",
       "maxItems": 100,
       "default": [],

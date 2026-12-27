@@ -12,7 +12,7 @@
     "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "introduction": { "description": "Text shown with every question of the set, such as a case study.", "$ref": "common.schema.json#/$defs/markdown" },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
-    "together": { "description": "Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item.", "x-since": "0.3", "type": "boolean", "default": false },
+    "together": { "description": "Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item.", "type": "boolean", "default": false },
     "questions": {
       "description": "The questions.",
       "type": "array",
@@ -29,13 +29,13 @@
       "properties": {
         "id": { "description": "Identifier, unique in the set.", "$ref": "common.schema.json#/$defs/id" },
         "kind": {
-          "description": "`single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image. The last three, since version 0.3.",
+          "description": "`single`: one right option. `multiple`: several. `order`: sort the options, which are written in the right order. `match`: join pairs. `text`: write a short answer. `number`: write a number. `gaps`: complete a text, a command or a file. `hotspot`: point at areas of an image.",
           "enum": ["single", "multiple", "order", "match", "text", "number", "gaps", "hotspot"]
         },
         "covers": { "description": "Points of the `syllabus` on which it works, apart from those of its set.", "$ref": "common.schema.json#/$defs/covers" },
         "text": { "description": "The question. In `gaps` it has `{{gap.id}}` where each gap goes, also inside code.", "$ref": "common.schema.json#/$defs/markdown" },
         "options": {
-          "description": "Options of `single`, `multiple` and `order`.",
+          "description": "Options of `single`, `multiple` and `order`, which needs at least 3.",
           "type": "array",
           "minItems": 2,
           "maxItems": 100,
@@ -46,8 +46,8 @@
             "properties": {
               "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
               "text": { "description": "Visible text.", "$ref": "common.schema.json#/$defs/markdown" },
-              "explanation": { "description": "Why this option is right or wrong. Not in `order`.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/markdown" },
-              "credit": { "description": "Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either.", "x-since": "0.3", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+              "explanation": { "description": "Why this option is right or wrong. Not in `order`.", "$ref": "common.schema.json#/$defs/markdown" },
+              "credit": { "description": "Part of the points that a wrong option of `single` gives, when it is not the best one but is not bad either.", "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
             }
           }
         },
@@ -81,28 +81,22 @@
           "type": "array",
           "maxItems": 100,
           "x-text": "plain",
-          "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
         },
         "accepted": {
-          "description": "Accepted answers of `text`, compared without space at both ends.",
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 100,
-          "x-text": "plain",
-          "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          "description": "Accepted answers of `text`. See how they are compared in the scoring rules.",
+          "$ref": "common.schema.json#/$defs/accepted"
         },
         "case-sensitive": { "description": "Whether `text` and `gaps` distinguish upper and lower case.", "type": "boolean" },
         "value": {
           "description": "Right answer of `number`. It can be a variable, such as `\"{{var.hosts}}\"`.",
-          "x-since": "0.3",
           "type": ["number", "string"],
-          "pattern": "^\\{\\{.*\\}\\}$"
+          "pattern": "^\\{\\{.*\\}\\}$", "x-example": "{{var.hosts}}"
         },
-        "tolerance": { "description": "How far from `value` a `number` can be and still be right.", "x-since": "0.3", "type": "number", "minimum": 0 },
-        "unit": { "description": "What a `number` measures, shown next to it.", "x-since": "0.3", "type": "string", "minLength": 1, "maxLength": 40, "x-text": "plain" },
+        "tolerance": { "description": "How far from `value` a `number` can be and still be right.", "type": "number", "minimum": 0 },
+        "unit": { "description": "What a `number` measures, shown next to it.", "type": "string", "minLength": 1, "maxLength": 40, "x-text": "plain" },
         "gaps": {
           "description": "The gaps of `gaps`.",
-          "x-since": "0.3",
           "type": "array",
           "minItems": 1,
           "maxItems": 100,
@@ -113,12 +107,8 @@
             "properties": {
               "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
               "accepted": {
-                "description": "Right answers, compared without space at both ends.",
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 100,
-                "x-text": "plain",
-                "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+                "description": "Right answers, compared as those of `text`.",
+                "$ref": "common.schema.json#/$defs/accepted"
               },
               "decoys": {
                 "description": "Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones.",
@@ -126,15 +116,14 @@
                 "minItems": 1,
                 "maxItems": 100,
                 "x-text": "plain",
-                "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+                "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
               }
             }
           }
         },
-        "image": { "description": "Image of `hotspot`, inside assets/.", "x-since": "0.3", "type": "string", "x-ref": "asset" },
+        "image": { "description": "Image of `hotspot`, inside assets/.", "type": "string", "x-ref": "asset" },
         "areas": {
           "description": "Areas of the image of `hotspot`, which the learner sees marked. They are measured from the top left corner, as a percentage of the image.",
-          "x-since": "0.3",
           "type": "array",
           "minItems": 2,
           "maxItems": 100,
@@ -160,7 +149,7 @@
           "default": "all-or-nothing"
         },
         "points": { "description": "Points for a right answer.", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "default": 1 },
-        "penalty": { "description": "Points taken away for a wrong answer. A blank answer is never penalized.", "type": "number", "minimum": 0, "maximum": 1000000, "default": 0 },
+        "penalty": { "description": "Part of its points that a wrong answer takes away: with 0.25, four wrong answers take away a right one. A blank answer is never penalized. An exam can have its own.", "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
         "scored": { "description": "`false` shows the question in an exam without counting it and without telling the learner.", "type": "boolean", "default": true },
         "revision": { "$ref": "common.schema.json#/$defs/revision" }
       },
@@ -183,7 +172,7 @@
           "if": { "required": ["kind"], "properties": { "kind": { "const": "order" } } },
           "then": {
             "required": ["options"],
-            "properties": { "options": { "items": { "properties": { "credit": false, "explanation": false } } }, "answer": false, "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "shuffle": false }
+            "properties": { "options": { "minItems": 3, "items": { "properties": { "credit": false, "explanation": false } } }, "answer": false, "answers": false, "pairs": false, "decoys": false, "accepted": false, "case-sensitive": false, "value": false, "tolerance": false, "unit": false, "gaps": false, "image": false, "areas": false, "shuffle": false }
           }
         },
         {

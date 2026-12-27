@@ -1,0 +1,11 @@
+description = 'Two pairs with the same left side.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'left = "`/etc/group`"'
+replace = 'left = "`/etc/passwd`"'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 53

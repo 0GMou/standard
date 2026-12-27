@@ -8,4 +8,4 @@ replace = 'count = 2'
 [[expected]]
 code = "not-enough-items"
 file = "exams/parts.toml"
-line = 10
+line = 11

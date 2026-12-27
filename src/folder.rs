@@ -117,17 +117,6 @@ pub fn asset(path: &str) -> Asset {
     }
 }
 
-/// Version of the standard that a file needs, when it is not the oldest one.
-pub fn since(path: &str) -> Option<&'static str> {
-    let is_new = match role(path) {
-        Role::Loose => path.starts_with("assets/") && asset(path) != Asset::Image,
-        Role::Translation(_, original) => role(&original) == Role::Loose,
-        Role::About => path.starts_with("CHANGELOG."),
-        _ => false,
-    };
-    is_new.then_some("0.3")
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Role {
     Manifest,

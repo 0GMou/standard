@@ -1,0 +1,19 @@
+description = 'Capitals that count in an objective where nothing is written.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+[[objectives.checks]]
+kind = "service"
+'''
+replace = '''
+case-sensitive = true
+
+[[objectives.checks]]
+kind = "service"
+'''
+
+[[expected]]
+code = "missing-key"
+file = "exercises/publish-service.toml"
+line = 19

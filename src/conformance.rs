@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::certification::list;
 use crate::document::Document;
+use crate::structure;
 
 /// A certification that must be rejected, or accepted with warnings. It is written as changes to a
 /// valid one.
@@ -23,6 +24,21 @@ pub struct Expected {
     pub file: String,
     pub line: u64,
     pub code: String,
+}
+
+/// What each answer gives and the score of some exams, for the tests of whoever grades them. The questions
+/// have their defaults, as in the complete form.
+pub fn scoring() -> Value {
+    let text = include_str!("../conformance/scoring.toml");
+    let mut cases = Document::parse("scoring.toml", text)
+        .expect("it is part of this library")
+        .value;
+    for case in cases["questions"].as_array_mut().into_iter().flatten() {
+        let mut set = json!({ "block": "a", "title": "A", "questions": [case["question"]] });
+        structure::apply_defaults(structure::root("questions"), &mut set);
+        case["question"] = set["questions"][0].take();
+    }
+    cases
 }
 
 /// Names of the valid certifications.
@@ -91,7 +107,8 @@ impl Case {
     }
 }
 
-/// Writes every case as a complete folder, for implementations that do not use this library.
+/// Writes every case as a complete folder, and those of the score as JSON, for implementations that do
+/// not use this library.
 pub fn export(root: &Path, target: &Path) -> io::Result<()> {
     for folder in valid(root)? {
         let name = folder.file_name().unwrap_or_default();
@@ -110,6 +127,8 @@ pub fn export(root: &Path, target: &Path) -> io::Result<()> {
         let text = serde_json::to_string_pretty(&expected).expect("plain JSON") + "\n";
         fs::write(folder.join("expected.json"), text)?;
     }
+    let text = serde_json::to_string_pretty(&scoring()).expect("plain JSON") + "\n";
+    fs::write(target.join("scoring.json"), text)?;
     Ok(())
 }
 
@@ -129,4 +148,43 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
 
 fn failure(message: &str) -> io::Error {
     io::Error::other(message.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    /// Everything that can change a grade has a case, and all of them can be written in a certification.
+    #[test]
+    fn the_cases_of_the_score_are_right() {
+        let cases = scoring();
+        let mut seen = BTreeSet::new();
+        for case in list(&cases["questions"]) {
+            let question = &case["question"];
+            let set = json!({ "block": "a", "title": "A", "questions": [question] });
+            let problems = structure::problems("questions", &set);
+            assert!(problems.is_empty(), "{}", question["id"]);
+            crate::rules::choices(&set, &mut |pointer| panic!("{}: {pointer}", question["id"]));
+            for answer in list(&case["answers"]) {
+                let is_blank = answer["blank"] == true;
+                assert!(is_blank != answer["fraction"].is_number(), "{answer}");
+            }
+            let of = |name: &str| question[name].as_str().unwrap_or_default().to_string();
+            seen.insert((of("kind"), of("grading")));
+        }
+        let kinds = ["multiple", "order", "match", "gaps", "hotspot"];
+        for kind in kinds {
+            assert!(seen.contains(&(kind.into(), "partial".into())), "{kind}");
+        }
+        let kinds: BTreeSet<_> = seen.iter().map(|(kind, _)| kind).collect();
+        assert_eq!(kinds.len(), 8);
+        for exam in list(&cases["exams"]) {
+            assert!(
+                exam["score"].is_number() && exam["passed"].is_boolean(),
+                "{exam}"
+            );
+        }
+    }
 }

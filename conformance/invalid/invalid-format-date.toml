@@ -1,0 +1,11 @@
+description = 'A day that no calendar has.'
+
+[[changes]]
+file = "certification.toml"
+find = 'checked = 2026-01-15'
+replace = 'checked = "2026-02-30"'
+
+[[expected]]
+code = "invalid-format"
+file = "certification.toml"
+line = 16

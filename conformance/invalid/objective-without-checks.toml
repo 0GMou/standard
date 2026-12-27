@@ -1,0 +1,14 @@
+description = 'An objective without checks and without an answer to write.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+accepted = ["{{machine.desktop.address}}", "The desktop of {{var.team}}"]
+case-sensitive = true
+'''
+replace = ''
+
+[[expected]]
+code = "missing-choice"
+file = "exercises/publish-service.toml"
+line = 50

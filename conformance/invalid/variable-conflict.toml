@@ -5,7 +5,7 @@ file = "variables/net.toml"
 find = '[port]'
 replace = '''
 [team]
-type = "string"
+kind = "string"
 length = 5
 
 [port]'''

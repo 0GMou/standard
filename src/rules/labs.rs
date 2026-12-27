@@ -55,6 +55,18 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
     {
         diagnostics.push(image.diagnostic(Code::MissingCredentials, "", &[]));
     }
+    // Only computers with an x86-64 processor have BIOS.
+    let is_arm = |source: &Value| {
+        let own = source.get("architecture");
+        own.unwrap_or(&value["architecture"]) == "arm64"
+    };
+    let mut disks = list(&value["sources"])
+        .iter()
+        .filter(|source| is_disk(source));
+    if value["firmware"] == "bios" && disks.any(is_arm) {
+        let keys = ["`firmware = \"bios\"`, `architecture = \"arm64\"`"];
+        diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/firmware", &keys));
+    }
 }
 
 /// Installers that the application starts by itself.
@@ -88,6 +100,9 @@ fn installation_rules(
         };
         if value["os"] != system.0 || value["initialization"] != system.1 {
             conflict(format!("`{key}`, `os`, `initialization`"));
+        }
+        if value["firmware"] == "bios" {
+            conflict("`installation`, `firmware = \"bios\"`".into());
         }
         if let Some(file) = kickstart {
             kickstart_rules(certification, file, diagnostics);
@@ -275,7 +290,7 @@ fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
     };
     values
         .get(name)
-        .is_none_or(|variable| match variable["type"].as_str() {
+        .is_none_or(|variable| match variable["kind"].as_str() {
             Some("address") => variable["network"].as_str() == text::single_variable(cidr),
             Some("choice") => list(&variable["values"])
                 .iter()

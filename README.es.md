@@ -4,7 +4,7 @@
 
 El formato abierto para describir una certificación (un curso completo) con archivos de texto, sin programar. La [aplicación](https://github.com/0GMou/platform) lo lee, y cualquier otra aplicación puede adoptarlo.
 
-**Estado:** versión 0.3 del formato, que lee la versión 1.0 del validador. También lee lo escrito para la 0.2.
+**Estado:** versión 1.0 del formato.
 
 | Para | Lee |
 | --- | --- |
@@ -15,9 +15,9 @@ El formato abierto para describir una certificación (un curso completo) con arc
 
 ## Validador
 
-Revisa una certificación sin instalar la aplicación, e indica el archivo y la línea de cada problema. Descarga la [última versión](https://github.com/0GMou/standard/releases/latest): el programa está dentro de `validator-windows-x86-64.zip` o `validator-linux-x86-64.tar.gz`.
+Revisa una certificación sin instalar la aplicación, e indica el archivo y la línea de cada problema. Todavía no hay descarga: la habrá con la versión 1.0.
 
-También se compila con una sola orden, que lo deja disponible en cualquier terminal. Requiere [Rust](https://www.rust-lang.org/tools/install) 1.88 o posterior. En Windows también hacen falta las Build Tools de Visual Studio, que ofrece el instalador de Rust; en Debian y Ubuntu, `sudo apt install build-essential`.
+Hasta entonces se compila con una sola orden, que lo deja disponible en cualquier terminal. Requiere [Rust](https://www.rust-lang.org/tools/install) 1.88 o posterior. En Windows también hacen falta las Build Tools de Visual Studio, que ofrece el instalador de Rust; en Debian y Ubuntu, `sudo apt install build-essential`.
 
 ```sh
 cargo install --locked --git https://github.com/0GMou/standard
@@ -34,7 +34,7 @@ validator guide --language es                    # muestra la guía completa
 Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`:
 
 ```yaml
-- uses: 0GMou/standard@v1.0.0
+- uses: 0GMou/standard@v0.3.0
 ```
 
 ## Desarrollo

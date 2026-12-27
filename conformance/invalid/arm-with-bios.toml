@@ -1,0 +1,11 @@
+description = 'A disk for a computer with an ARM processor, which never starts with BIOS.'
+
+[[changes]]
+file = "images/appliance.toml"
+find = '''architecture = "x86-64"'''
+replace = '''architecture = "arm64"'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "images/appliance.toml"
+line = 4

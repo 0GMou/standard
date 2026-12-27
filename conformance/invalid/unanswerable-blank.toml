@@ -8,4 +8,4 @@ replace = 'accepted = [" "]'
 [[expected]]
 code = "invalid-format"
 file = "questions/basics.toml"
-line = 59
+line = 60

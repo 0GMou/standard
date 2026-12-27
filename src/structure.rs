@@ -30,6 +30,7 @@ static SCHEMAS: LazyLock<Schemas> = LazyLock::new(|| {
         "exercise",
         "exam",
         "catalog",
+        "index",
     ];
     Schemas::read(schemas).expect("embedded schemas")
 });
@@ -79,40 +80,28 @@ pub fn visit(root: Node, value: &Value, action: &mut dyn FnMut(&str, &Value, &[N
 }
 
 /// Takes away the keys that start with `x-` from the tables with known keys. They belong to the author
-/// and their tools. Returns their pointers.
-pub fn drop_own_keys(root: Node, value: &mut Value) -> Vec<String> {
-    fn walk(nodes: &[Node], pointer: &str, value: &mut Value, dropped: &mut Vec<String>) {
+/// and their tools.
+pub fn drop_own_keys(root: Node, value: &mut Value) {
+    fn walk(nodes: &[Node], value: &mut Value) {
         match value {
             Value::Object(entries) => {
                 let is_closed = |node: &Node| node.schema["additionalProperties"] == false;
                 if nodes.iter().any(is_closed) {
-                    entries.retain(|key, _| {
-                        let is_own = key.starts_with("x-");
-                        dropped.extend(is_own.then(|| join(pointer, key)));
-                        !is_own
-                    });
+                    entries.retain(|key, _| !key.starts_with("x-"));
                 }
                 for (key, value) in entries {
-                    walk(
-                        &entry(nodes, key, value),
-                        &join(pointer, key),
-                        value,
-                        dropped,
-                    );
+                    walk(&entry(nodes, key, value), value);
                 }
             }
             Value::Array(items) => {
-                for (index, value) in items.iter_mut().enumerate() {
-                    let pointer = join(pointer, &index.to_string());
-                    walk(&item(nodes, value), &pointer, value, dropped);
+                for value in items {
+                    walk(&item(nodes, value), value);
                 }
             }
             _ => {}
         }
     }
-    let mut dropped = Vec::new();
-    walk(&root.applicable(value), "", value, &mut dropped);
-    dropped
+    walk(&root.applicable(value), value);
 }
 
 /// Writes the default of every missing value.
@@ -234,10 +223,14 @@ fn explain(pointer: &str, value: &Value, fault: Fault) -> (Code, Vec<String>) {
         Fault::Type(single) => (Code::WrongType, vec![shown(single)]),
         Fault::Value(options) => (Code::InvalidValue, vec![shown(value), list(options)]),
         Fault::Missing(name) => (Code::MissingKey, vec![name.to_string()]),
-        Fault::Pattern(pattern) => {
-            let arguments = vec![shown(value), pattern.to_string()];
-            (Code::InvalidFormat, arguments)
-        }
+        Fault::Pattern(schema) => (
+            Code::InvalidFormat,
+            vec![shown(value), shown(&schema["x-example"])],
+        ),
+        Fault::Date => (
+            Code::InvalidFormat,
+            vec![shown(value), "`2027-01-15`".to_string()],
+        ),
         Fault::Limit(what, relation, limit) => {
             let text = format!("{what} {relation} {limit}");
             (Code::OutOfRange, vec![text.trim_start().to_string()])
@@ -302,6 +295,30 @@ mod tests {
             nodes.extend(branches(node.child(schema)));
         }
         nodes
+    }
+
+    /// Whoever writes a value with another form is told an example of the right one.
+    #[test]
+    fn every_pattern_has_an_example_that_it_admits() {
+        fn walk(node: Node, schema: &'static Value, wrong: &mut Vec<String>) {
+            if schema["pattern"].is_string() {
+                let example = &schema["x-example"];
+                if !example.is_string() || !node.child(schema).admits(example) {
+                    wrong.push(schema["pattern"].to_string());
+                }
+            }
+            match schema {
+                Value::Object(entries) => entries.values().for_each(|one| walk(node, one, wrong)),
+                Value::Array(items) => items.iter().for_each(|one| walk(node, one, wrong)),
+                _ => {}
+            }
+        }
+        let mut wrong = Vec::new();
+        for name in SCHEMAS.names() {
+            let root = root(name);
+            walk(root, root.schema, &mut wrong);
+        }
+        assert_eq!(wrong, Vec::<String>::new());
     }
 
     /// A translation finds the tables of a list by id, so those with texts need one.

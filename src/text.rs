@@ -1,6 +1,6 @@
 //! Visible texts: variables and Markdown.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 
@@ -37,6 +37,11 @@ pub fn placeholders(text: &str) -> impl Iterator<Item = (Placeholder<'_>, &str)>
         let whole = found.get(0).unwrap().as_str();
         (classify(&found), whole)
     })
+}
+
+/// Whether a text has something else than placeholders, which are the same in every language.
+pub fn has_words(text: &str) -> bool {
+    !PLACEHOLDER.replace_all(text, "").trim().is_empty()
 }
 
 /// Every gap that a question has to complete, by its id, as many times as it is written.
@@ -79,31 +84,114 @@ pub fn single_variable(text: &str) -> Option<&str> {
     }
 }
 
+/// How a written answer is compared: without space at both ends, with a single one where there are
+/// several, and in lower case unless the case matters.
+pub fn normal(text: &str, is_exact: bool) -> String {
+    let words: Vec<_> = text.split_whitespace().collect();
+    let text = words.join(" ");
+    match is_exact {
+        true => text,
+        false => text.to_lowercase(),
+    }
+}
+
+/// What the learner reads of a Markdown text, to know whether two of them look the same.
+pub fn visible(text: &str) -> String {
+    let mut visible = String::new();
+    for event in Parser::new_ext(text, OPTIONS) {
+        match event {
+            Event::Text(text) | Event::Code(text) => visible.push_str(&text),
+            Event::SoftBreak | Event::HardBreak => visible.push(' '),
+            Event::End(
+                TagEnd::Emphasis
+                | TagEnd::Strong
+                | TagEnd::Strikethrough
+                | TagEnd::Link
+                | TagEnd::Image,
+            ) => {}
+            Event::End(_) => visible.push(' '),
+            // What Markdown takes from the text to draw it.
+            Event::Rule => visible.push_str("---"),
+            Event::Start(Tag::List(Some(first))) => visible.push_str(&format!("{first}. ")),
+            // Two images without the same file are different.
+            Event::Start(Tag::Image { dest_url, .. }) => {
+                visible.extend(["![", &dest_url, "]"]);
+            }
+            _ => {}
+        }
+    }
+    visible.trim().to_string()
+}
+
+/// The names of the headings of a page, to which a link with `#` leads. Each one comes from its text:
+/// in lower case, only with its letters, digits, `-` and `_`, and with `-` for each space. One that is
+/// repeated is followed by `-1`, `-2`…
+#[derive(Default)]
+pub struct Headings(BTreeMap<String, usize>);
+
+impl Headings {
+    /// The name of the next heading, by its text without format.
+    pub fn name(&mut self, text: &str) -> String {
+        let name: String = text
+            .to_lowercase()
+            .chars()
+            .filter_map(|c| match c {
+                ' ' => Some('-'),
+                '-' | '_' => Some(c),
+                c => c.is_alphanumeric().then_some(c),
+            })
+            .collect();
+        let times = self.0.entry(name.clone()).or_default();
+        *times += 1;
+        match *times {
+            1 => name,
+            times => format!("{name}-{}", times - 1),
+        }
+    }
+}
+
+/// The names of all the headings of a Markdown text.
+pub fn headings(text: &str) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    let mut headings = Headings::default();
+    let mut open: Option<String> = None;
+    for event in Parser::new_ext(text, OPTIONS) {
+        match event {
+            Event::Start(Tag::Heading { .. }) => open = Some(String::new()),
+            Event::End(TagEnd::Heading(_)) => {
+                names.extend(open.take().map(|text| headings.name(&text)));
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some(open) = &mut open {
+                    open.push_str(&text);
+                }
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
 pub struct TextProblem {
     pub code: Code,
     /// Byte offset in the text.
     pub offset: usize,
     pub detail: String,
-    /// Version of the standard that it needs.
-    since: Option<&'static str>,
 }
 
-impl TextProblem {
-    pub fn arguments(&self) -> Vec<&str> {
-        let detail = std::iter::once(self.detail.as_str());
-        detail.chain(self.since).collect()
-    }
-}
-
-/// Checks a Markdown text. `exists` says whether a path of the certification exists.
-pub fn check_markdown(text: &str, exists: impl Fn(&str) -> bool) -> Vec<TextProblem> {
+/// Checks a Markdown text. `exists` says whether a path of the certification exists, and `has_heading`
+/// whether a page, or the text itself when it has no path, has a heading.
+pub fn check_markdown(
+    text: &str,
+    exists: impl Fn(&str) -> bool,
+    has_heading: impl Fn(&str, &str) -> bool,
+) -> Vec<TextProblem> {
     let mut problems = Vec::new();
     let mut report = |code, offset, detail: &str| {
         problems.push(TextProblem {
             code,
             offset,
             detail: detail.to_string(),
-            since: None,
         });
     };
     for (event, range) in Parser::new_ext(text, OPTIONS).into_offset_iter() {
@@ -118,6 +206,10 @@ pub fn check_markdown(text: &str, exists: impl Fn(&str) -> bool) -> Vec<TextProb
             report(Code::InvalidLink, mention.range.start, wrong);
         } else if mention.is_shown && !mention.is_described {
             report(Code::MissingDescription, mention.range.start, target);
+        } else if let Some((page, heading)) = mention.heading()
+            && !has_heading(page, heading)
+        {
+            report(Code::UnknownHeading, mention.range.start, target);
         }
     }
     // A block of HTML produces one event per line.
@@ -155,14 +247,11 @@ impl Mention {
         target.into_iter().chain(self.subtitles())
     }
 
-    /// The problem of needing a later version of the standard.
-    pub fn newer(&self, since: &'static str) -> TextProblem {
-        TextProblem {
-            code: Code::NewerKey,
-            offset: self.range.start,
-            detail: self.target.clone(),
-            since: Some(since),
-        }
+    /// The page of the certification and the heading to which it leads.
+    fn heading(&self) -> Option<(&str, &str)> {
+        let (page, heading) = self.target.split_once('#')?;
+        let is_own = page.is_empty() || page.starts_with("lessons/");
+        (!self.is_shown && is_own && !heading.is_empty()).then_some((page, heading))
     }
 
     fn subtitles(&self) -> Option<&str> {
@@ -277,13 +366,6 @@ fn is_allowed_link(url: &str, exists: &impl Fn(&str) -> bool) -> bool {
     external || (leads && exists(path))
 }
 
-/// Version of the standard that a link needs, when it is not the oldest one.
-pub fn since(link: &str) -> Option<&'static str> {
-    let starts = ["questions/", "exercises/", "exams/", "files/"];
-    let is_new = starts.iter().any(|start| link.starts_with(start));
-    is_new.then_some("0.3")
-}
-
 /// Escapes a value that goes inside a regular expression, except the variables it still contains.
 pub fn escape_expression(text: &str) -> String {
     let mut escaped = String::new();
@@ -299,6 +381,39 @@ pub fn escape_expression(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_words_have_to_be_translated() {
+        for text in ["{{var.user}}", " {{machine.server.address}} "] {
+            assert!(!has_words(text), "{text}");
+        }
+        for text in ["The {{var.user}}", "12", "{{other}}"] {
+            assert!(has_words(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn what_looks_the_same_is_the_same() {
+        assert_eq!(visible("**A** `b`\nc"), visible("A b c"));
+        // What changes in a file can be only its spaces.
+        assert_ne!(visible("```\na:\n  b\n```"), visible("```\na:\nb\n```"));
+        assert_ne!(visible("`-r`"), visible("`-R`"));
+        assert_ne!(visible("1."), visible("2."));
+        assert_ne!(visible("![x](assets/a.png)"), visible("![x](assets/b.png)"));
+        assert_eq!(
+            normal("  systemctl \t start  SSHD ", false),
+            "systemctl start sshd"
+        );
+        assert_eq!(normal(" Ñu ", true), "Ñu");
+    }
+
+    #[test]
+    fn a_heading_has_the_name_that_its_text_gives() {
+        let text =
+            "# Users & groups\n\n## The `/etc/passwd` file\n\n## Año_1\n\n## Año_1\n\n    # no\n";
+        let expected = ["users--groups", "the-etcpasswd-file", "año_1", "año_1-1"];
+        assert_eq!(headings(text), expected.map(String::from).into());
+    }
 
     #[test]
     fn only_the_files_that_are_mentioned_are_moved() {

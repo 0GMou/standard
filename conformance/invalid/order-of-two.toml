@@ -1,0 +1,12 @@
+description = 'An order with two options: whoever sees the wrong one knows the right one.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '''  { id = "test", text = "Test the access" },
+'''
+replace = ''
+
+[[expected]]
+code = "out-of-range"
+file = "questions/basics.toml"
+line = 40

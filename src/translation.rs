@@ -70,8 +70,8 @@ fn walk(
             let texts = texts(translation).map(|text| (pointer.to_string(), text.to_string()));
             outcome.markdown.extend(texts);
         }
+        outcome.translated += usize::from(has_words(original));
         *original = translation.clone();
-        outcome.translated += 1;
         return;
     }
     let Some(entries) = translation.as_object() else {
@@ -109,6 +109,11 @@ fn texts(value: &Value) -> impl Iterator<Item = &str> {
     items.iter().filter_map(Value::as_str)
 }
 
+/// Whether there is something to translate in a text, or in a list of them.
+fn has_words(value: &Value) -> bool {
+    texts(value).any(text::has_words)
+}
+
 /// Variables that a text, or a list of texts, contains.
 fn variables(value: &Value) -> BTreeSet<String> {
     texts(value)
@@ -124,12 +129,11 @@ fn gaps(value: &Value) -> Vec<&str> {
     gaps
 }
 
-/// How many texts of a document can be translated.
+/// How many texts of a document have to be translated.
 pub fn count(root: Node, document: &Value) -> usize {
     let mut total = 0;
     structure::visit(root, document, &mut |_, value, nodes| {
-        let is_empty = value.as_array().is_some_and(Vec::is_empty);
-        if structure::keyword(nodes, "x-text").is_some() && !is_empty {
+        if structure::keyword(nodes, "x-text").is_some() && has_words(value) {
             total += 1;
         }
     });

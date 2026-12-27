@@ -1,16 +1,16 @@
 //! Runs the conformance cases against this implementation.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use standard::certification::check;
-use standard::conformance::{Expected, cases, valid};
+use standard::conformance::{Case, Expected, cases, valid};
 use standard::diagnostic::{Code, Diagnostic, Language, Severity};
 use standard::{catalog, guide, reference, resolution, template};
 
-const CATALOG: &str = "standard = \"0.2\"\nlanguage = \"en\"\ntitle = \"T\"\ndescription = \"D\"\n";
+const CATALOG: &str = "standard = \"1.0\"\nlanguage = \"en\"\ntitle = \"T\"\ndescription = \"D\"\n";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance")
@@ -70,8 +70,23 @@ fn valid_certifications_resolve_to_the_expected_form() {
 #[test]
 fn every_case_reports_exactly_the_expected_problems() {
     let folder = workspace("cases");
+    let cases = cases(&root()).unwrap();
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let failures: Vec<_> = std::thread::scope(|scope| {
+        let parts = cases.chunks(cases.len().div_ceil(threads));
+        let running: Vec<_> = parts
+            .map(|part| scope.spawn(|| wrong_cases(&folder, part)))
+            .collect();
+        let ended = running.into_iter();
+        ended.flat_map(|part| part.join().unwrap()).collect()
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Those that do not report exactly what they expect.
+fn wrong_cases(folder: &Path, cases: &[Case]) -> Vec<String> {
     let mut failures = Vec::new();
-    for case in cases(&root()).unwrap() {
+    for case in cases {
         let target = folder.join(&case.name);
         case.build(&target).unwrap();
         let report = check(&target);
@@ -94,15 +109,17 @@ fn every_case_reports_exactly_the_expected_problems() {
             case.name
         );
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    failures
 }
 
-/// These need a file that a case cannot describe, or belong to a catalog. Other tests cover them.
-const OUTSIDE_THE_CASES: [&str; 4] = [
+/// These need a file that a case cannot describe, belong to a catalog, or need a second version of the
+/// standard. Other tests cover them.
+const OUTSIDE_THE_CASES: [&str; 5] = [
     "file-too-large",
     "unreadable-text",
     "folder-mismatch",
     "outdated-index",
+    "newer-key",
 ];
 
 #[test]
@@ -170,7 +187,7 @@ fn the_files_of_the_guides_go_with_the_example() {
             fs::write(folder.join(path), before + content).unwrap();
             written += 1;
         }
-        assert_eq!(written, 25);
+        assert_eq!(written, 28);
         // Some are of no use without the rest of a lab, and none is translated.
         let problems = found(&check(&folder).diagnostics, Severity::Error);
         assert_eq!(problems, BTreeSet::new(), "{guide}");
@@ -294,14 +311,14 @@ fn what_is_too_much_is_rejected_soon() {
     let chain = new("chain");
     let link = |n| {
         format!(
-            "\n[v{n}]\ntype = \"text\"\nvalue = \"{{{{var.v{}}}}}\"\n",
+            "\n[v{n}]\nkind = \"text\"\nvalue = \"{{{{var.v{}}}}}\"\n",
             n + 1
         )
     };
     let links: String = (0..900).map(link).collect();
     add(
         chain.join("variables/people.toml"),
-        &(links + "\n[v900]\ntype = \"integer\"\nminimum = 1\nmaximum = 2\n"),
+        &(links + "\n[v900]\nkind = \"integer\"\nminimum = 1\nmaximum = 2\n"),
     );
     assert!(has(&chain, Code::TooComplex));
 
@@ -391,4 +408,47 @@ fn reference_is_up_to_date() {
         written == reference::write(),
         "run `cargo run -- reference > docs/reference.md`"
     );
+}
+
+/// An author who only reads the reference finds every key of the format in it.
+#[test]
+fn reference_has_every_key() {
+    // The keys that go together in each section, by what goes before them.
+    let mut tables = BTreeMap::<(usize, &str), BTreeSet<&str>>::new();
+    let text = reference::write();
+    let mut section = 0;
+    for line in text.lines() {
+        section += usize::from(line.starts_with('#'));
+        if let Some(key) = line
+            .strip_prefix("| `")
+            .and_then(|rest| rest.split('`').next())
+        {
+            let (before, name) = key.rsplit_once('.').unwrap_or(("", key));
+            tables.entry((section, before)).or_default().insert(name);
+        }
+    }
+    fn look(schema: &Value, action: &mut dyn FnMut(BTreeSet<&str>)) {
+        if let Some(keys) = schema["properties"].as_object() {
+            action(keys.keys().map(String::as_str).collect());
+        }
+        let inside = schema.as_object().into_iter().flatten();
+        for (name, value) in inside.filter(|(name, _)| *name != "if") {
+            match value {
+                Value::Array(items) => items.iter().for_each(|item| look(item, action)),
+                Value::Object(entries) if ["properties", "$defs"].contains(&name.as_str()) => {
+                    entries.values().for_each(|one| look(one, action));
+                }
+                value => look(value, action),
+            }
+        }
+    }
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas");
+    for file in fs::read_dir(folder).unwrap() {
+        let path = file.unwrap().path();
+        let schema: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        look(&schema, &mut |keys| {
+            let is_there = tables.values().any(|table| table.is_superset(&keys));
+            assert!(is_there, "{}: {keys:?}", path.display());
+        });
+    }
 }

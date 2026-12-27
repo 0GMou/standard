@@ -10,7 +10,7 @@ use crate::diagnostic::{Code, Language, Severity};
 use crate::structure::{self, Node, keyword, plain};
 
 /// Order in which an author needs the files.
-const FILES: [&str; 11] = [
+const FILES: [&str; 12] = [
     "certification",
     "lesson",
     "questions",
@@ -22,6 +22,7 @@ const FILES: [&str; 11] = [
     "check",
     "exam",
     "catalog",
+    "index",
 ];
 
 pub fn write() -> String {
@@ -78,11 +79,27 @@ fn section(text: &mut String, node: Node, level: usize) {
     }
 }
 
+/// The titles of the tables that have their own section.
+fn apart() -> impl Iterator<Item = &'static str> {
+    let names = FILES.into_iter().chain(["common"]);
+    let tables = names.flat_map(|name| structure::root(name).schema["$defs"].as_object());
+    tables
+        .flatten()
+        .filter_map(|(_, one)| one["title"].as_str())
+}
+
 /// One row per key, following the tables inside.
 fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
     let required: Vec<_> = strings(&node.schema["required"]).collect();
     for (key, schema) in node.schema["properties"].as_object().into_iter().flatten() {
         if !schema.is_object() {
+            // Its value is what makes it this table and not another one, which is in its title.
+            let title = node.schema["title"].as_str().unwrap_or_default();
+            if let Some(value) = title.split('`').nth(1) {
+                let kind = format!("`{value}`");
+                let meaning = "Says which of them it is.".to_string();
+                rows.push([format!("{prefix}{key}"), kind, "required".into(), meaning]);
+            }
             continue;
         }
         let nodes = node.child(schema).applicable(&Value::Null);
@@ -115,9 +132,10 @@ fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
             meaning.replace('|', "\\|"),
         ]);
 
-        // Tables with a title have their own section.
         let is_table = |node: &&Node| {
-            node.schema["properties"].is_object() && node.schema.get("title").is_none()
+            let title = node.schema["title"].as_str();
+            let is_apart = title.is_some_and(|title| apart().any(|other| other == title));
+            node.schema["properties"].is_object() && !is_apart
         };
         if let Some(table) = nodes.iter().find(is_table) {
             collect(*table, &format!("{path}."), rows);

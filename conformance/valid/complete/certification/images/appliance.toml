@@ -1,6 +1,7 @@
 title = "Example appliance"
 os = "other"
 architecture = "x86-64"
+firmware = "bios"
 credentials = { user = "admin", password = "admin" }
 
 [shell]

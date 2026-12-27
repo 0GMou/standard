@@ -10,6 +10,7 @@
     "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks.", "enum": ["linux", "windows", "other"] },
     "architecture": { "description": "Processor architecture. A source can have another one.", "$ref": "#/$defs/architecture" },
     "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },
+    "firmware": { "description": "How its disk starts. `bios` is for the systems that do not have what UEFI needs, as some network devices and old systems.", "enum": ["uefi", "bios"], "default": "uefi" },
     "initialization": {
       "description": "How the application prepares the first start. `none` needs `credentials`.",
       "enum": ["cloud-init", "windows-unattend", "none"],
@@ -27,7 +28,6 @@
     },
     "shell": {
       "description": "How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console.",
-      "x-since": "0.3",
       "type": "object",
       "required": ["prompt"],
       "additionalProperties": false,
@@ -112,7 +112,7 @@
         "url": { "description": "Address of one exact build, never of the latest one.", "$ref": "common.schema.json#/$defs/httpsUrl" },
         "format": { "$ref": "#/$defs/format" },
         "packaging": { "description": "How the download is packed. An archive contains a single disk.", "enum": ["none", "xz", "gzip", "zip", "tar-xz", "tar-gzip"], "default": "none" },
-        "checksum": { "description": "Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value.", "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|sha512:[0-9a-f]{128})$" },
+        "checksum": { "description": "Checksum of the download, as `sha256:` or `sha512:` and the hexadecimal value.", "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|sha512:[0-9a-f]{128})$", "x-example": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
         "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1, "maximum": 16777216 }
       }
     },
@@ -125,7 +125,7 @@
       "properties": {
         "kind": true,
         "architecture": { "$ref": "#/$defs/sourceArchitecture" },
-        "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$" },
+        "reference": { "description": "Full reference with its digest, such as `registry.example/name@sha256:…`.", "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$", "x-example": "registry.example/name@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
         "size-mib": { "description": "Size of the download.", "type": "integer", "minimum": 1, "maximum": 16777216 }
       }
     },
@@ -144,7 +144,6 @@
         "format": { "$ref": "#/$defs/format" },
         "instructions": { "description": "How to get it.", "$ref": "common.schema.json#/$defs/markdown" },
         "installation": {
-          "x-since": "0.3",
           "description": "How the application installs the system by itself. It only goes with `format = \"iso\"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `editions`, in a `windows` one with `windows-unattend`.",
           "type": "object",
           "oneOf": [
@@ -155,13 +154,12 @@
           "additionalProperties": false,
           "properties": {
             "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
-            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$" } },
-            "language": { "description": "Language of that installer. `en-US` when it is omitted.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z]{4})?-[A-Z]{2}$" },
+            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$", "x-example": "Windows Server 2025 Standard (Desktop Experience)" } },
+            "language": { "description": "Language of that installer. `en-US` when it is omitted.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z]{4})?-[A-Z]{2}$", "x-example": "es-ES" },
             "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "maximum": 2048, "default": 20 }
           }
         },
         "admitted": {
-          "x-since": "0.3",
           "description": "The only files that are admitted. Omit it to admit any. A new file of the manufacturer is not admitted until it is here.",
           "type": "array",
           "minItems": 1,
@@ -172,7 +170,7 @@
             "additionalProperties": false,
             "properties": {
               "name": { "description": "Name of the file in the official page, which the learner sees.", "type": "string", "minLength": 1, "maxLength": 200 },
-              "checksum": { "description": "Checksum of the file, as `sha256:` and the hexadecimal value.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+              "checksum": { "description": "Checksum of the file, as `sha256:` and the hexadecimal value.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "x-example": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
             }
           }
         }
@@ -180,7 +178,7 @@
     },
     "cloud": {
       "title": "Source `cloud`",
-      "description": "An image that a cloud provider already has. Provisional.",
+      "description": "An image that a cloud provider already has.",
       "type": "object",
       "required": ["service", "reference"],
       "additionalProperties": false,
@@ -200,8 +198,8 @@
       "properties": {
         "kind": true,
         "architecture": { "$ref": "#/$defs/sourceArchitecture" },
-        "service": { "description": "Simulator, in lower case, such as `cml` for Cisco Modeling Labs.", "x-since": "0.3", "$ref": "common.schema.json#/$defs/id" },
-        "node": { "description": "Kind of device, as the simulator calls it, such as `iol-xe`.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }
+        "service": { "description": "Simulator, in lower case, such as `cml` for Cisco Modeling Labs.", "$ref": "common.schema.json#/$defs/id" },
+        "node": { "description": "Kind of device, as the simulator calls it, such as `iol-xe`.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "x-example": "iol-xe" }
       }
     }
   }

@@ -46,3 +46,9 @@ machine = "router"
 run = "show routes"
 exit-code = 0
 output-contains = "{{var.lan}}"
+
+[[objectives]]
+id = "client"
+title = "Address that the server sees when the desktop enters"
+accepted = ["{{machine.desktop.address}}", "The desktop of {{var.team}}"]
+case-sensitive = true

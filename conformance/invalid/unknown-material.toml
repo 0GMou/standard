@@ -8,4 +8,4 @@ replace = '["book"]'
 [[expected]]
 code = "unknown-reference"
 file = "exams/parts.toml"
-line = 21
+line = 22

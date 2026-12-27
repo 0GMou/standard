@@ -84,7 +84,7 @@ Una regla nueva necesita un caso en [conformance/invalid](conformance/README.md#
 
 ## Contribuir y seguridad
 
-Consulta las [normas de contribución](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) y la [política de seguridad](https://github.com/0GMou/platform/blob/main/SECURITY.md), comunes a todo el proyecto.
+Consulta las [normas de contribución](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) y la [política de seguridad](https://github.com/0GMou/platform/blob/main/SECURITY.md), comunes a todo el proyecto. Quien contribuye cede los derechos sobre lo que aporta, con [un acuerdo](https://github.com/0GMou/platform/blob/main/AGREEMENT.es.md) que se firma en la propia pull request.
 
 ## Licencia
 

@@ -84,7 +84,7 @@ A new rule needs a case in [conformance/invalid](conformance/README.md#adding-a-
 
 ## Contributing and security
 
-See the [contribution rules](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/0GMou/platform/blob/main/SECURITY.md), shared by the whole project.
+See the [contribution rules](https://github.com/0GMou/platform/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/0GMou/platform/blob/main/SECURITY.md), shared by the whole project. Contributors assign the rights over what they contribute, with [an agreement](https://github.com/0GMou/platform/blob/main/AGREEMENT.md) that is signed in the pull request itself.
 
 ## License
 

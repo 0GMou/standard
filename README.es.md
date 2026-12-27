@@ -4,6 +4,7 @@
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard-small.es.svg">
   <img src="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard.es.svg" alt="El estándar para aprender haciendo. Un curso completo, con su teoría, sus laboratorios y sus exámenes, en archivos de texto" width="100%">
 </picture>
+<br><br>
 
 Sin programar, y para cualquier aplicación que quiera leerlo.
 

@@ -4,6 +4,7 @@
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard-small.svg">
   <img src="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard.svg" alt="The standard for learning by doing. A complete course, with its theory, its labs and its exams, in text files" width="100%">
 </picture>
+<br><br>
 
 Without programming, and for any application that wants to read it.
 

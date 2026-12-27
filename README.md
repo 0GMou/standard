@@ -76,10 +76,10 @@ validator check my-certification           # check it
 validator guide                            # show the complete guide
 ```
 
-To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`:
+To check a repository on GitHub on every change, add this step to a workflow, after `actions/checkout`. Once there are versions, change `main` for one:
 
 ```yaml
-- uses: 0GMou/standard@v0.3.0
+- uses: 0GMou/standard@main
 ```
 
 ## Development

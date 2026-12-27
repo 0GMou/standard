@@ -76,10 +76,10 @@ validator check mi-certificacion --language es   # la revisa
 validator guide --language es                    # muestra la guía completa
 ```
 
-Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`:
+Para revisar un repositorio de GitHub en cada cambio, añade este paso a un workflow, después de `actions/checkout`. Cuando haya versiones, cambia `main` por una:
 
 ```yaml
-- uses: 0GMou/standard@v0.3.0
+- uses: 0GMou/standard@main
 ```
 
 ## Desarrollo

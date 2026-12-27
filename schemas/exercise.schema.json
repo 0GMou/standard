@@ -88,14 +88,18 @@
       "items": {
         "title": "Objective",
         "type": "object",
-        "required": ["id", "title", "checks"],
+        "required": ["id", "title"],
+        "anyOf": [{ "required": ["checks"] }, { "required": ["accepted"] }],
+        "dependentRequired": { "case-sensitive": ["accepted"] },
         "additionalProperties": false,
         "properties": {
           "id": { "description": "Identifier, unique in the exercise.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "What the learner sees as achieved or failed.", "$ref": "common.schema.json#/$defs/title" },
           "advice": { "description": "What to review when it is not achieved. It is shown with the reasons, so it can be about the solution.", "$ref": "common.schema.json#/$defs/markdown" },
-          "points": { "description": "Points when all its checks pass.", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "default": 1 },
-          "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" }
+          "points": { "description": "Points when it is achieved.", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "default": 1 },
+          "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" },
+          "accepted": { "description": "What the learner has to find out and write in the application, compared as the answers of a `text` question. With `checks` too, both are needed.", "$ref": "common.schema.json#/$defs/accepted" },
+          "case-sensitive": { "description": "Whether `accepted` distinguishes upper and lower case.", "type": "boolean" }
         }
       }
     }

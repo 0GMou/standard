@@ -429,9 +429,26 @@ The learner can start with any exercise. The application uses two keys to keep t
 
 There must be an order that meets both keys in every scenario.
 
+### Objectives
+
+An objective has `checks`, `accepted` or both, and it is achieved when everything that it has is right.
+
+`accepted` is for what the learner finds out in the machines, such as the address of an attacker or what a hidden file says. The learner writes it in the application, next to the title of the objective, which has to say what to write:
+
+```toml
+[[objectives]]
+id = "attacker"
+title = "Address from which the attacker entered"
+accepted = ["{{var.attacker}}"]
+```
+
+- It is compared as the answer of a `text` question. One that is blank or wrong only means that the objective is not achieved: it never takes points away.
+- The application says that it is not right, but not what was expected. In an exam, it says nothing until the end, and the answer can be changed while the learner can go back to the exercise.
+- With variables, each learner has to find something different.
+
 ### Checks
 
-An objective is achieved when all its checks pass. A check must not change the machine.
+An objective needs all its checks to pass. A check must not change the machine.
 
 - A check of the final state looks at how the machine is, without caring how the learner did it. It is every kind except `procedure`.
 - `procedure` looks at which programs were used. An objective can combine both.

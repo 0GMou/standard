@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
-use super::{labs, too_long};
+use super::{labs, questions, too_long};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -374,6 +374,15 @@ impl<'a> Place<'a> {
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
             let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
+            questions::blank_answers(values, &objective["accepted"], &mut |position, answer| {
+                let pointer = format!("/objectives/{index}/accepted/{position}");
+                let arguments = [answer, "`useradd`"];
+                diagnostics.push(self.document.diagnostic(
+                    Code::InvalidFormat,
+                    &pointer,
+                    &arguments,
+                ));
+            });
             let mut wrong = BTreeSet::new();
             for (position, check) in checks.iter().enumerate() {
                 let names = expansion::mismatched_parameters(self.certification, check);

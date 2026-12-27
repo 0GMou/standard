@@ -159,6 +159,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
+| Investigating the machines and answering with what is found | [`accepted`](#answering-with-what-is-found) in the objective |
 | Automating something, as with Ansible or a script | An exercise that is checked in [clean machines](#checking-in-clean-machines) |
 | Seeing the page of a server or a panel in the browser | [`pages`](#pages-of-a-machine) in the machine |
 | Parts with their own time, rests or a minimum in each one | A [mock exam by parts](#mock-exams-by-parts) |
@@ -773,6 +774,37 @@ checks = [
 ```
 
 When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
+
+### Answering with what is found
+
+```toml
+# variables/traces.toml
+[intruder]
+kind = "choice"
+values = ["192.0.2.14", "192.0.2.77", "198.51.100.9"]
+```
+
+```toml
+# exercises/find-intruder.toml
+block = "files"
+title = "Find the intruder"
+scenario = "office"
+variables = ["traces"]
+statement = "Someone has tried many times to enter as `root`. The attempts are in `/var/log/gate.log`."
+
+[[prepare]]
+run = """
+for number in $(seq 9); do echo "refused olga 192.0.2.$number"; done > /var/log/gate.log
+for number in $(seq 40); do echo "refused root {{var.intruder}}"; done >> /var/log/gate.log
+"""
+
+[[objectives]]
+id = "address"
+title = "Address of the intruder"
+accepted = ["{{var.intruder}}"]
+```
+
+The learner writes the answer next to the objective. An objective can also have `checks`, for what has to be found out and then fixed. Say in the title what has to be written and how, and put in `accepted` every right way of writing it.
 
 ### Pages of a machine
 

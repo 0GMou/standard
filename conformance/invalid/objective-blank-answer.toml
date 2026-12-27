@@ -1,0 +1,21 @@
+description = 'An answer to write that has nothing written with one of the values, so some learners could never be right.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '[server-ip]'
+replace = '''
+[nothing]
+kind = "choice"
+values = [" ", "something"]
+
+[server-ip]'''
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''"The desktop of {{var.team}}"'''
+replace = '''"{{var.nothing}}"'''
+
+[[expected]]
+code = "invalid-format"
+file = "exercises/publish-service.toml"
+line = 53

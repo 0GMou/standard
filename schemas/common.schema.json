@@ -241,6 +241,13 @@
         "timeout-seconds": { "$ref": "#/$defs/timeout" }
       }
     },
+    "accepted": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "x-text": "plain",
+      "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
+    },
     "checks": {
       "type": "array",
       "minItems": 1,

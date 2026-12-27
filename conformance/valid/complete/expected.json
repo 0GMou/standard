@@ -662,6 +662,17 @@
           "id": "listening",
           "points": 1,
           "title": "The service answers"
+        },
+        {
+          "accepted": [
+            "{{machine.desktop.address}}",
+            "The desktop of {{var.team}}"
+          ],
+          "case-sensitive": true,
+          "checks": [],
+          "id": "client",
+          "points": 1,
+          "title": "Address that the server sees when the desktop enters"
         }
       ],
       "order": 0,

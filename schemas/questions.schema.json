@@ -85,11 +85,7 @@
         },
         "accepted": {
           "description": "Accepted answers of `text`. See how they are compared in the scoring rules.",
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 100,
-          "x-text": "plain",
-          "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
+          "$ref": "common.schema.json#/$defs/accepted"
         },
         "case-sensitive": { "description": "Whether `text` and `gaps` distinguish upper and lower case.", "type": "boolean" },
         "value": {
@@ -112,11 +108,7 @@
               "id": { "description": "Identifier, unique in the question.", "$ref": "common.schema.json#/$defs/id" },
               "accepted": {
                 "description": "Right answers, compared as those of `text`.",
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 100,
-                "x-text": "plain",
-                "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
+                "$ref": "common.schema.json#/$defs/accepted"
               },
               "decoys": {
                 "description": "Wrong choices. With them the gap is not written: it is chosen from a list with these and the accepted ones.",

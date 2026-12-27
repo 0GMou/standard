@@ -159,6 +159,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
+| Investigar en las máquinas y contestar con lo que se encuentra | [`accepted`](#contestar-con-lo-que-se-encuentra) en el objetivo |
 | Automatizar algo, como con Ansible o un script | Un ejercicio que se comprueba en [máquinas limpias](#comprobar-en-máquinas-limpias) |
 | Ver en el navegador la página de un servidor o de un panel | [`pages`](#páginas-de-una-máquina) en la máquina |
 | Partes con su propio tiempo, descansos o una nota mínima en cada una | Un [simulacro por partes](#simulacros-por-partes) |
@@ -773,6 +774,37 @@ checks = [
 ```
 
 Al corregir, `web1` y `web2` vuelven a como las dio el ejercicio, se ejecuta lo de `apply` y se comprueba el resultado. Así se sabe que lo hace la automatización, y no que el alumno lo hizo a mano. Después lo recupera todo como lo dejó. Lo que escribe el alumno tiene que estar en una máquina que no esté en `clean`. Los pasos `prepare` del escenario dejan antes lo que la automatización necesita: aquí, Ansible en `control` y su clave SSH en las otras dos.
+
+### Contestar con lo que se encuentra
+
+```toml
+# variables/traces.toml
+[intruder]
+kind = "choice"
+values = ["192.0.2.14", "192.0.2.77", "198.51.100.9"]
+```
+
+```toml
+# exercises/find-intruder.toml
+block = "files"
+title = "Encontrar al intruso"
+scenario = "office"
+variables = ["traces"]
+statement = "Alguien ha intentado entrar muchas veces como `root`. Los intentos están en `/var/log/gate.log`."
+
+[[prepare]]
+run = """
+for number in $(seq 9); do echo "refused olga 192.0.2.$number"; done > /var/log/gate.log
+for number in $(seq 40); do echo "refused root {{var.intruder}}"; done >> /var/log/gate.log
+"""
+
+[[objectives]]
+id = "address"
+title = "Dirección del intruso"
+accepted = ["{{var.intruder}}"]
+```
+
+El alumno escribe la respuesta junto al objetivo. Un objetivo también puede llevar `checks`, para lo que hay que averiguar y después arreglar. Di en el título qué hay que escribir y cómo, y pon en `accepted` todas las formas correctas de escribirlo.
 
 ### Páginas de una máquina
 

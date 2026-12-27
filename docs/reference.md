@@ -137,10 +137,12 @@ A practical exercise.
 | `hints` | list of Markdown |  | Hints, shown one at a time. Translatable. |
 | `minutes` | integer |  | Estimated time. From 1 to 10080. |
 | `objectives` | list | required | What is graded. Up to 100 items. |
+| `objectives[].accepted` | list of text |  | What the learner has to find out and write in the application, compared as the answers of a `text` question. With `checks` too, both are needed. Up to 100 items. Translatable. |
 | `objectives[].advice` | Markdown |  | What to review when it is not achieved. It is shown with the reasons, so it can be about the solution. Translatable. |
-| `objectives[].checks` | list | required | Checks that must all pass. Up to 1000 items. |
+| `objectives[].case-sensitive` | boolean |  | Whether `accepted` distinguishes upper and lower case. |
+| `objectives[].checks` | list |  | Checks that must all pass. Up to 1000 items. |
 | `objectives[].id` | string | required | Identifier, unique in the exercise. |
-| `objectives[].points` | number | `1` | Points when all its checks pass. Up to 1000000. |
+| `objectives[].points` | number | `1` | Points when it is achieved. Up to 1000000. |
 | `objectives[].title` | text | required | What the learner sees as achieved or failed. Translatable. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
 | `prepare` | list |  | Steps that create the starting point of this exercise. Up to 1000 items. |

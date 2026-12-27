@@ -23,15 +23,14 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
         let gaps_ = list(&question["gaps"]).iter().enumerate();
         let of_gaps = gaps_.map(|(position, gap)| (format!("gaps/{position}/accepted"), gap));
         for (key, owner) in of_gaps.chain([("accepted".to_string(), question)]) {
-            for (position, answer) in strings(&owner["accepted"]).enumerate() {
-                if values.can_be_blank(answer) {
-                    report(
-                        Code::InvalidFormat,
-                        &format!("{key}/{position}"),
-                        &[&format!("`{answer}`"), "`useradd`"],
-                    );
-                }
-            }
+            blank_answers(values, &owner["accepted"], &mut |position, answer| {
+                let arguments = [answer, "`useradd`"];
+                report(
+                    Code::InvalidFormat,
+                    &format!("{key}/{position}"),
+                    &arguments,
+                );
+            });
         }
         match question["kind"].as_str().unwrap_or_default() {
             "number" => {
@@ -43,6 +42,15 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
             "gaps" => gaps(question, &mut report),
             "hotspot" => areas(question, &mut report),
             _ => {}
+        }
+    }
+}
+
+/// Accepted answers that can have nothing written, which would never be right.
+pub fn blank_answers(values: &Values, accepted: &Value, report: &mut dyn FnMut(usize, &str)) {
+    for (position, answer) in strings(accepted).enumerate() {
+        if values.can_be_blank(answer) {
+            report(position, &format!("`{answer}`"));
         }
     }
 }

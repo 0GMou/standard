@@ -1,0 +1,12 @@
+description = 'An exercise of a block that the section does not ask for.'
+base = "ladder"
+
+[[changes]]
+file = "exams/final.toml"
+find = '''draw = { users = 2, files = 1 }'''
+replace = '''draw = { users = 2 }'''
+
+[[expected]]
+code = "never-drawn"
+file = "exams/final.toml"
+line = 9

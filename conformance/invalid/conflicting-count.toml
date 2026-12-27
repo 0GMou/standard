@@ -1,0 +1,13 @@
+description = 'A case that is taken whole and also asks for some of its questions.'
+base = "ladder"
+
+[[changes]]
+file = "questions/users.toml"
+find = '''count = 2'''
+replace = '''count = 2
+together = true'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "questions/users.toml"
+line = 3

@@ -1,0 +1,4 @@
+title = "The office"
+lab = "server"
+variables = ["people"]
+draw = { users = 4, files = 1 }

@@ -1,0 +1,13 @@
+description = 'A practice that always has the same exercises.'
+
+[[changes]]
+file = "scenarios/one-server.toml"
+find = 'variables = ["people"]'
+replace = '''
+variables = ["people"]
+draw = { users = 4 }'''
+
+[[expected]]
+code = "same-practice"
+file = "scenarios/one-server.toml"
+line = 5

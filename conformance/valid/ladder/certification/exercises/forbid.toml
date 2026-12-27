@@ -1,0 +1,14 @@
+block = "users"
+title = "Take the permission away"
+scenario = "office"
+statement = "Take the permission away."
+requires = ["administrator"]
+undoes = ["administrator"]
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo; rm -f /etc/sudoers.d/{{var.user}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "command", run = "! sudo -lU {{var.user}} | grep ALL" }]

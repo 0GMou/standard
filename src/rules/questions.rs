@@ -14,6 +14,20 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
     choices(&document.value, &mut |pointer| {
         diagnostics.push(document.diagnostic(Code::DuplicateValue, pointer, &[]));
     });
+    if let Some(count) = document.value["count"].as_u64() {
+        let all = list(&document.value["questions"]).len() as u64;
+        let mut report = |code, arguments: &[&str]| {
+            diagnostics.push(document.diagnostic(code, "/count", arguments));
+        };
+        if document.value["together"] == true {
+            report(Code::ConflictingKeys, &["`count`, `together`"]);
+        } else if count > all {
+            report(
+                Code::NotEnoughItems,
+                &[&count.to_string(), &all.to_string()],
+            );
+        }
+    }
     for (index, question) in list(&document.value["questions"]).iter().enumerate() {
         let mut report = |code, key: &str, arguments: &[&str]| {
             let pointer = format!("/questions/{index}/{key}");

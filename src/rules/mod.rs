@@ -6,6 +6,7 @@ pub(crate) use questions::choices;
 
 mod exams;
 mod labs;
+mod order;
 mod practice;
 mod questions;
 mod translations;
@@ -63,7 +64,10 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         variables::check(certification, &lengths, &mut expressions, &mut diagnostics);
         labs::check(certification, &lengths, &mut diagnostics);
         practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
-        exams::check(certification, &mut diagnostics);
+        let ladder = order::ladder(certification);
+        let has_order = order::check(certification, &ladder, &mut diagnostics);
+        let ladder = has_order.then_some(&ladder);
+        exams::check(certification, ladder, &mut diagnostics);
     }
     translations::check(certification, &known.headings, &mut used, &mut diagnostics);
     content(certification, &used, &mut diagnostics);

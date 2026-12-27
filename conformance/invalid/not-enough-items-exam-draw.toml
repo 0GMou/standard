@@ -1,0 +1,12 @@
+description = 'An exam in the same machines that asks for exercises that depend on each other.'
+base = "ladder"
+
+[[changes]]
+file = "exams/final.toml"
+find = '''draw = { users = 2, files = 1 }'''
+replace = '''draw = { users = 3, files = 1 }'''
+
+[[expected]]
+code = "not-enough-items"
+file = "exams/final.toml"
+line = 10

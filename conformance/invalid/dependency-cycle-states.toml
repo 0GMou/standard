@@ -1,0 +1,13 @@
+description = 'A state that is needed to give what is needed for it.'
+base = "ladder"
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = '''gives = ["user"]'''
+replace = '''requires = ["administrator"]
+gives = ["user"]'''
+
+[[expected]]
+code = "dependency-cycle"
+file = "exercises/allow-by-file.toml"
+line = 5

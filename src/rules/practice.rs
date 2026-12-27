@@ -1,4 +1,4 @@
-//! Steps, checks and the order between exercises.
+//! Steps and checks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,7 +12,6 @@ use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::expansion;
 use crate::folder::Kind;
-use crate::graph;
 use crate::resolution;
 use crate::structure::{self, Node, plain};
 use crate::text::{self, Placeholder};
@@ -46,9 +45,7 @@ pub fn check<'a>(
         place.consoles(lab, diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
-        dependencies(certification, exercise, diagnostics);
     }
-    cycles(certification, diagnostics);
 }
 
 /// How much the reused checks take once they are in the place of those that use them.
@@ -460,83 +457,5 @@ impl<'a> Place<'a> {
                 );
             }
         }
-    }
-}
-
-fn dependencies(
-    certification: &Certification,
-    exercise: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
-    for key in ["requires", "undoes"] {
-        for (index, id) in strings(&exercise.value[key]).enumerate() {
-            let Some(other) = certification.get(Kind::Exercise, id) else {
-                continue;
-            };
-            let pointer = format!("/{key}/{index}");
-            if other.value["scenario"] != exercise.value["scenario"] {
-                diagnostics.push(exercise.diagnostic(Code::DifferentScenario, &pointer, &[id]));
-            }
-            if key == "requires" && list(&other.value["solve"]).is_empty() {
-                diagnostics.push(exercise.diagnostic(Code::MissingSolve, &pointer, &[id]));
-            }
-        }
-    }
-}
-
-/// An exercise goes after those it requires. One that undoes another goes after it and after every
-/// exercise that requires it. There must be an order that meets all of this.
-fn cycles(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
-    let exercises: Vec<_> = certification.data[&Kind::Exercise].iter().collect();
-    let at: BTreeMap<&str, usize> = exercises
-        .iter()
-        .enumerate()
-        .map(|(index, (id, _))| (id.as_str(), index))
-        .collect();
-    // Who requires each one, and who undoes it.
-    let related = |key: &str| {
-        let mut related = vec![BTreeSet::new(); exercises.len()];
-        for (index, (_, exercise)) in exercises.iter().enumerate() {
-            for other in strings(&exercise.value[key]).filter_map(|id| at.get(id)) {
-                related[*other].insert(index);
-            }
-        }
-        related
-    };
-    let (required, undone) = (related("requires"), related("undoes"));
-    // Those that come after each one. After the exercises, one more node for each: the moment in which
-    // all those that require it are done.
-    let mut later = vec![Vec::new(); 2 * exercises.len()];
-    for index in 0..exercises.len() {
-        let (before, after) = (&required[index], &undone[index]);
-        later[index].extend(before.iter().chain(after));
-        let done = exercises.len() + index;
-        later[done].extend(after);
-        // One that also requires what it undoes does not wait for itself.
-        let mut both = before.intersection(after);
-        let alone = both.next().filter(|_| both.next().is_none());
-        for other in before {
-            match alone == Some(other) {
-                true => later[*other].extend(after.iter().filter(|next| *next != other)),
-                false => later[*other].push(done),
-            }
-        }
-    }
-    for mut component in graph::components(&later) {
-        if !graph::is_cycle(&later, &component) {
-            continue;
-        }
-        component.sort_unstable();
-        component.retain(|index| *index < exercises.len());
-        let names: Vec<_> = component
-            .iter()
-            .map(|index| exercises[*index].0.as_str())
-            .collect();
-        let exercise = exercises[component[0]].1;
-        let key = match list(&exercise.value["requires"]).is_empty() {
-            true => "/undoes",
-            false => "/requires",
-        };
-        diagnostics.push(exercise.diagnostic(Code::DependencyCycle, key, &[&names.join(", ")]));
     }
 }

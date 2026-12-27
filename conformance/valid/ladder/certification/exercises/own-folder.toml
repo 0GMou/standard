@@ -1,0 +1,12 @@
+block = "files"
+title = "Make a folder"
+scenario = "office"
+statement = "Make a folder."
+
+[[solve]]
+run = "install -d /srv/own"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "file", path = "/srv/own" }]

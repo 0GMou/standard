@@ -1,0 +1,14 @@
+block = "users"
+title = "Let the user be administrator"
+scenario = "office"
+statement = "Let the user be administrator."
+requires = ["user"]
+gives = ["administrator"]
+
+[[solve]]
+run = "usermod -aG sudo {{var.user}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "command", run = "sudo -lU {{var.user}} | grep ALL" }]

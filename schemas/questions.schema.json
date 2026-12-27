@@ -11,6 +11,7 @@
     "order": { "$ref": "common.schema.json#/$defs/order" },
     "covers": { "$ref": "common.schema.json#/$defs/covers" },
     "introduction": { "description": "Text shown with every question of the set, such as a case study.", "$ref": "common.schema.json#/$defs/markdown" },
+    "count": { "description": "How many questions each attempt of practice has, picked at random. Without it, all of them. An exam does not look at it.", "type": "integer", "minimum": 1 },
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
     "together": { "description": "Whether an exam takes the whole set or nothing of it, in its order, as a case with several questions. It counts as one item.", "type": "boolean", "default": false },
     "questions": {

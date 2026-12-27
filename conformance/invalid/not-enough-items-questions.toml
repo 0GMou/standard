@@ -1,0 +1,12 @@
+description = 'More questions than those that the set has.'
+base = "ladder"
+
+[[changes]]
+file = "questions/users.toml"
+find = '''count = 2'''
+replace = '''count = 4'''
+
+[[expected]]
+code = "not-enough-items"
+file = "questions/users.toml"
+line = 3

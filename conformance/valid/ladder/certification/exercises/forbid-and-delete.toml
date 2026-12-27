@@ -1,0 +1,15 @@
+block = "users"
+title = "Take the permission away and delete the other user"
+scenario = "office"
+statement = "Take the permission away and delete the other user."
+level = "hard"
+requires = ["administrator", "second-user"]
+undoes = ["administrator", "second-user"]
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo; rm -f /etc/sudoers.d/{{var.user}}; userdel {{var.second}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "user", name = "{{var.second}}", exists = false }]

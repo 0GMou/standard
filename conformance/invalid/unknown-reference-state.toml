@@ -1,0 +1,12 @@
+description = 'A state that no exercise gives.'
+base = "ladder"
+
+[[changes]]
+file = "exercises/share-folder.toml"
+find = '''requires = ["user"]'''
+replace = '''requires = ["usre"]'''
+
+[[expected]]
+code = "unknown-reference"
+file = "exercises/share-folder.toml"
+line = 5

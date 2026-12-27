@@ -1,0 +1,21 @@
+block = "users"
+title = "Users"
+count = 2
+
+[[questions]]
+id = "create"
+kind = "text"
+text = "Which program creates a user?"
+accepted = ["useradd"]
+
+[[questions]]
+id = "delete"
+kind = "text"
+text = "Which program deletes a user?"
+accepted = ["userdel"]
+
+[[questions]]
+id = "change"
+kind = "text"
+text = "Which program changes a user?"
+accepted = ["usermod"]

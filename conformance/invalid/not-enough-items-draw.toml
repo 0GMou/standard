@@ -1,0 +1,12 @@
+description = 'A practice with more exercises than those that can go together.'
+base = "ladder"
+
+[[changes]]
+file = "scenarios/office.toml"
+find = '''draw = { users = 4, files = 1 }'''
+replace = '''draw = { users = 5 }'''
+
+[[expected]]
+code = "not-enough-items"
+file = "scenarios/office.toml"
+line = 4

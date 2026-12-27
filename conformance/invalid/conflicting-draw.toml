@@ -1,0 +1,13 @@
+description = 'Two ways of saying how many exercises are picked.'
+base = "ladder"
+
+[[changes]]
+file = "exams/final.toml"
+find = '''draw = { users = 2, files = 1 }'''
+replace = '''draw = { users = 2, files = 1 }
+count = 2'''
+
+[[expected]]
+code = "conflicting-keys"
+file = "exams/final.toml"
+line = 10

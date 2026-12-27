@@ -57,6 +57,8 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | A text or a file, once its variables are replaced | Twice the size that its file can have |
 | The checks, once those of `checks/` are in the place of each `use` | 64 MiB |
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
+| Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
+| Exercises that a practice or an exam draws | 200 |
 
 An application that reads a certification without the validator must have limits too.
 
@@ -422,12 +424,26 @@ They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `appl
 
 ### Order
 
-The learner can start with any exercise. The application uses two keys to keep the scenario coherent:
+The exercises of a scenario are linked by states, which are names that the author chooses, such as `user` or `administrator`:
 
-- `requires`: exercises whose result must be there. For each one that the learner has not completed in this scenario, the application runs its `prepare` and its `solve`. That is why a required exercise must have `solve`.
-- `undoes`: exercises whose result this one destroys. It goes after them and after every exercise that requires them. If the learner has already done it and wants a previous one, the application recreates the scenario with the same values.
+- `gives`: what the exercise leaves for others. Its own name is also a state that it gives.
+- `requires`: what must be there when it begins. For each state that the learner has not reached in this scenario, the application runs the `prepare` and the `solve` of an exercise that gives it. That is why whoever gives a required state must have `solve` (`missing-solve`).
+- `undoes`: what it destroys. It goes after the exercises that give it and after every one that requires it.
 
-There must be an order that meets both keys in every scenario.
+There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`).
+
+Two exercises are **alternatives** when they give the same state, or when both require and undo the same one: they are two ways of taking the same step. An application never draws two together, and never solves one when the other is done. If the learner has already done one and wants the other, or wants one that needs something already undone, the application recreates the scenario with the same values.
+
+### Practices that are drawn
+
+Without `draw`, the learner chooses any exercise of the scenario. With it, each practice has some of them, drawn at random: `draw = { accounts = 3, files = 2 }` takes three of the block `accounts` and two of `files`, and those of another block never come out (`never-drawn`). The application must:
+
+- draw exactly as many as it says, without two alternatives. The validator checks that it is possible (`not-enough-items`);
+- when an exercise comes out, bring also what it requires while there is room. If something is still missing, it is solved before the exercise that needs it;
+- give them in an order that respects `requires` and `undoes`;
+- save what it has drawn together with the values, and be able to repeat both.
+
+It should prefer the exercises that the learner has done fewer times, and not give the same ones twice in a row if there are others.
 
 ### Objectives
 
@@ -503,6 +519,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
+- With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.
 - A right answer has something written, because a blank one is never right.
 - Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too.
 
@@ -510,13 +527,15 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 
 An exam is divided into sections. Each one takes all its questions and exercises, or as many as `count` says, at random. With `quotas`, it first takes from each set as many questions as it says, at random, and `count` picks from what they leave. So with both, a quota is the most that a set can give, and the quotas can add up to more than `count`.
 
+With `draw`, a section takes from each block as many exercises as it says, and all its questions, or those of its `quotas`. It cannot go with `count` (`conflicting-keys`). Two alternatives never come out in the same exam, and with `shared-machines` neither do two that depend on each other, so a mistake in one never takes away the points of another. What a task requires is already solved when it begins. So that each attempt is as hard as the others, an application should draw several times and keep one whose `minutes` and `level` add up to about the average: `easy` counts as 1, `medium` as 2 and `hard` as 3.
+
 - `navigation` says whether the learner can go back: always (`free`), only inside each section (`by-section`) or never (`forward-only`).
 - A section with `duration-minutes` has its own time inside that of the exam. When it ends, what was answered stays and the next section begins. The time that is left is not added to the next one.
 - After a section with `break-minutes` the learner can rest for that long, with both clocks stopped and without seeing anything of the exam. The learner decides when to go on. The rest after the last section does not happen.
 - `allowed-material` in a section says which of the exam's material may be consulted in it. An empty list means none.
 - Hints, solutions and explanations are never shown during an exam.
 - An exercise that was picked without one it requires is prepared as in practice.
-- Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam (`not-shareable`).
+- Each exercise has its own machines, or its own state of them, so what is broken in one does not affect the others. With `shared-machines = true`, those of the same scenario happen in the same machines, as in the exams with a single environment. The application prepares all of them before the clock begins, in an order that respects `requires`, and checks them together at the end. That is why an exercise cannot share machines with one that it `undoes`, nor with one that it `requires` if it has a `prepare`, nor with one that is only required through another that is not in the exam, nor with an [alternative](#order) (`not-shareable`).
 - When it is handed in or the time ends, the application must stop the learner's access and freeze the labs before checking them.
 - `computer-offline` needs the learner to accept it. If they do not, the application cuts only the lab.
 - `scored = false` marks items that do not count. The learner must not be told during the exam. Whatever is picked at random, each section needs something that counts (`nothing-scored`).

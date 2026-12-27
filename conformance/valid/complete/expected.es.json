@@ -230,8 +230,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -276,8 +278,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -321,11 +325,13 @@
         "accounts"
       ],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [
         "Lee la ayuda de `useradd`.",
         "La opción es `-u`."
       ],
+      "level": "medium",
       "minutes": 5,
       "objectives": [
         {
@@ -433,8 +439,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -475,8 +483,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -532,8 +542,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -618,8 +630,10 @@
         "minutes": 30,
         "title": "Report"
       },
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -706,8 +720,10 @@
       ],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -753,8 +769,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "all-or-nothing",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [

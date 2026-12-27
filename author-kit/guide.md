@@ -59,7 +59,7 @@ Then run `validator index .` in the folder of the catalog, and give it the error
 1. **Blocks**, in `certification.toml`: the topics. If the exam publishes its objectives, copy them in [`syllabus`](#the-syllabus).
 2. **Theory**, in `lessons/`: a `.toml` with the block and title, and a `.md` with the text.
 3. **Questions**, in `questions/`.
-4. **Practice**: first the image, then the lab, the variables, the scenario and the exercises.
+4. **Practice**: first the image, then the lab, the variables, the scenario and the exercises. Before writing them, draw the [states that link them](#practices-that-change-each-time).
 5. **Mock exams**, in `exams/`: they reuse the questions and exercises you already have.
 
 Each part is optional. A certification with only questions is valid, and the application only shows what it has.
@@ -156,6 +156,7 @@ Each file begins with its path, and goes with the example. Every key is in the [
 | A key or a license of the learner | [`learner-data`](#data-that-the-learner-provides) in the lab |
 | A network device | An image with [`shell`](#network-devices) |
 | Cisco devices | An image of a [simulator](#cisco-devices) |
+| Practices, mock exams and tests that change each time | [States](#practices-that-change-each-time) that link the exercises, and `draw` |
 | Several tasks on the same machines | A mock exam with [`shared-machines`](#mock-exams-on-the-same-machines) |
 | Knowing which tool was used | The check `procedure`, or `tool-limits` to forbid it |
 | That it still works after a restart | `reboot = true` in the exercise |
@@ -663,6 +664,159 @@ node = "iol-xe"
 - Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack.
 - The names of the cards are those of the device: the first one of `iol-xe` is `Ethernet0/0`.
 
+### Practices that change each time
+
+So that the learner understands instead of memorizing, write a battery of exercises for each block and let the application draw some of them. They are not linked by naming each other but by **states**: what each one leaves (`gives`), needs (`requires`) and destroys (`undoes`). Any exercise that leaves `user` can go before any one that needs `user`.
+
+```toml
+# scenarios/ladder.toml
+title = "A ladder of accounts"
+lab = "server"
+variables = ["people", "guests"]
+draw = { accounts = 3 }
+```
+
+```toml
+# variables/guests.toml
+[guest]
+kind = "choice"
+values = ["eva", "hugo", "noa"]
+```
+
+```toml
+# exercises/add-account.toml
+block = "accounts"
+title = "Create a user"
+scenario = "ladder"
+gives = ["user"]
+level = "easy"
+minutes = 3
+statement = "Create the user `{{var.user}}`, with a home folder."
+
+[[solve]]
+run = "useradd -m {{var.user}}"
+
+[[objectives]]
+id = "exists"
+title = "The user {{var.user}} exists"
+checks = [{ kind = "user", name = "{{var.user}}" }]
+```
+
+```toml
+# exercises/add-numbered-account.toml
+block = "accounts"
+title = "Create a user with a number"
+scenario = "ladder"
+gives = ["user"]
+minutes = 4
+statement = "Create the user `{{var.user}}`, with a home folder and the UID 1500."
+
+[[solve]]
+run = "useradd -m -u 1500 {{var.user}}"
+
+[[objectives]]
+id = "number"
+title = "The user {{var.user}} has the UID 1500"
+checks = [{ kind = "user", name = "{{var.user}}", uid = 1500 }]
+```
+
+```toml
+# exercises/allow-sudo.toml
+block = "accounts"
+title = "Let the user be administrator"
+scenario = "ladder"
+requires = ["user"]
+gives = ["administrator"]
+minutes = 3
+statement = "Let `{{var.user}}` use `sudo`, through the group of the system for it."
+
+[[solve]]
+run = "usermod -aG sudo {{var.user}}"
+
+[[objectives]]
+id = "in-group"
+title = "{{var.user}} belongs to the group sudo"
+checks = [{ kind = "user", name = "{{var.user}}", groups = ["sudo"] }]
+```
+
+```toml
+# exercises/forbid-sudo.toml
+block = "accounts"
+title = "Take the permission away"
+scenario = "ladder"
+requires = ["administrator"]
+undoes = ["administrator"]
+minutes = 3
+statement = "`{{var.user}}` must stop being administrator, but keep the account."
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo"
+
+[[objectives]]
+id = "out-of-group"
+title = "{{var.user}} is not in the group sudo"
+checks = [{ kind = "command", run = "id -nG {{var.user}} | grep -qw sudo", exit-code = 1 }]
+```
+
+```toml
+# exercises/forbid-and-delete.toml
+block = "accounts"
+title = "Take the permission away and delete a guest"
+scenario = "ladder"
+requires = ["administrator"]
+undoes = ["administrator"]
+level = "hard"
+minutes = 5
+statement = "`{{var.user}}` must stop being administrator. Also delete the user `{{var.guest}}`, with their home folder."
+
+[[prepare]]
+run = "id {{var.guest}} || useradd -m {{var.guest}}"
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo && userdel -r {{var.guest}}"
+
+[[objectives]]
+id = "out-of-group"
+title = "{{var.user}} is not in the group sudo"
+checks = [{ kind = "command", run = "id -nG {{var.user}} | grep -qw sudo", exit-code = 1 }]
+
+[[objectives]]
+id = "deleted"
+title = "The user {{var.guest}} does not exist"
+checks = [{ kind = "user", name = "{{var.guest}}", exists = false }]
+```
+
+`draw = { accounts = 3 }` takes three exercises of the block `accounts` each time. Here there are four practices: one of the two that create the user, the one that gives the permission, and one of the two that take it away. The values of the variables also change.
+
+- **Give the same state in several exercises.** They are ways of taking the same step, so only one of them comes out. This is what multiplies the practices: with three ways in each of four steps there are 81.
+- **Each state is a promise.** Everyone who gives it leaves the same: the same user, the same path. An exercise has to work after any of those that give what it needs, and has to undo what any of them did. If one gives the permission with the group and another one with a file, whoever takes it away has to look at both. If they do not leave the same, they are two different states.
+- **What only one exercise uses goes in its `prepare`**, as the guest of the last one. If another exercise also creates it, make it a state and give it there.
+- **Write the statement so that it can be understood on its own**, without speaking of the previous exercise: it is not always the same one.
+- **Write `solve` in all of them.** If the learner fails or skips one, the application leaves it solved before the next one.
+- **Write twice as many exercises as you draw, or more.** The validator warns when the draw is always the same (`same-practice`) and when an exercise can never come out (`never-drawn`).
+- **Say the `minutes` and the `level`** (`easy`, `medium` or `hard`) of each one. The mock exams use them to be as hard each time.
+
+`platform --test` tries each exercise after each one that can go before it, so it finds those that only work after one of them.
+
+A mock exam can also draw its tasks, as many as the real one has of each block:
+
+```toml
+# exams/drawn.toml
+title = "Different each time"
+duration-minutes = 20
+pass = { score = 70, official = false }
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["add-account", "add-numbered-account", "allow-sudo", "forbid-sudo", "forbid-and-delete"]
+draw = { accounts = 2 }
+```
+
+Each task begins with what it requires already solved, so a mistake in one does not count twice. With [`shared-machines`](#mock-exams-on-the-same-machines), two tasks that depend on each other never come out together, so write several ladders in each block that do not need each other.
+
+In the tests it is `count`: with `count = 10` in a set of questions, each attempt asks ten of them, first those that have been asked fewer times. Write three or four questions for each point of the syllabus, that ask about it in different ways.
+
 ### Mock exams on the same machines
 
 ```toml
@@ -926,7 +1080,7 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 - **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.
 - **One objective, one idea.** The learner sees which ones failed. With `advice` you also tell them what to review when it fails.
 - **Keep your notes in the certification itself**, with keys that start with `x-`, such as `x-reviewed = "2027-01-15"`. The application does not look at them.
-- **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`.
+- **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`. To have [different practices](#practices-that-change-each-time), link them by states.
 - **Say the minimum you have tested.** Below it, the application does not start the lab.
 - **Do not count on the name of an extra disk.** It can be `sda` in one start and `sdb` in the next. Look for the one without partitions, or by its size, and mount it by its UUID.
 - **Use downloads of one exact version**, never the address of the latest one. Its content changes and the checksum would stop matching.

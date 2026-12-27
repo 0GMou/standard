@@ -59,7 +59,7 @@ Después ejecuta `validator index . --language es` en la carpeta del catálogo y
 1. **Bloques**, en `certification.toml`: los temas. Si el examen publica sus objetivos, cópialos en [`syllabus`](#el-temario).
 2. **Teoría**, en `lessons/`: un `.toml` con el bloque y el título, y un `.md` con el texto.
 3. **Preguntas**, en `questions/`.
-4. **Práctica**: primero la imagen y después el laboratorio, las variables, el escenario y los ejercicios.
+4. **Práctica**: primero la imagen y después el laboratorio, las variables, el escenario y los ejercicios. Antes de escribirlos, dibuja los [estados que los unen](#prácticas-que-cambian-cada-vez).
 5. **Simulacros**, en `exams/`: reutilizan las preguntas y los ejercicios que ya tienes.
 
 Cada parte es opcional. Una certificación que solo tiene preguntas es válida, y la aplicación solo muestra lo que hay.
@@ -156,6 +156,7 @@ Cada archivo empieza por su ruta, y encaja con el ejemplo. Todas las claves est�
 | Una clave o licencia del alumno | [`learner-data`](#datos-que-aporta-el-alumno) en el laboratorio |
 | Un equipo de red | Una imagen con [`shell`](#equipos-de-red) |
 | Equipos de Cisco | Una imagen de un [simulador](#equipos-de-cisco) |
+| Prácticas, simulacros y tests que cambian cada vez | [Estados](#prácticas-que-cambian-cada-vez) que unen los ejercicios, y `draw` |
 | Varias tareas sobre las mismas máquinas | Un simulacro con [`shared-machines`](#simulacros-en-las-mismas-máquinas) |
 | Saber qué herramienta ha usado | La comprobación `procedure`, o `tool-limits` para prohibirla |
 | Que siga funcionando al reiniciar | `reboot = true` en el ejercicio |
@@ -663,6 +664,159 @@ node = "iol-xe"
 - Entre dos equipos usa una red con `kind = "link"`: es un cable, como en un armario real.
 - Los nombres de las tarjetas son los del equipo: la primera de `iol-xe` es `Ethernet0/0`.
 
+### Prácticas que cambian cada vez
+
+Para que el alumno entienda en lugar de memorizar, escribe una batería de ejercicios por bloque y deja que la aplicación sortee algunos. No se unen nombrándose unos a otros, sino por **estados**: lo que cada uno deja (`gives`), necesita (`requires`) y destruye (`undoes`). Cualquier ejercicio que deje `user` puede ir antes de cualquiera que necesite `user`.
+
+```toml
+# scenarios/ladder.toml
+title = "Una escalera de cuentas"
+lab = "server"
+variables = ["people", "guests"]
+draw = { accounts = 3 }
+```
+
+```toml
+# variables/guests.toml
+[guest]
+kind = "choice"
+values = ["eva", "hugo", "noa"]
+```
+
+```toml
+# exercises/add-account.toml
+block = "accounts"
+title = "Crear un usuario"
+scenario = "ladder"
+gives = ["user"]
+level = "easy"
+minutes = 3
+statement = "Crea el usuario `{{var.user}}`, con carpeta personal."
+
+[[solve]]
+run = "useradd -m {{var.user}}"
+
+[[objectives]]
+id = "exists"
+title = "Existe el usuario {{var.user}}"
+checks = [{ kind = "user", name = "{{var.user}}" }]
+```
+
+```toml
+# exercises/add-numbered-account.toml
+block = "accounts"
+title = "Crear un usuario con un número"
+scenario = "ladder"
+gives = ["user"]
+minutes = 4
+statement = "Crea el usuario `{{var.user}}`, con carpeta personal y el UID 1500."
+
+[[solve]]
+run = "useradd -m -u 1500 {{var.user}}"
+
+[[objectives]]
+id = "number"
+title = "El usuario {{var.user}} tiene el UID 1500"
+checks = [{ kind = "user", name = "{{var.user}}", uid = 1500 }]
+```
+
+```toml
+# exercises/allow-sudo.toml
+block = "accounts"
+title = "Hacer administrador al usuario"
+scenario = "ladder"
+requires = ["user"]
+gives = ["administrator"]
+minutes = 3
+statement = "Haz que `{{var.user}}` pueda usar `sudo`, con el grupo que tiene el sistema para eso."
+
+[[solve]]
+run = "usermod -aG sudo {{var.user}}"
+
+[[objectives]]
+id = "in-group"
+title = "{{var.user}} pertenece al grupo sudo"
+checks = [{ kind = "user", name = "{{var.user}}", groups = ["sudo"] }]
+```
+
+```toml
+# exercises/forbid-sudo.toml
+block = "accounts"
+title = "Quitar el permiso"
+scenario = "ladder"
+requires = ["administrator"]
+undoes = ["administrator"]
+minutes = 3
+statement = "`{{var.user}}` debe dejar de ser administrador, pero conservar su cuenta."
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo"
+
+[[objectives]]
+id = "out-of-group"
+title = "{{var.user}} no está en el grupo sudo"
+checks = [{ kind = "command", run = "id -nG {{var.user}} | grep -qw sudo", exit-code = 1 }]
+```
+
+```toml
+# exercises/forbid-and-delete.toml
+block = "accounts"
+title = "Quitar el permiso y borrar a un invitado"
+scenario = "ladder"
+requires = ["administrator"]
+undoes = ["administrator"]
+level = "hard"
+minutes = 5
+statement = "`{{var.user}}` debe dejar de ser administrador. Borra también al usuario `{{var.guest}}`, con su carpeta personal."
+
+[[prepare]]
+run = "id {{var.guest}} || useradd -m {{var.guest}}"
+
+[[solve]]
+run = "gpasswd -d {{var.user}} sudo && userdel -r {{var.guest}}"
+
+[[objectives]]
+id = "out-of-group"
+title = "{{var.user}} no está en el grupo sudo"
+checks = [{ kind = "command", run = "id -nG {{var.user}} | grep -qw sudo", exit-code = 1 }]
+
+[[objectives]]
+id = "deleted"
+title = "No existe el usuario {{var.guest}}"
+checks = [{ kind = "user", name = "{{var.guest}}", exists = false }]
+```
+
+`draw = { accounts = 3 }` saca cada vez tres ejercicios del bloque `accounts`. Aquí hay cuatro prácticas: uno de los dos que crean al usuario, el que le da el permiso y uno de los dos que se lo quitan. También cambian los valores de las variables.
+
+- **Deja el mismo estado en varios ejercicios.** Son formas de dar el mismo paso, así que solo sale uno de ellos. Esto es lo que multiplica las prácticas: con tres formas en cada uno de cuatro pasos hay 81.
+- **Cada estado es una promesa.** Todos los que lo dejan, dejan lo mismo: el mismo usuario, la misma ruta. Un ejercicio tiene que funcionar detrás de cualquiera de los que dejan lo que necesita, y tiene que deshacer lo que haya hecho cualquiera de ellos. Si uno da el permiso con el grupo y otro con un archivo, quien lo quita tiene que mirar los dos. Si no dejan lo mismo, son dos estados distintos.
+- **Lo que solo usa un ejercicio va en su `prepare`**, como el invitado del último. Si otro ejercicio también lo crea, conviértelo en un estado y déjalo allí.
+- **Escribe el enunciado para que se entienda solo**, sin hablar del ejercicio anterior: no siempre es el mismo.
+- **Escribe `solve` en todos.** Si el alumno falla uno o se lo salta, la aplicación lo deja resuelto antes del siguiente.
+- **Escribe el doble de ejercicios de los que sortees, o más.** El validador avisa cuando el sorteo siempre saca los mismos (`same-practice`) y cuando un ejercicio no puede salir nunca (`never-drawn`).
+- **Indica los `minutes` y el `level`** (`easy`, `medium` o `hard`) de cada uno. Los simulacros los usan para ser igual de difíciles cada vez.
+
+`platform --test` prueba cada ejercicio detrás de cada uno que puede ir antes, así que encuentra los que solo funcionan detrás de uno de ellos.
+
+Un simulacro también puede sortear sus tareas, tantas como tenga el real de cada bloque:
+
+```toml
+# exams/drawn.toml
+title = "Distinto cada vez"
+duration-minutes = 20
+pass = { score = 70, official = false }
+
+[[sections]]
+id = "practice"
+title = "Práctica"
+exercises = ["add-account", "add-numbered-account", "allow-sudo", "forbid-sudo", "forbid-and-delete"]
+draw = { accounts = 2 }
+```
+
+Cada tarea empieza con lo que necesita ya resuelto, así que un error en una no cuenta dos veces. Con [`shared-machines`](#simulacros-en-las-mismas-máquinas), dos tareas que dependen una de otra nunca salen juntas, así que escribe en cada bloque varias escaleras que no se necesiten entre sí.
+
+En los tests es `count`: con `count = 10` en un conjunto de preguntas, cada intento pregunta diez, primero las que han salido menos veces. Escribe tres o cuatro preguntas por cada punto del temario, que lo pregunten de formas distintas.
+
 ### Simulacros en las mismas máquinas
 
 ```toml
@@ -926,7 +1080,7 @@ Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercis
 - **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.
 - **Un objetivo, una idea.** El alumno ve cuáles ha fallado. Con `advice` le dices además qué repasar cuando falla.
 - **Guarda tus notas en la propia certificación**, con claves que empiecen por `x-`, como `x-reviewed = "2027-01-15"`. La aplicación no las mira.
-- **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`.
+- **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`. Para tener [prácticas distintas](#prácticas-que-cambian-cada-vez), únelos por estados.
 - **Declara el mínimo que hayas probado.** Por debajo de él, la aplicación no arranca el laboratorio.
 - **No cuentes con el nombre de un disco adicional.** Puede ser `sda` en un arranque y `sdb` en el siguiente. Busca el que no tiene particiones, o búscalo por su tamaño, y móntalo por su UUID.
 - **Usa descargas de una versión exacta**, nunca la dirección de la última. Su contenido cambia y la huella dejaría de coincidir.

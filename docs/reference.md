@@ -60,6 +60,7 @@ A set of questions of one block.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
+| `count` | integer |  | How many questions each attempt of practice has, picked at random. Without it, all of them. An exam does not look at it. |
 | `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Up to 1000 items. |
 | `introduction` | Markdown |  | Text shown with every question of the set, such as a case study. Translatable. |
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
@@ -133,8 +134,10 @@ A practical exercise.
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
 | `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. From 1 to 10080. |
 | `deliverable.title` | text | required | Name of the written work. Translatable. |
+| `gives` | list |  | States that it leaves for others, such as `["user"]`. Several exercises can give the same one, and then only one of them is done. Up to 100 items. |
 | `grading` | `by-objective`, `all-or-nothing` | `by-objective` | `by-objective` gives the points of each objective achieved. `all-or-nothing` needs all of them. |
 | `hints` | list of Markdown |  | Hints, shown one at a time. Translatable. |
+| `level` | `easy`, `medium`, `hard` | `medium` | How hard it is among the others. An exam that picks at random looks for a similar total each time. |
 | `minutes` | integer |  | Estimated time. From 1 to 10080. |
 | `objectives` | list | required | What is graded. Up to 100 items. |
 | `objectives[].accepted` | list of text |  | What the learner has to find out and write in the application, compared as the answers of a `text` question. With `checks` too, both are needed. Up to 100 items. Translatable. |
@@ -147,19 +150,19 @@ A practical exercise.
 | `order` | integer | `0` | Position among the items of the same block. Ties are sorted by id. From -1000000 to 1000000. |
 | `prepare` | list |  | Steps that create the starting point of this exercise. Up to 1000 items. |
 | `reboot` | boolean | `false` | Restart the machines before checking, so that only what survives counts. |
-| `requires` | list |  | Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps. Up to 100 items. |
+| `requires` | list |  | States that must already be in place, by the name that they have in `gives`. The name of an exercise of the same scenario is also a state, which that exercise gives. If the learner skipped it, the application runs the `solve` steps of an exercise that gives it. Up to 100 items. |
 | `revision` | integer | `1` | Raise it when the item asks for something different, so that learners who passed it are told to review it. Do not raise it for typos. From 1 to 1000000. |
 | `scenario` | reference to scenario | required | File name in scenarios/, without extension. |
 | `scored` | boolean | `true` | `false` shows it in an exam without counting it and without telling the learner. |
 | `solution` | Markdown |  | Explained solution, shown after the hints. Translatable. |
-| `solve` | list |  | Steps that solve it automatically. Mandatory when another exercise requires it. Up to 1000 items. |
+| `solve` | list |  | Steps that solve it automatically. Mandatory when another exercise requires what it gives. Up to 1000 items. |
 | `statement` | Markdown | required | What the learner must achieve. Translatable. |
 | `title` | text | required | Visible name. It cannot contain variables. Translatable. |
 | `tool-limits` | list |  | Programs that are forbidden or limited to a number of machines. |
 | `tool-limits[].max-machines` | integer | `0` | Machines on which it may be used. 0 forbids it. From 0 to 1000. |
 | `tool-limits[].on-breach` | `fail`, `warn` | `fail` | `fail` gives no points for the exercise or exam that declares the limit. `warn` only tells the learner. |
 | `tool-limits[].program` | string | required | Program name, without path or arguments. |
-| `undoes` | list |  | Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later. Up to 100 items. |
+| `undoes` | list |  | States that it destroys. Nothing that requires them can come later. Up to 100 items. |
 | `variables` | list |  | Groups of variables it uses, by file name in variables/. Up to 100 items. |
 
 ## `scenarios/<id>.toml`
@@ -168,6 +171,7 @@ A lab with its variables and starting point. Exercises of the same scenario shar
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
+| `draw` | table |  | How many exercises of each block a practice has, drawn at random from those of the scenario, such as `{ accounts = 3, files = 2 }`. Those of a block that is not here are never drawn. Without it, the learner chooses among all of them. |
 | `introduction` | Markdown |  | Situation shown with every exercise of the scenario. Translatable. |
 | `lab` | reference to lab | required | File name in labs/, without extension. |
 | `prepare` | list |  | Steps after those of the lab and before any exercise. Up to 1000 items. |
@@ -450,6 +454,7 @@ A mock exam. Hints and solutions are never shown during it.
 | `sections[].allowed-material` | list |  | What may be consulted in this section, by its identifiers. Without it, all that of the exam. Up to 100 items. |
 | `sections[].break-minutes` | integer |  | Longest rest after the section, with the clock stopped. It needs `navigation` to be `by-section` or `forward-only`. From 1 to 10080. |
 | `sections[].count` | integer |  | How many questions and exercises to pick at random. Without it, all of them. |
+| `sections[].draw` | table |  | How many exercises of each block to pick at random, such as `{ accounts = 2, files = 1 }`. Those of a block that is not here are never picked. It cannot go with `count`. |
 | `sections[].duration-minutes` | integer |  | Time limit of the section, inside that of the exam. When it ends, the next section begins. It needs `navigation` to be `by-section` or `forward-only`. From 1 to 10080. |
 | `sections[].exercises` | list |  | Exercises, by file name in exercises/. Up to 1000 items. |
 | `sections[].id` | string | required | Identifier, unique in the exam. |
@@ -781,10 +786,11 @@ A local user account.
 | `unsupported-by-system` | … does not work in a machine with system …. |
 | `different-scenario` | The exercise … belongs to another scenario. |
 | `dependency-cycle` | These exercises have no possible order: …. |
-| `not-shareable` | The exercises … and … cannot share machines in an exam: one destroys the result of the other, or is prepared over it. |
-| `missing-solve` | Another exercise requires this one, so it needs `solve` steps: …. |
+| `no-path` | … can never be done: no exercises that can go together give all that it requires. |
+| `not-shareable` | The exercises … and … cannot share machines in an exam: one destroys the result of the other or is prepared over it, or both do the same. |
+| `missing-solve` | Another exercise requires what this one gives, so it needs `solve` steps: …. |
 | `pass-out-of-range` | The pass mark must be inside the scale, and higher than its lowest score: with that one, a blank exam would pass. |
-| `not-enough-items` | The section asks for … and there are …. |
+| `not-enough-items` | This asks for …, and there can be … at most. |
 | `incomplete-weights` | Either every section has `weight` or none does. |
 | `repeated-item` | … is already in another section. |
 | `nothing-scored` | In this section, everything that is picked could be without score. |
@@ -806,4 +812,6 @@ A local user account.
 | `unknown-heading` | … leads to a heading that does not exist. |
 | `empty-block` | The block … has no content. |
 | `uncovered-point` | Nothing covers the point … of the syllabus. |
+| `never-drawn` | … is never drawn: `draw` has no room for it and for all that it requires. |
+| `same-practice` | `draw` always takes the same exercises. Write others that give the same states, or ask for fewer. |
 | `missing-translation` | Texts without translation: …. They will be shown in the original language. |

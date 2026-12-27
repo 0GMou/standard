@@ -1,0 +1,705 @@
+{
+  "certification": {
+    "authors": [
+      "Example Author"
+    ],
+    "blocks": [
+      {
+        "id": "users",
+        "title": "Users"
+      },
+      {
+        "id": "files",
+        "title": "Files"
+      }
+    ],
+    "description": "Exercises that are joined by the states that they give.",
+    "id": "ladder",
+    "image": "assets/card.svg",
+    "language": "en",
+    "learner-data": [],
+    "license": "Apache-2.0",
+    "sources": [],
+    "standard": "1.0",
+    "syllabus": [],
+    "title": "Ladder",
+    "version": "1.0.0"
+  },
+  "exams": {
+    "final": {
+      "allowed-material": [],
+      "duration-minutes": 60,
+      "feedback": "blocks",
+      "internet": "allowed",
+      "navigation": "free",
+      "order": 0,
+      "pass": {
+        "maximum": 100,
+        "minimum": 0,
+        "official": false,
+        "score": 70
+      },
+      "pausable": false,
+      "reboot": false,
+      "sections": [
+        {
+          "draw": {
+            "files": 1,
+            "users": 2
+          },
+          "exercises": [
+            "create-second",
+            "allow-by-group",
+            "allow-by-file",
+            "forbid",
+            "share-folder",
+            "own-folder"
+          ],
+          "id": "practice",
+          "questions": [],
+          "shuffle": true,
+          "title": "Practice"
+        }
+      ],
+      "shared-machines": true,
+      "sources": [],
+      "timer": "floating",
+      "title": "Final",
+      "tool-limits": []
+    }
+  },
+  "exercises": {
+    "allow-by-file": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [
+        "administrator"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "path": "/etc/sudoers.d/{{var.user}}",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "user"
+      ],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "echo '{{var.user}} ALL=(ALL) ALL' > /etc/sudoers.d/{{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Let the user be administrator with a file.",
+      "title": "Let the user be administrator with a file",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "allow-by-group": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [
+        "administrator"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "server",
+              "retry-seconds": 0,
+              "run": "sudo -lU {{var.user}} | grep ALL",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "user"
+      ],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "usermod -aG sudo {{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Let the user be administrator.",
+      "title": "Let the user be administrator",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-second": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [
+        "second-user"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "easy",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.second}}"
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "useradd -m {{var.second}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create another user.",
+      "title": "Create another user",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-user": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [
+        "user"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "easy",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.user}}"
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "useradd -m {{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create a user.",
+      "title": "Create a user",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "create-user-number": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [
+        "user"
+      ],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.user}}",
+              "uid": 1500
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "useradd -m -u 1500 {{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Create a user with a number.",
+      "title": "Create a user with a number",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "forbid": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "as-learner": false,
+              "exit-code": 0,
+              "kind": "command",
+              "machine": "server",
+              "retry-seconds": 0,
+              "run": "! sudo -lU {{var.user}} | grep ALL",
+              "timeout-seconds": 60
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "administrator"
+      ],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "gpasswd -d {{var.user}} sudo; rm -f /etc/sudoers.d/{{var.user}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Take the permission away.",
+      "title": "Take the permission away",
+      "tool-limits": [],
+      "undoes": [
+        "administrator"
+      ],
+      "variables": []
+    },
+    "forbid-and-delete": {
+      "apply": [],
+      "block": "users",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "hard",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": false,
+              "kind": "user",
+              "machine": "server",
+              "name": "{{var.second}}"
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "administrator",
+        "second-user"
+      ],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "gpasswd -d {{var.user}} sudo; rm -f /etc/sudoers.d/{{var.user}}; userdel {{var.second}}",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Take the permission away and delete the other user.",
+      "title": "Take the permission away and delete the other user",
+      "tool-limits": [],
+      "undoes": [
+        "administrator",
+        "second-user"
+      ],
+      "variables": []
+    },
+    "own-folder": {
+      "apply": [],
+      "block": "files",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "path": "/srv/own",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "install -d /srv/own",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Make a folder.",
+      "title": "Make a folder",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    },
+    "share-folder": {
+      "apply": [],
+      "block": "files",
+      "clean": [],
+      "console": [],
+      "covers": [],
+      "credentials": [],
+      "gives": [],
+      "grading": "by-objective",
+      "hints": [],
+      "level": "medium",
+      "objectives": [
+        {
+          "checks": [
+            {
+              "exists": true,
+              "kind": "file",
+              "machine": "server",
+              "owner": "{{var.user}}",
+              "path": "/srv/shared",
+              "retry-seconds": 0
+            }
+          ],
+          "id": "done",
+          "points": 1,
+          "title": "It is done"
+        }
+      ],
+      "order": 0,
+      "prepare": [],
+      "reboot": false,
+      "requires": [
+        "user"
+      ],
+      "revision": 1,
+      "scenario": "office",
+      "scored": true,
+      "solve": [
+        {
+          "as-learner": false,
+          "machine": "server",
+          "restart": false,
+          "run": "install -d -o {{var.user}} /srv/shared",
+          "timeout-seconds": 60
+        }
+      ],
+      "statement": "Share a folder.",
+      "title": "Share a folder",
+      "tool-limits": [],
+      "undoes": [],
+      "variables": []
+    }
+  },
+  "images": {
+    "linux": {
+      "architecture": "x86-64",
+      "firmware": "uefi",
+      "initialization": "cloud-init",
+      "os": "linux",
+      "sources": [
+        {
+          "checksum": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "format": "qcow2",
+          "kind": "disk",
+          "packaging": "none",
+          "providers": [
+            "kvm"
+          ],
+          "size-mib": 1,
+          "url": "https://example.com/linux.qcow2"
+        }
+      ],
+      "title": "Linux"
+    }
+  },
+  "labs": {
+    "server": {
+      "keep-prepared": false,
+      "learner-data": [],
+      "machines": [
+        {
+          "cpus": {
+            "ideal": 1,
+            "minimum": 1
+          },
+          "disk-gib": 1,
+          "extra-disks": [],
+          "id": "server",
+          "image": "linux",
+          "interfaces": [],
+          "learner-access": true,
+          "learner-admin": true,
+          "learner-user": "student",
+          "memory-mib": {
+            "ideal": 256,
+            "minimum": 256
+          },
+          "nested-virtualization": false,
+          "pages": []
+        }
+      ],
+      "networks": [],
+      "prepare": [],
+      "providers": [
+        "kvm"
+      ],
+      "release": [],
+      "title": "Server",
+      "variables": []
+    }
+  },
+  "lessons": {},
+  "modules": [
+    "exam",
+    "floating-timer",
+    "practice",
+    "tests"
+  ],
+  "questions": {
+    "users": {
+      "block": "users",
+      "count": 2,
+      "covers": [],
+      "order": 0,
+      "questions": [
+        {
+          "accepted": [
+            "useradd"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "create",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Which program creates a user?"
+        },
+        {
+          "accepted": [
+            "userdel"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "delete",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Which program deletes a user?"
+        },
+        {
+          "accepted": [
+            "usermod"
+          ],
+          "case-sensitive": false,
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "change",
+          "kind": "text",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Which program changes a user?"
+        }
+      ],
+      "title": "Users",
+      "together": false,
+      "variables": []
+    }
+  },
+  "reference": {},
+  "scenarios": {
+    "office": {
+      "draw": {
+        "files": 1,
+        "users": 4
+      },
+      "lab": "server",
+      "prepare": [],
+      "title": "The office",
+      "variables": [
+        "people"
+      ]
+    }
+  },
+  "standard": "1.0",
+  "variables": {
+    "people": {
+      "second": {
+        "distinct-from": [
+          "user"
+        ],
+        "kind": "choice",
+        "values": [
+          "ana",
+          "luis",
+          "marta"
+        ]
+      },
+      "user": {
+        "distinct-from": [],
+        "kind": "choice",
+        "values": [
+          "ana",
+          "luis",
+          "marta"
+        ]
+      }
+    }
+  }
+}

@@ -14,24 +14,33 @@
     "variables": { "$ref": "common.schema.json#/$defs/variableGroups" },
     "statement": { "description": "What the learner must achieve.", "$ref": "common.schema.json#/$defs/markdown" },
     "minutes": { "description": "Estimated time.", "type": "integer", "minimum": 1, "maximum": 10080 },
+    "level": { "description": "How hard it is among the others. An exam that picks at random looks for a similar total each time.", "enum": ["easy", "medium", "hard"], "default": "medium" },
     "requires": {
-      "description": "Exercises of the same scenario whose result must already be in place. If the learner skipped them, the application runs their `solve` steps.",
+      "description": "States that must already be in place, by the name that they have in `gives`. The name of an exercise of the same scenario is also a state, which that exercise gives. If the learner skipped it, the application runs the `solve` steps of an exercise that gives it.",
       "type": "array",
       "maxItems": 100,
       "uniqueItems": true,
       "default": [],
-      "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
+      "items": { "$ref": "common.schema.json#/$defs/id" }
+    },
+    "gives": {
+      "description": "States that it leaves for others, such as `[\"user\"]`. Several exercises can give the same one, and then only one of them is done.",
+      "type": "array",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "default": [],
+      "items": { "$ref": "common.schema.json#/$defs/id" }
     },
     "undoes": {
-      "description": "Exercises of the same scenario whose result this one destroys. Nothing that requires them can come later.",
+      "description": "States that it destroys. Nothing that requires them can come later.",
       "type": "array",
       "maxItems": 100,
       "uniqueItems": true,
       "default": [],
-      "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
+      "items": { "$ref": "common.schema.json#/$defs/id" }
     },
     "prepare": { "description": "Steps that create the starting point of this exercise.", "$ref": "common.schema.json#/$defs/steps" },
-    "solve": { "description": "Steps that solve it automatically. Mandatory when another exercise requires it.", "$ref": "common.schema.json#/$defs/steps" },
+    "solve": { "description": "Steps that solve it automatically. Mandatory when another exercise requires what it gives.", "$ref": "common.schema.json#/$defs/steps" },
     "hints": {
       "description": "Hints, shown one at a time.",
       "type": "array",

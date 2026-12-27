@@ -1,0 +1,12 @@
+description = 'An exercise that needs more than what a practice has room for.'
+base = "ladder"
+
+[[changes]]
+file = "scenarios/office.toml"
+find = '''draw = { users = 4, files = 1 }'''
+replace = '''draw = { users = 3, files = 1 }'''
+
+[[expected]]
+code = "never-drawn"
+file = "scenarios/office.toml"
+line = 4

@@ -56,6 +56,12 @@
             "default": [],
             "items": { "$ref": "common.schema.json#/$defs/id", "x-ref": "exercise" }
           },
+          "draw": {
+            "description": "How many exercises of each block to pick at random, such as `{ accounts = 2, files = 1 }`. Those of a block that is not here are never picked. It cannot go with `count`.",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 100 }
+          },
           "count": { "description": "How many questions and exercises to pick at random. Without it, all of them.", "type": "integer", "minimum": 1 },
           "quotas": {
             "description": "How many questions to pick at random from some of the sets, such as `{ accounts = 5, storage = 3 }`. The other sets give all of theirs. If there is a `count`, it picks from what these leave.",

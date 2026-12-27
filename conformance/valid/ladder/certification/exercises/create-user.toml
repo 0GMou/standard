@@ -1,0 +1,14 @@
+block = "users"
+title = "Create a user"
+scenario = "office"
+statement = "Create a user."
+level = "easy"
+gives = ["user"]
+
+[[solve]]
+run = "useradd -m {{var.user}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "user", name = "{{var.user}}" }]

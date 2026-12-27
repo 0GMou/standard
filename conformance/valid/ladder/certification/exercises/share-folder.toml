@@ -1,0 +1,13 @@
+block = "files"
+title = "Share a folder"
+scenario = "office"
+statement = "Share a folder."
+requires = ["user"]
+
+[[solve]]
+run = "install -d -o {{var.user}} /srv/shared"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "file", path = "/srv/shared", owner = "{{var.user}}" }]

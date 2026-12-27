@@ -1,0 +1,19 @@
+description = 'One of the exercises that give a required state cannot be solved by the application.'
+base = "ladder"
+
+[[changes]]
+file = "exercises/allow-by-file.toml"
+find = '''[[solve]]
+run = "echo '{{var.user}} ALL=(ALL) ALL' > /etc/sudoers.d/{{var.user}}"
+'''
+replace = ''''''
+
+[[expected]]
+code = "missing-solve"
+file = "exercises/forbid.toml"
+line = 5
+
+[[expected]]
+code = "missing-solve"
+file = "exercises/forbid-and-delete.toml"
+line = 6

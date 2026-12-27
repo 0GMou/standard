@@ -1,0 +1,10 @@
+title = "Final"
+duration-minutes = 60
+pass = { score = 70, official = false }
+shared-machines = true
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["create-second", "allow-by-group", "allow-by-file", "forbid", "share-folder", "own-folder"]
+draw = { users = 2, files = 1 }

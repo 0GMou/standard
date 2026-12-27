@@ -1,0 +1,14 @@
+block = "users"
+title = "Let the user be administrator with a file"
+scenario = "office"
+statement = "Let the user be administrator with a file."
+requires = ["user"]
+gives = ["administrator"]
+
+[[solve]]
+run = "echo '{{var.user}} ALL=(ALL) ALL' > /etc/sudoers.d/{{var.user}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [{ kind = "file", path = "/etc/sudoers.d/{{var.user}}" }]

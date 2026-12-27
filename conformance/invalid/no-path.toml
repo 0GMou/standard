@@ -1,0 +1,22 @@
+description = 'An exercise that needs what two alternatives give, which never go together.'
+base = "ladder"
+
+[[changes]]
+file = "exercises/create-user-number.toml"
+find = '''gives = ["user"]'''
+replace = '''gives = ["user", "number"]'''
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = '''gives = ["user"]'''
+replace = '''gives = ["user", "name"]'''
+
+[[changes]]
+file = "exercises/share-folder.toml"
+find = '''requires = ["user"]'''
+replace = '''requires = ["number", "name"]'''
+
+[[expected]]
+code = "no-path"
+file = "exercises/share-folder.toml"
+line = 5

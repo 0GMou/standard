@@ -1,0 +1,13 @@
+description = 'Two exercises that do the same, in the same machines.'
+base = "ladder"
+
+[[changes]]
+file = "exams/final.toml"
+find = '''exercises = ["create-second", "allow-by-group", "allow-by-file", "forbid", "share-folder", "own-folder"]
+draw = { users = 2, files = 1 }'''
+replace = '''exercises = ["allow-by-group", "allow-by-file"]'''
+
+[[expected]]
+code = "not-shareable"
+file = "exams/final.toml"
+line = 9

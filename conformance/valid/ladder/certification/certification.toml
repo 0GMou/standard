@@ -1,0 +1,17 @@
+standard = "1.0"
+id = "ladder"
+version = "1.0.0"
+language = "en"
+title = "Ladder"
+description = "Exercises that are joined by the states that they give."
+image = "assets/card.svg"
+license = "Apache-2.0"
+authors = ["Example Author"]
+
+[[blocks]]
+id = "users"
+title = "Users"
+
+[[blocks]]
+id = "files"
+title = "Files"

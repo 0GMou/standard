@@ -62,8 +62,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [
@@ -135,8 +137,10 @@
       "console": [],
       "covers": [],
       "credentials": [],
+      "gives": [],
       "grading": "by-objective",
       "hints": [],
+      "level": "medium",
       "objectives": [
         {
           "checks": [

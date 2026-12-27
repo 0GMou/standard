@@ -1,0 +1,8 @@
+[user]
+kind = "choice"
+values = ["ana", "luis", "marta"]
+
+[second]
+kind = "choice"
+values = ["ana", "luis", "marta"]
+distinct-from = ["user"]

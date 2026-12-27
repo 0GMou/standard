@@ -1,0 +1,12 @@
+description = 'Exercises of a block that does not exist.'
+base = "ladder"
+
+[[changes]]
+file = "scenarios/office.toml"
+find = '''draw = { users = 4, files = 1 }'''
+replace = '''draw = { users = 4, other = 1 }'''
+
+[[expected]]
+code = "unknown-reference"
+file = "scenarios/office.toml"
+line = 4

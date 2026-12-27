@@ -276,7 +276,7 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 `firmware` says how the disk of an image starts. With `uefi`, which is the default, the disk must have what a computer with UEFI needs. Secure Boot can be on for `linux` and `windows`, whose systems are signed, and must be off for `other`. With `bios`, it starts as an old computer, which is the only way for some network devices and old systems.
 
 - It does not count in a container, in a cloud or in a simulator, which start their systems in their own way.
-- The installers always run with `uefi`, so an image with `installation` cannot have `bios`.
+- The installers always run with `uefi`, so an image with `installation` cannot have `bios`. Neither can one with a `disk` or `learner` source for `arm64`, whose computers do not have it.
 - An environment that cannot start a machine as its image says must say so before making the lab, and not try the other way.
 
 ### Windows

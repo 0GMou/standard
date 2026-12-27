@@ -55,6 +55,18 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
     {
         diagnostics.push(image.diagnostic(Code::MissingCredentials, "", &[]));
     }
+    // Only computers with an x86-64 processor have BIOS.
+    let is_arm = |source: &Value| {
+        let own = source.get("architecture");
+        own.unwrap_or(&value["architecture"]) == "arm64"
+    };
+    let mut disks = list(&value["sources"])
+        .iter()
+        .filter(|source| is_disk(source));
+    if value["firmware"] == "bios" && disks.any(is_arm) {
+        let keys = ["`firmware = \"bios\"`, `architecture = \"arm64\"`"];
+        diagnostics.push(image.diagnostic(Code::ConflictingKeys, "/firmware", &keys));
+    }
 }
 
 /// Installers that the application starts by itself.

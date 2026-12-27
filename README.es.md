@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/0GMou/platform/main/brand/banner.svg" alt="" width="100%">
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard-small.es.svg">
+  <img src="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard.es.svg" alt="El estándar para aprender haciendo. Un curso completo, con su teoría, sus laboratorios y sus exámenes, en archivos de texto" width="100%">
+</picture>
 
-# El estándar para aprender haciendo
-
-Un curso completo, con su teoría, sus laboratorios y sus exámenes, descrito en archivos de texto.<br>
 Sin programar, y para cualquier aplicación que quiera leerlo.
 
 **[Guía del autor](author-kit/guide.es.md)** · [Validador](#validador) · [Formato](docs/format.md) · [Referencia](docs/reference.md) · [La aplicación](https://github.com/0GMou/platform/blob/main/README.es.md) · [English](README.md)

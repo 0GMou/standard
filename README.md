@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/0GMou/platform/main/brand/banner.svg" alt="" width="100%">
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard-small.svg">
+  <img src="https://raw.githubusercontent.com/0GMou/platform/main/docs/images/standard.svg" alt="The standard for learning by doing. A complete course, with its theory, its labs and its exams, in text files" width="100%">
+</picture>
 
-# The standard for learning by doing
-
-A complete course, with its theory, its labs and its exams, described in text files.<br>
 Without programming, and for any application that wants to read it.
 
 **[Author guide](author-kit/guide.md)** · [Validator](#validator) · [Format](docs/format.md) · [Reference](docs/reference.md) · [The application](https://github.com/0GMou/platform) · [Español](README.es.md)

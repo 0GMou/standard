@@ -179,7 +179,7 @@ title = "Your account"
 [cloud]
 service = "aws"
 permissions = ["Create and delete networks and their parts, in one region"]
-resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+resources = ["AWS::EC2::Subnet", "AWS::EC2::VPC"]
 ```
 
 ```toml
@@ -228,7 +228,7 @@ title = "An office with a part in the cloud"
 [cloud]
 service = "aws"
 permissions = ["Create and delete networks and their parts, in one region"]
-resources = ["AWS::EC2::VPC", "AWS::EC2::Subnet"]
+resources = ["AWS::EC2::Subnet", "AWS::EC2::VPC"]
 
 [[networks]]
 id = "office"

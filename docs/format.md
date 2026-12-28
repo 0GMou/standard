@@ -423,6 +423,7 @@ timeout-seconds = 600
 - `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
 - With `reboot = true`, the restart goes after `apply`.
 - After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+- Where going back to a point stops what is running, as in a container or in a cloud, only the machines of `clean` go back. The others are not touched, so what `apply` does in them stays: it has to be possible to repeat it.
 
 They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
 

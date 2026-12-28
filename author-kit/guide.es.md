@@ -925,7 +925,7 @@ checks = [
 ]
 ```
 
-Al corregir, `web1` y `web2` vuelven a como las dio el ejercicio, se ejecuta lo de `apply` y se comprueba el resultado. Así se sabe que lo hace la automatización, y no que el alumno lo hizo a mano. Después lo recupera todo como lo dejó. Lo que escribe el alumno tiene que estar en una máquina que no esté en `clean`. Los pasos `prepare` del escenario dejan antes lo que la automatización necesita: aquí, Ansible en `control` y su clave SSH en las otras dos.
+Al corregir, `web1` y `web2` vuelven a como las dio el ejercicio, se ejecuta lo de `apply` y se comprueba el resultado. Así se sabe que lo hace la automatización, y no que el alumno lo hizo a mano. Después lo recupera todo como lo dejó. En un contenedor o en una nube solo vuelven `web1` y `web2`, y lo que `apply` hace en las demás se queda. Lo que escribe el alumno tiene que estar en una máquina que no esté en `clean`. Los pasos `prepare` del escenario dejan antes lo que la automatización necesita: aquí, Ansible en `control` y su clave SSH en las otras dos.
 
 ### Contestar con lo que se encuentra
 

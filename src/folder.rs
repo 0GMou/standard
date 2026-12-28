@@ -281,13 +281,11 @@ pub fn largest(path: &str) -> usize {
 }
 
 /// Names that mean the same in Windows, Linux and macOS.
-fn is_portable(path: &str, name: &str) -> bool {
-    const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
-    let name_only = name.split('.').next().unwrap_or_default();
-    let stem = name_only.to_ascii_lowercase();
-    let device = stem.trim_end_matches(|c: char| c.is_ascii_digit());
-    let numbered = matches!(device, "com" | "lpt") && stem.len() == device.len() + 1;
-    let reserved = RESERVED.contains(&stem.as_str()) || numbered;
+pub fn is_portable(path: &str, name: &str) -> bool {
+    // Windows does not look at the extension.
+    let stem = name.split('.').next().unwrap_or_default();
+    let device = structure::root("common").resolve("#/$defs/device");
+    let reserved = device.admits(&stem.to_ascii_lowercase().into());
     // Language tags and the presentation files are the only names with capitals.
     let capitals = path.starts_with("translations/") || role(path) == Role::About;
     let allowed = |c: char| {

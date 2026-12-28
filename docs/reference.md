@@ -16,7 +16,7 @@ Identity of the certification and its blocks.
 | `blocks[].id` | string | required | Identifier used by lessons, questions and exercises. Up to 64 characters. |
 | `blocks[].title` | text | required | Visible name. Up to 120 characters. Translatable. |
 | `description` | text | required | Short description on the catalog card. Up to 200 characters. Translatable. |
-| `id` | string | required | Permanent identifier. Changing it creates a different certification. Up to 64 characters. |
+| `id` | string | required | Permanent identifier, which is also the name of its folder in a catalog. Changing it creates a different certification. Windows keeps for itself some names, such as `con`. Up to 64 characters. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
 | `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. It has no spaces at its ends, and at most 1024 bytes. Up to 100 items. |
@@ -291,7 +291,7 @@ Machines and networks. A lab can serve many scenarios.
 | `empty` | `true` |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. |
 | `extra-disks` | list |  | Additional empty disks. The name that the system gives to each one, such as `/dev/sdb`, can be another one after it restarts: tell them apart by their size. Up to 100 items. |
 | `extra-disks[].size-gib` | integer | required | Size of the disk. From 1 to 65536. |
-| `id` | string | required | Identifier and host name. Up to 15 characters. |
+| `id` | string | required | Identifier and host name. It cannot be `localhost`, which is how every machine calls itself. Up to 15 characters. |
 | `image` | reference to image |  | File name in images/, without extension. |
 | `interfaces` | list |  | Connections to the networks of the lab. Up to 100 items. |
 | `interfaces[].address` | string |  | Address that is always inside its network: a fixed one, an `address` variable of the same network, or a `choice` of fixed ones. Without it, the application assigns one. Not in a `link`. |

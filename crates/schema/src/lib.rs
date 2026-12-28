@@ -21,7 +21,7 @@ enum Inside {
     Other,
 }
 
-const KEYWORDS: [(&str, Inside); 35] = [
+const KEYWORDS: [(&str, Inside); 36] = [
     ("$defs", Inside::Names),
     ("$ref", Inside::Other),
     ("$schema", Inside::Other),
@@ -47,6 +47,7 @@ const KEYWORDS: [(&str, Inside); 35] = [
     ("minLength", Inside::Other),
     ("minProperties", Inside::Other),
     ("minimum", Inside::Other),
+    ("not", Inside::Schemas),
     ("oneOf", Inside::Schemas),
     ("pattern", Inside::Other),
     ("properties", Inside::Names),
@@ -217,6 +218,8 @@ pub enum Fault<'a> {
     Missing(&'a str),
     /// It does not match the `pattern` of this schema.
     Pattern(&'a Value),
+    /// It is one of those that this schema leaves out with `not`.
+    LeftOut(&'a Value),
     /// It has the pattern of a date, but the calendar does not have it.
     Date,
     /// Something of it goes beyond a limit: the number, `length` or `items`.
@@ -325,6 +328,7 @@ impl Review<'_> {
                         found(Fault::Options(right, node.schema));
                     }
                 }
+                "not" if node.child(wanted).admits(value) => found(Fault::LeftOut(node.schema)),
                 "type" if !is_of_type(value, wanted) => found(Fault::Type(wanted)),
                 "enum" => {
                     let options = wanted.as_array().expect("list of values");
@@ -642,6 +646,12 @@ mod tests {
                 json!("ab"),
                 json!("ba"),
                 " Pattern",
+            ),
+            (
+                json!({ "not": { "const": "a" } }),
+                json!("b"),
+                json!("a"),
+                " LeftOut",
             ),
             (
                 json!({ "minItems": 1 }),

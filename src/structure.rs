@@ -228,7 +228,7 @@ fn explain(pointer: &str, value: &Value, fault: Fault) -> (Code, Vec<String>) {
         Fault::Type(single) => (Code::WrongType, vec![shown(single)]),
         Fault::Value(options) => (Code::InvalidValue, vec![shown(value), list(options)]),
         Fault::Missing(name) => (Code::MissingKey, vec![name.to_string()]),
-        Fault::Pattern(schema) => (
+        Fault::Pattern(schema) | Fault::LeftOut(schema) => (
             Code::InvalidFormat,
             vec![shown(value), shown(&schema["x-example"])],
         ),

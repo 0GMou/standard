@@ -125,13 +125,11 @@ fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
     }
     for entry in fs::read_dir(root).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
+        let path = format!("{CERTIFICATIONS}/{name}");
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => names.push(name),
             Ok(kind) if kind.is_file() => {}
-            _ => {
-                let path = format!("{CERTIFICATIONS}/{name}");
-                diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[]));
-            }
+            Ok(kind) if kind.is_dir() && folder::is_portable(&path, &name) => names.push(name),
+            _ => diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[])),
         }
     }
     names.sort();
@@ -318,6 +316,20 @@ mod tests {
             }
         });
         assert_eq!(unknown, Vec::<String>::new());
+    }
+
+    /// Nobody could download it in Windows, and the application would not do it either.
+    #[test]
+    fn a_folder_has_a_name_that_every_system_admits() {
+        let folder = std::env::temp_dir().join(format!("names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        template::create_catalog(&folder).unwrap();
+        fs::create_dir_all(folder.join(CERTIFICATIONS).join("Linux")).unwrap();
+        let report = read(&folder);
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(report.index.is_none());
+        let expected = Diagnostic::of_file(Code::UnsafePath, "certifications/Linux", &[]);
+        assert_eq!(report.diagnostics, [expected]);
     }
 
     fn copy(from: &Path, to: &Path) {

@@ -7,6 +7,11 @@
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "x-example": "web-server-2",
       "maxLength": 64
     },
+    "device": {
+      "description": "Names that Windows keeps for its devices, so no file can have them there.",
+      "type": "string",
+      "pattern": "^(con|prn|aux|nul|(com|lpt)[0-9])$", "x-example": "con"
+    },
     "hostId": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "x-example": "web-server-2",

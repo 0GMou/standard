@@ -88,7 +88,7 @@
         "memory-mib": { "description": "Memory.", "$ref": "common.schema.json#/$defs/amount" },
         "disk-gib": { "description": "Largest size of the system disk.", "type": "integer", "minimum": 1, "maximum": 65536 },
         "extra-disks": {
-          "description": "Additional empty disks.",
+          "description": "Additional empty disks. The name that the system gives to each one, such as `/dev/sdb`, can be another one after it restarts: tell them apart by their size.",
           "type": "array",
           "maxItems": 100,
           "default": [],

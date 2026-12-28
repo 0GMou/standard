@@ -70,7 +70,7 @@ fn walk(
             let texts = texts(translation).map(|text| (pointer.to_string(), text.to_string()));
             outcome.markdown.extend(texts);
         }
-        outcome.translated += usize::from(has_words(original));
+        outcome.translated += usize::from(is_missed(kind, original));
         *original = translation.clone();
         return;
     }
@@ -114,9 +114,10 @@ fn texts(value: &Value) -> impl Iterator<Item = &str> {
     items.iter().filter_map(Value::as_str)
 }
 
-/// Whether there is something to translate in a text, or in a list of them.
-fn has_words(value: &Value) -> bool {
-    texts(value).any(text::has_words)
+/// Whether a text, or a list of them, has something that a translation cannot leave out. The name of a
+/// system is usually the same in all the languages.
+fn is_missed(kind: &Value, value: &Value) -> bool {
+    kind != "name" && texts(value).any(text::has_words)
 }
 
 /// Variables that a text, or a list of texts, contains.
@@ -138,9 +139,8 @@ fn gaps(value: &Value) -> Vec<&str> {
 pub fn count(root: Node, document: &Value) -> usize {
     let mut total = 0;
     structure::visit(root, document, &mut |_, value, nodes| {
-        if structure::keyword(nodes, "x-text").is_some() && has_words(value) {
-            total += 1;
-        }
+        let kind = structure::keyword(nodes, "x-text");
+        total += usize::from(kind.is_some_and(|kind| is_missed(kind, value)));
     });
     total
 }

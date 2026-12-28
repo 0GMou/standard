@@ -101,6 +101,7 @@ The certification is written in the language that `language` declares. `translat
 - A Markdown file is translated whole.
 - A TOML file contains only the translated texts, in the same place as in the original. A list of tables with `id` becomes a table whose keys are the ids. A list of texts is replaced whole.
 - A translated text must use the same variables as the original.
+- The `title` of an image is usually only the name of a system, so it can be left as it is and is not counted as missing. One that says more, such as `Debian 13 without a network`, can be translated as the rest.
 - A file of `assets/` or `files/` can have its own translation, such as `translations/es/assets/network.svg`. The texts keep the path of the original, and the learner receives the translated one. The machines always receive the original.
 
 ```toml

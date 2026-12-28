@@ -1092,7 +1092,7 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 
 ## Translate it
 
-Repeat the path of the file inside `translations/<language>/` and write only the texts. What is missing is shown in the original language. `validator check` says how many are left.
+Repeat the path of the file inside `translations/<language>/` and write only the texts. What is missing is shown in the original language. `validator check` says how many are left. The name of an image is not counted, because it is usually the same: translate it only if it says more than the system, such as `Debian 13 without a network`.
 
 ## Publish it
 

@@ -6,7 +6,7 @@
   "required": ["title", "os", "architecture", "sources"],
   "additionalProperties": false,
   "properties": {
-    "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120, "x-text": "name" },
     "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` checks.", "enum": ["linux", "windows", "other"] },
     "architecture": { "description": "Processor architecture. A source can have another one.", "$ref": "#/$defs/architecture" },
     "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },

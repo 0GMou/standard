@@ -1092,7 +1092,7 @@ Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercis
 
 ## Traducirla
 
-Repite la ruta del archivo dentro de `translations/<idioma>/` y escribe solo los textos. Lo que falte se muestra en el idioma original. `validator check` dice cuántos quedan.
+Repite la ruta del archivo dentro de `translations/<idioma>/` y escribe solo los textos. Lo que falte se muestra en el idioma original. `validator check` dice cuántos quedan. El nombre de una imagen no cuenta, porque suele ser el mismo: tradúcelo solo si dice algo más que el sistema, como `Debian 13 sin red`.
 
 ## Publicarla
 

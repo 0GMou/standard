@@ -116,8 +116,10 @@ fn collect(node: Node, prefix: &str, rows: &mut Vec<[String; 4]>) {
         if let Some(limits) = limits(&nodes) {
             let _ = write!(meaning, " {limits}");
         }
-        if get("x-text").is_some() {
-            meaning.push_str(" Translatable.");
+        match get("x-text").and_then(Value::as_str) {
+            Some("name") => meaning.push_str(" Translatable, when it is more than a name."),
+            Some(_) => meaning.push_str(" Translatable."),
+            None => {}
         }
         if let Some(system) = get("x-os") {
             let _ = write!(meaning, " Only for `{}` machines.", plain(system));

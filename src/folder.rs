@@ -302,7 +302,7 @@ pub fn is_portable(path: &str, name: &str) -> bool {
         && name.chars().all(allowed)
 }
 
-/// Reads a text without following links, nor reading more than what it can have.
+/// Reads a text without following links, nor reading more than what it can have. Its lines end with `\n`.
 pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
     let missing = |_| Diagnostic::of_file(Code::MissingFile, path, &[path]);
     let full = root.join(path);
@@ -319,7 +319,10 @@ pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
         let limit = limit.to_string();
         return Err(Diagnostic::of_file(Code::FileTooLarge, path, &[&limit]));
     }
-    String::from_utf8(bytes).map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))
+    let text = String::from_utf8(bytes)
+        .map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))?;
+    // The same text cannot depend on the system in which it was written.
+    Ok(text.replace("\r\n", "\n"))
 }
 
 #[cfg(test)]

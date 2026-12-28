@@ -69,6 +69,21 @@ fn valid_certifications_resolve_to_the_expected_form() {
     }
 }
 
+/// The tools that copy the cases, such as git, could take away what this one tests.
+#[test]
+fn the_case_of_windows_lines_has_them() {
+    let folder = root().join("valid/windows-lines/certification");
+    for file in [
+        "certification.toml",
+        "lessons/only.md",
+        "questions/file.toml",
+    ] {
+        let text = fs::read_to_string(folder.join(file)).unwrap();
+        let lines = text.matches('\n').count();
+        assert!(lines > 0 && text.matches("\r\n").count() == lines, "{file}");
+    }
+}
+
 #[test]
 fn every_case_reports_exactly_the_expected_problems() {
     let folder = workspace("cases");

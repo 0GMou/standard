@@ -38,6 +38,7 @@ Only `certification.toml` is mandatory, together with at least one lesson, quest
 - The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter, and up to 64 characters.
 - Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed, nor two names that only differ in their capitals. A path has up to 200 characters.
 - Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
+- The TOML and Markdown files can end their lines as Windows does. An application reads each `\r\n` as `\n`, and does the same with a `sh` of `scripts/` before running it, because in Linux it would be part of the commands. A `\r` written as an escape stays, and the files of `files/` are copied as they are.
 - Paths inside the files start at the root of the certification: `assets/network.svg`.
 - Changing an id loses the learner's progress in that item.
 

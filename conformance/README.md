@@ -8,6 +8,8 @@ Certifications with their expected result, to check that a program reads the [st
 - `invalid/<case>.toml` describes a certification with a problem, as changes to a valid one.
 - `scoring.toml` says what each answer gives, and the score of some exams.
 
+The files of `valid/windows-lines/` end their lines as Windows does, and whoever copies them has to keep it.
+
 To get every case as a complete folder:
 
 ```sh

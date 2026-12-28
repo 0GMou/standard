@@ -1,0 +1,14 @@
+block = "only"
+title = "A file"
+
+[[questions]]
+id = "lines"
+kind = "gaps"
+text = """
+Complete the file:
+
+    first: {{gap.first}}
+    second: 2
+"""
+explanation = "A line of Windows ends with\r\nboth of them, which stay as they are when they are written like this."
+gaps = [{ id = "first", accepted = ["1"] }]

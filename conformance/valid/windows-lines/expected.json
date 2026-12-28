@@ -1,0 +1,76 @@
+{
+  "certification": {
+    "authors": [],
+    "blocks": [
+      {
+        "id": "only",
+        "title": "Only block"
+      }
+    ],
+    "description": "Its files have the line breaks of Windows.",
+    "id": "windows-lines",
+    "image": "assets/card.svg",
+    "language": "en",
+    "learner-data": [],
+    "license": "Apache-2.0",
+    "sources": [],
+    "standard": "1.0",
+    "syllabus": [],
+    "title": "Windows lines",
+    "version": "1.0.0"
+  },
+  "exams": {},
+  "exercises": {},
+  "images": {},
+  "labs": {},
+  "lessons": {
+    "only": {
+      "block": "only",
+      "covers": [],
+      "order": 0,
+      "text": "First line.\nSecond line.\n\n    one\n    two\n",
+      "title": "Only lesson"
+    }
+  },
+  "modules": [
+    "tests",
+    "theory"
+  ],
+  "questions": {
+    "file": {
+      "block": "only",
+      "covers": [],
+      "order": 0,
+      "questions": [
+        {
+          "case-sensitive": false,
+          "covers": [],
+          "explanation": "A line of Windows ends with\r\nboth of them, which stay as they are when they are written like this.",
+          "gaps": [
+            {
+              "accepted": [
+                "1"
+              ],
+              "id": "first"
+            }
+          ],
+          "grading": "all-or-nothing",
+          "id": "lines",
+          "kind": "gaps",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Complete the file:\n\n    first: {{gap.first}}\n    second: 2\n"
+        }
+      ],
+      "title": "A file",
+      "together": false,
+      "variables": []
+    }
+  },
+  "reference": {},
+  "scenarios": {},
+  "standard": "1.0",
+  "variables": {}
+}

@@ -784,7 +784,7 @@ A local user account.
 | `invalid-regex` | The regular expression is not valid. |
 | `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |
 | `nothing-shown` | Nothing of this text can be read. What Markdown takes to draw something, such as # or -, is written between backticks: `#`. |
-| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. |
+| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. Its path is written as it is, without `\` before any sign. |
 | `malformed-variable` | … is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces. |
 | `misplaced-variable` | … cannot be used here. |
 | `unknown-variable` | … is not in any of the declared groups of variables. |

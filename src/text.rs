@@ -209,9 +209,16 @@ pub fn check_markdown(
             report(Code::HtmlNotAllowed, range.start, line);
         }
     }
+    let mut is_disguised = false;
     for mention in mentions(text) {
         let target = mention.target.as_str();
-        if let Some(wrong) = mention.wrong_path(&exists) {
+        let mut wrong = mention.wrong_path(&exists);
+        if wrong.is_none() && !is_disguised {
+            // Only the first one is told: looking for many, one inside another, would take too long.
+            wrong = mention.disguised_path(text);
+            is_disguised = wrong.is_some();
+        }
+        if let Some(wrong) = wrong {
             report(Code::InvalidLink, mention.range.start, wrong);
         } else if mention.is_shown && !mention.is_described {
             report(Code::MissingDescription, mention.range.start, target);
@@ -280,6 +287,27 @@ impl Mention {
         }
         let is_wrong = |path: &&str| !(is_asset(path) && folder::asset(path) == Asset::Subtitles);
         self.subtitles().filter(is_wrong)
+    }
+
+    /// The path of the certification that is written in another way, as `my\_file.txt`. Whoever looks for
+    /// the files of a text without reading its Markdown would not find it.
+    fn disguised_path(&self, text: &str) -> Option<&str> {
+        let is_external = !self.is_shown && is_external(&self.target);
+        let path = self.target.split('#').next();
+        let path = path.filter(|_| !is_external)?;
+        let written = &text[self.written.clone()];
+        // It can also be in the description. In a quote, the next line starts with its sign.
+        let is_target = |at: &usize| {
+            let before =
+                written[..*at].trim_end_matches(|c: char| c.is_whitespace() || "<>".contains(c));
+            before.ends_with("](") || before.ends_with("]:")
+        };
+        let mut places = written.rmatch_indices(path).map(|(at, _)| at);
+        let Some(at) = places.find(is_target) else {
+            return Some(path);
+        };
+        let after = &written[at + path.len()..];
+        self.subtitles().filter(|title| !after.contains(title))
     }
 }
 
@@ -361,10 +389,13 @@ pub fn move_files(text: &str, moved: impl Fn(&str) -> Option<String>) -> String 
     result
 }
 
+/// Whether a link leads out of the page, or to another part of it, and not to a file.
+fn is_external(url: &str) -> bool {
+    let mut starts = ["https://", "http://", "#"].iter();
+    starts.any(|start| url.starts_with(start))
+}
+
 fn is_allowed_link(url: &str, exists: &impl Fn(&str) -> bool) -> bool {
-    let external = ["https://", "http://", "#"]
-        .iter()
-        .any(|start| url.starts_with(start));
     let path = url.split('#').next().unwrap_or_default();
     let leads = match path.split_once('/') {
         Some(("lessons", rest)) => rest.ends_with(".md"),
@@ -372,7 +403,7 @@ fn is_allowed_link(url: &str, exists: &impl Fn(&str) -> bool) -> bool {
         Some(("files", _)) => true,
         _ => false,
     };
-    external || (leads && exists(path))
+    is_external(url) || (leads && exists(path))
 }
 
 /// Escapes a value that goes inside a regular expression, except the variables it still contains.
@@ -423,6 +454,35 @@ mod tests {
         }
         for text in ["`#`", "`---`", "\\#", "/", "a", "![](assets/a.png)"] {
             assert_ne!(readable(text), "", "{text}");
+        }
+    }
+
+    #[test]
+    fn a_path_is_written_as_it_is() {
+        let wrong = |text: &str| {
+            let problems = check_markdown(text, |_| true, |_, _| true);
+            problems.iter().any(|found| found.code == Code::InvalidLink)
+        };
+        for text in [
+            "[a](files/my_file.txt)",
+            "[files/my_file.txt](<files/my_file.txt> \"a\")",
+            "> [a](\n> files/my_file.txt)",
+            "[a](lessons/my_lesson.md#a\\_b)",
+            "[a](https://a.b/c\\_d)",
+            "![a](assets/a_b.webm 'assets/a_b.vtt')",
+            "[![a](assets/a_b.png)](files/my_file.txt \"a \\\" b\")",
+            "[a][b]\n\n[b]:\n  files/my_file.txt",
+        ] {
+            assert!(!wrong(text), "{text}");
+        }
+        for text in [
+            "[a](files/my\\_file.txt)",
+            "[files/my_file.txt](files/my&#95;file.txt)",
+            "![a](assets/a\\_b.png)",
+            "![assets/a_b.vtt](assets/a_b.webm \"assets/a\\_b.vtt\")",
+            "[a][b]\n\n[b]: files\\/my_file.txt",
+        ] {
+            assert!(wrong(text), "{text}");
         }
     }
 

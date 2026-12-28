@@ -131,11 +131,12 @@ fn wrong_cases(folder: &Path, cases: &[Case]) -> Vec<String> {
 
 /// These need a file that a case cannot describe, belong to a catalog, or need a second version of the
 /// standard. Other tests cover them.
-const OUTSIDE_THE_CASES: [&str; 5] = [
+const OUTSIDE_THE_CASES: [&str; 6] = [
     "file-too-large",
     "unreadable-text",
     "folder-mismatch",
     "outdated-index",
+    "empty-catalog",
     "newer-key",
 ];
 
@@ -454,15 +455,14 @@ fn catalog_index_follows_its_certifications() {
         diagnostics.iter().map(|found| found.code).collect()
     };
     let write_index = |folder: &Path| {
-        fs::write(
-            folder.join("index.json"),
-            catalog::read(folder).index.unwrap(),
-        )
-        .unwrap();
+        // What is left when the one before was cut halfway.
+        fs::write(folder.join("index.json.new"), "{").unwrap();
+        catalog::write_index(folder, &catalog::read(folder).index.unwrap()).unwrap();
+        assert!(!folder.join("index.json.new").exists());
     };
-    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
+    assert_eq!(codes(&folder), [Code::EmptyCatalog, Code::OutdatedIndex]);
     write_index(&folder);
-    assert_eq!(codes(&folder), []);
+    assert_eq!(codes(&folder), [Code::EmptyCatalog]);
 
     let certification = folder.join("certifications/one");
     template::create(&certification, template::EMPTY).unwrap();
@@ -482,6 +482,12 @@ fn catalog_index_follows_its_certifications() {
 
     fs::rename(&certification, folder.join("certifications/two")).unwrap();
     assert_eq!(codes(&folder), [Code::FolderMismatch]);
+
+    // An empty index would take away from everyone what the catalog offered.
+    fs::rename(folder.join("certifications"), folder.join("other")).unwrap();
+    assert_eq!(codes(&folder), [Code::MissingFile]);
+    fs::create_dir(folder.join("certifications")).unwrap();
+    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
 }
 
 #[test]

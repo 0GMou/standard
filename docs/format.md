@@ -630,6 +630,7 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions, and their texts in each language to which they are translated. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
 
 - Its `standard` is only that of `catalog.toml`. What an application can read is decided by the one of each certification, so a catalog can have some for a new version without hiding the others.
+- Without `certifications/` it offers nothing, which is right only in a new one (`empty-catalog`). If its index has certifications, or the folder cannot be read, the validator does not write another index.
 - A later version can add keys to it. An application ignores those that it does not know, and those that start with `x-`.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.

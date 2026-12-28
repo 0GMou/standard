@@ -224,14 +224,16 @@ fn walk(
     seen: &mut usize,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let entries = match fs::read_dir(folder) {
-        Ok(entries) => entries,
-        Err(_) => {
-            diagnostics.push(Diagnostic::of_file(Code::MissingFile, prefix, &[prefix]));
-            return;
-        }
+    let unreadable = |path: &str| Diagnostic::of_file(Code::MissingFile, path, &[path]);
+    let Ok(entries) = fs::read_dir(folder) else {
+        diagnostics.push(unreadable(prefix));
+        return;
     };
-    for entry in entries.flatten() {
+    for entry in entries {
+        let Ok(entry) = entry else {
+            diagnostics.push(unreadable(prefix));
+            return;
+        };
         *seen += 1;
         if *seen > FILES_LIMIT {
             let limit = format!("files <= {FILES_LIMIT}");
@@ -243,11 +245,12 @@ fn walk(
         let mut report = |code, arguments: &[&str]| {
             diagnostics.push(Diagnostic::of_file(code, path.clone(), arguments));
         };
-        // `file_type` does not follow links.
-        let Ok(kind) = entry.file_type() else {
-            report(Code::UnsafePath, &[]);
+        // It is that of the entry, and not that of what a link leads to.
+        let Ok(data) = entry.metadata() else {
+            report(Code::MissingFile, &[&path]);
             continue;
         };
+        let kind = data.file_type();
         if !is_portable(&path, &name) || !(kind.is_file() || kind.is_dir()) {
             report(Code::UnsafePath, &[]);
         } else if kind.is_dir() {
@@ -257,7 +260,7 @@ fn walk(
             report(Code::UnexpectedFile, &[]);
         } else {
             let limit = limit(&path);
-            if entry.metadata().map_or(0, |data| data.len()) > limit * MIB {
+            if data.len() > limit * MIB {
                 report(Code::FileTooLarge, &[&limit.to_string()]);
             } else {
                 files.insert(path);

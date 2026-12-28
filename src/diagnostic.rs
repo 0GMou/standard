@@ -65,8 +65,8 @@ macro_rules! codes {
 codes! {
     // First phase: files and structure.
     Error MissingFile "missing-file"
-        "The file {} is missing."
-        "Falta el archivo {}."
+        "The file {} is missing or cannot be read."
+        "Falta el archivo {} o no se puede leer."
     Error UnexpectedFile "unexpected-file"
         "This file has no place in a certification. Check its folder, name and extension."
         "Este archivo no tiene sitio en una certificación. Revisa su carpeta, nombre y extensión."
@@ -261,6 +261,9 @@ codes! {
     Error OutdatedIndex "outdated-index"
         "The index does not match the certifications. Generate it again with `validator index`."
         "El índice no corresponde a las certificaciones. Vuelve a generarlo con `validator index`."
+    Warning EmptyCatalog "empty-catalog"
+        "The folder `{}` does not exist, so the catalog offers nothing."
+        "La carpeta `{}` no existe, así que el catálogo no ofrece nada."
     Warning NotInstallable "not-installable"
         "An `iso` is only used in a `learner` source with `installation`."
         "Una `iso` solo se usa en una fuente `learner` con `installation`."

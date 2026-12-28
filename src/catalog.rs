@@ -1,7 +1,7 @@
 //! A repository with several certifications and the index that describes them.
 
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
@@ -24,7 +24,7 @@ pub struct Report {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Checks a catalog and all its certifications, without looking at the existing index.
+/// Checks a catalog and all its certifications. The existing index is only looked at when there are none.
 pub fn read(root: &Path) -> Report {
     let mut diagnostics = Vec::new();
     let manifest =
@@ -44,7 +44,7 @@ pub fn read(root: &Path) -> Report {
     }
 
     let mut entries = Vec::new();
-    for name in folders(&root.join(CERTIFICATIONS), &mut diagnostics) {
+    for name in folders(root, &mut diagnostics) {
         let folder = format!("{CERTIFICATIONS}/{name}");
         let report = certification::check(&root.join(&folder));
         diagnostics.extend(report.diagnostics.into_iter().map(|found| Diagnostic {
@@ -94,36 +94,70 @@ pub fn check(root: &Path) -> Vec<Diagnostic> {
         mut diagnostics,
     } = read(root);
     if let Some(index) = index
-        && !(is_own_index(root)
-            && fs::read(root.join(INDEX)).is_ok_and(|own| own == index.as_bytes()))
+        && own_index(root).is_none_or(|own| own != index.as_bytes())
     {
         diagnostics.push(Diagnostic::of_file(Code::OutdatedIndex, INDEX, &[]));
     }
     diagnostics
 }
 
-/// Whether the index is a file of the catalog, and not a link to another place.
-fn is_own_index(root: &Path) -> bool {
-    fs::symlink_metadata(root.join(INDEX)).is_ok_and(|data| data.is_file())
-}
-
-/// Writes the index. A link in its place is replaced, and what it leads to stays as it is.
-pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
+/// The index that the catalog has, if it is a file of its own and not a link to another place.
+fn own_index(root: &Path) -> Option<Vec<u8>> {
     let path = root.join(INDEX);
-    if fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink()) {
-        fs::remove_file(&path)?;
-    }
-    fs::write(path, index)
+    let is_own = fs::symlink_metadata(&path).is_ok_and(|data| data.is_file());
+    is_own.then(|| fs::read(path).ok())?
 }
 
-/// Names of the folders with certifications. A link could lead outside the catalog.
+/// Writes the index next to its place and then moves it there, so nobody finds half of it. A link in its
+/// place is replaced, and what it leads to stays as it is.
+pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
+    let new = root.join(format!("{INDEX}.new"));
+    match fs::remove_file(&new) {
+        Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    let mut file = File::create_new(&new)?;
+    let written = file
+        .write_all(index.as_bytes())
+        .and_then(|()| file.sync_all());
+    drop(file);
+    let moved = written.and_then(|()| fs::rename(&new, root.join(INDEX)));
+    if moved.is_err() {
+        let _ = fs::remove_file(new);
+    }
+    moved
+}
+
+/// Names of the folders with certifications. A link could lead outside the catalog. One that cannot be
+/// read is not empty: its certifications would disappear from the index without a word.
 fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
     let mut names = Vec::new();
-    if fs::symlink_metadata(root).is_ok_and(|data| !data.is_dir()) {
+    let folder = root.join(CERTIFICATIONS);
+    if fs::symlink_metadata(&folder).is_ok_and(|data| !data.is_dir()) {
         diagnostics.push(Diagnostic::of_file(Code::UnsafePath, CERTIFICATIONS, &[]));
         return names;
     }
-    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
+    let problem = |code| {
+        let folder = format!("{CERTIFICATIONS}/");
+        Diagnostic::of_file(code, CERTIFICATIONS, &[&folder])
+    };
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) => {
+            // Git does not keep an empty folder, as that of a new catalog.
+            let is_new = error.kind() == ErrorKind::NotFound && !had_certifications(root);
+            diagnostics.push(problem(match is_new {
+                true => Code::EmptyCatalog,
+                false => Code::MissingFile,
+            }));
+            return names;
+        }
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            diagnostics.push(problem(Code::MissingFile));
+            break;
+        };
         let name = entry.file_name().to_string_lossy().into_owned();
         let path = format!("{CERTIFICATIONS}/{name}");
         match entry.file_type() {
@@ -134,6 +168,13 @@ fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
     }
     names.sort();
     names
+}
+
+/// Whether the index that the catalog has offers something.
+fn had_certifications(root: &Path) -> bool {
+    let index = own_index(root).unwrap_or_default();
+    let index: Value = serde_json::from_slice(&index).unwrap_or_default();
+    !list(&index["certifications"]).is_empty()
 }
 
 /// What an application shows, and downloads, before installing a certification. It fails with the path of

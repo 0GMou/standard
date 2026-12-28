@@ -760,7 +760,7 @@ A local user account.
 
 | Code | Message |
 | --- | --- |
-| `missing-file` | The file … is missing. |
+| `missing-file` | The file … is missing or cannot be read. |
 | `unexpected-file` | This file has no place in a certification. Check its folder, name and extension. |
 | `unsafe-path` | Links and names that do not work on every system are not allowed. Use lower case letters, digits, hyphens and dots. |
 | `file-too-large` | The file is larger than … MiB. |
@@ -830,6 +830,7 @@ A local user account.
 
 | Code | Message |
 | --- | --- |
+| `empty-catalog` | The folder … does not exist, so the catalog offers nothing. |
 | `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
 | `offline-installation` | … needs a network, and the system is installed without any. |
 | `unused-file` | Nothing uses this file. |

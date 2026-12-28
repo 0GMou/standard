@@ -5,7 +5,6 @@ use std::net::IpAddr;
 
 use serde_json::Value;
 
-use super::practice::EMPTY;
 use super::values::Values;
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
@@ -308,6 +307,27 @@ fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
                 .all(|value| value.as_str().is_some_and(is_inside)),
             _ => false,
         })
+}
+
+/// What takes the place of the system in a machine that has none.
+pub const EMPTY: &str = "empty";
+
+/// System of a machine.
+pub fn system<'a>(certification: &'a Certification, machine: &Value) -> Option<&'a str> {
+    if machine["empty"] == true {
+        return Some(EMPTY);
+    }
+    let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
+    image.value["os"].as_str()
+}
+
+/// The system of a lab, when no machine of it can say which programs the learner uses.
+pub fn without_record<'a>(certification: &'a Certification, lab: &str) -> Option<&'a str> {
+    let machines = certification.machines(lab).iter();
+    let mut systems = machines.filter_map(|machine| system(certification, machine));
+    let first = systems.next()?;
+    let has_none = |system: &str| system == "other" || system == EMPTY;
+    (has_none(first) && systems.all(has_none)).then_some(first)
 }
 
 /// Environments that can run every machine of a lab. A cloud one carries its service.

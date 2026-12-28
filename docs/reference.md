@@ -329,7 +329,7 @@ A system image for the machines of the labs.
 | `license.notice` | Markdown | required | What the learner must know or do. Translatable. |
 | `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
 | `license.url` | string | required | Official conditions. |
-| `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
+| `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` checks. |
 | `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. |
 | `shell.answers` | list |  | What it can ask before it waits for a command, such as whether to follow an assistant in its first start. |
 | `shell.answers[].when` | string | required | Regular expression of the question, in its last line. |

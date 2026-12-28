@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120 },
-    "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks.", "enum": ["linux", "windows", "other"] },
+    "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` checks.", "enum": ["linux", "windows", "other"] },
     "architecture": { "description": "Processor architecture. A source can have another one.", "$ref": "#/$defs/architecture" },
     "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },
     "firmware": { "description": "How its disk starts. `bios` is for the systems that do not have what UEFI needs, as some network devices and old systems.", "enum": ["uefi", "bios"], "default": "uefi" },

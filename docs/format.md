@@ -315,7 +315,7 @@ configuration = "show running-config"       # all that it needs to be again as i
 - What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
 - `begin` starts wherever the learner has left the console. Give up the permissions before asking for them, as `disable` does here. Otherwise, a password that the learner has changed is not asked for until the device starts again, and only then is it known that nobody else can enter.
 - A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
-- Only `run` works in the steps, and only `command` and `procedure` in the checks.
+- Only `run` works in the steps, and only `command` in the checks.
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
 - The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
 - An image without `shell` can be in a lab, but no exercise can prepare or check it.
@@ -495,6 +495,8 @@ A value that is only a parameter keeps its type: with `port = 80`, the check rec
 ### Record of the procedure
 
 An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords.
+
+Nothing records what is written in the console of a device (`os = "other"`) or of an empty machine. A `procedure` check there is an error (`unsupported-by-system`), and so is `tool-limits` when no machine of the lab, or of the labs of the exam, has a record. If only some have it, the limits are for those.
 
 ### Regular expressions
 

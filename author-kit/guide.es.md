@@ -663,6 +663,7 @@ node = "iol-xe"
 - Para volver atrás solo se conserva lo que escribe `configuration`. Pon `vtp mode transparent` en el `prepare` de cada conmutador, para que sus VLAN estén ahí.
 - Entre dos equipos usa una red con `kind = "link"`: es un cable, como en un armario real, así que une dos y ninguno más.
 - Los nombres de las tarjetas son los del equipo: la primera de `iol-xe` es `Ethernet0/0`.
+- Nadie registra lo que se escribe en un equipo de red. Comprueba lo que tiene con `command`, porque para él no hay `procedure`, ni `tool-limits` si el laboratorio solo tiene equipos de red.
 
 ### Prácticas que cambian cada vez
 

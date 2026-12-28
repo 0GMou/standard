@@ -81,8 +81,8 @@
           "description": "Extra wrong choices for the right side of `match`.",
           "type": "array",
           "maxItems": 100,
-          "x-text": "plain",
-          "items": { "type": "string", "minLength": 1, "pattern": "\\S", "x-example": "useradd" }
+          "x-text": "markdown",
+          "items": { "type": "string", "minLength": 1 }
         },
         "accepted": {
           "description": "Accepted answers of `text`. See how they are compared in the scoring rules.",

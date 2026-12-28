@@ -85,7 +85,7 @@ A set of questions of one block.
 | `areas[].y` | number | required | Top side. From 0 to 100. |
 | `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
 | `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Up to 1000 items. |
-| `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Up to 100 items. Translatable. |
+| `decoys` | list of Markdown |  | Extra wrong choices for the right side of `match`. Up to 100 items. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
 | `gaps` | list |  | The gaps of `gaps`. Up to 100 items. |
 | `gaps[].accepted` | list of text | required | Right answers, compared as those of `text`. Up to 100 items. Translatable. |

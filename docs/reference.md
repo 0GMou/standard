@@ -579,7 +579,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
-| `owner` | string |  | Owner of the copied file. Only for `linux` machines. |
+| `owner` | string |  | Owner of the copied file. Without it, it is the administrator, or the learner with `as-learner`. Only for `linux` machines. |
 | `properties` | table |  | Properties of `resource`, as the provider calls them. |
 | `resource` | string |  | Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab. |
 | `restart` | boolean | `false` | Restart the machine when the step ends, and wait until it answers. Only what asks for it needs it, such as a new domain. |

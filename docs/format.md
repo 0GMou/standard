@@ -380,6 +380,8 @@ An image of a provider can have a larger disk than the one that a machine asks f
 
 `prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
+The administrator always writes a `file`, and the folders that are missing in its path. With `as-learner`, the file then belongs to the learner, unless `owner` says someone else.
+
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
 ### Consoles

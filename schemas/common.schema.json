@@ -229,7 +229,7 @@
         "script": { "description": "Script to run, inside scripts/.", "type": "string", "x-ref": "script" },
         "file": { "description": "File to copy to the machine, inside files/.", "type": "string", "x-ref": "file" },
         "to": { "description": "Full destination path of `file`.", "type": "string", "minLength": 1 },
-        "owner": { "description": "Owner of the copied file.", "x-os": "linux", "type": "string", "minLength": 1 },
+        "owner": { "description": "Owner of the copied file. Without it, it is the administrator, or the learner with `as-learner`.", "x-os": "linux", "type": "string", "minLength": 1 },
         "mode": { "description": "Permissions of the copied file, in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$", "x-example": "0640" },
         "substitute": { "description": "Replace the variables inside the copied file.", "type": "boolean" },
         "resource": { "description": "Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab.", "type": "string", "minLength": 1 },

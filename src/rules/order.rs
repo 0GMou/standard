@@ -222,14 +222,15 @@ fn practice(
         }
         return;
     }
+    let practices = ladder.practices(slots);
     for id in own {
         let position = ladder.position(id).expect("it is an exercise");
-        if !ladder.can_be_drawn(position, slots) {
+        if practices.never_have(position) {
             let problem = place.document.diagnostic(Code::NeverDrawn, "/draw", &[id]);
             diagnostics.push(problem);
         }
     }
-    if ladder.is_always_the_same(slots) {
+    if practices.are_always_the_same() {
         let problem = place.document.diagnostic(Code::SamePractice, "/draw", &[]);
         diagnostics.push(problem);
     }

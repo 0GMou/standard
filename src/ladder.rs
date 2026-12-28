@@ -9,6 +9,10 @@ use serde_json::Value;
 use crate::certification::strings;
 use crate::graph;
 
+mod practices;
+
+pub use practices::Practices;
+
 /// Steps that a search of what an exercise requires can take before giving up.
 const PATIENCE: usize = 20_000;
 /// The same for each way of filling the slots.
@@ -175,21 +179,21 @@ impl<'a> Ladder<'a> {
     /// preferred.
     pub fn missing(&self, placed: &[usize], targets: &[usize], rank: &[u64]) -> Option<Vec<usize>> {
         let steps = Cell::new(PATIENCE);
-        self.look_for(&[], placed, targets, rank, &steps, &|_, _| true)
+        self.look_for(placed, targets, rank, &steps, &|_, _| true, &mut |_| true)
     }
 
-    /// The same, without what is an alternative of `others`, which give nothing. `fits` says whether one
-    /// more has room with those already chosen.
+    /// The same. `fits` says whether one more can go with those already chosen, and `is_enough` whether a
+    /// way is good or another one has to be looked for.
     fn look_for(
         &self,
-        others: &[usize],
         placed: &[usize],
         targets: &[usize],
         rank: &[u64],
         steps: &Cell<usize>,
         fits: &dyn Fn(&[usize], usize) -> bool,
+        is_enough: &mut dyn FnMut(&[usize]) -> bool,
     ) -> Option<Vec<usize>> {
-        let all = others.iter().chain(placed).chain(targets);
+        let all = placed.iter().chain(targets);
         let mut claims: BTreeSet<Claim> = all
             .flat_map(|position| self.exercises[*position].claims.iter().copied())
             .collect();
@@ -213,10 +217,12 @@ impl<'a> Ladder<'a> {
             while agenda.get(next).is_some_and(|state| given.contains(state)) {
                 next += 1;
             }
-            let Some(state) = agenda.get(next) else {
-                return Some(chosen);
+            let givers = match agenda.get(next) {
+                Some(state) => sorted(*state),
+                None if is_enough(&chosen) => return Some(chosen),
+                None => Vec::new(),
             };
-            choices.push((next, agenda.len(), sorted(*state), 0));
+            choices.push((next, agenda.len(), givers, 0));
             // The next one that can be, going back while there is none.
             loop {
                 let (place, length, givers, tried) = choices.last_mut()?;
@@ -382,36 +388,6 @@ impl<'a> Ladder<'a> {
         })
     }
 
-    /// Whether an exercise can come out in a practice: with all that it requires, or without it when nothing
-    /// else can fill the slots.
-    pub fn can_be_drawn(&self, position: usize, slots: &[Slot]) -> bool {
-        let first = || {
-            let mut rank = self.plain_rank();
-            rank.iter_mut().for_each(|rank| *rank += 1);
-            rank[position] = 0;
-            let drawn = self.draw(&[], slots, Way::Practice, &rank);
-            drawn.is_some_and(|drawn| drawn.contains(&position))
-        };
-        self.fits(position, slots) || first()
-    }
-
-    /// Whether an exercise fits in some slots with all that it requires.
-    fn fits(&self, position: usize, slots: &[Slot]) -> bool {
-        let place = places(slots);
-        let steps = Cell::new(PATIENCE);
-        let has_room = |chosen: &[usize], one: usize| {
-            has_room(slots, &place, &mut chosen.iter().chain([&position]), one)
-        };
-        let is_in = place
-            .get(&position)
-            .is_some_and(|slot| slots[*slot].amount > 0);
-        let rank = self.plain_rank();
-        is_in
-            && self
-                .look_for(&[], &[], &[position], &rank, &steps, &has_room)
-                .is_some()
-    }
-
     /// Takes from each slot as many exercises as it says, together with those of `fixed`. Those with the
     /// lowest `rank` go first, and in a practice each one brings what it requires while there is room.
     /// None if it has not found how.
@@ -469,35 +445,6 @@ impl<'a> Ladder<'a> {
             }
         }
         tried.into_iter().map(|slot| slot.amount).collect()
-    }
-
-    /// Whether the slots of a scenario can only be filled in one way when each exercise brings what it
-    /// requires. If it is not known, the answer is no.
-    pub fn is_always_the_same(&self, slots: &[Slot]) -> bool {
-        if slots.iter().all(|slot| slot.amount == slot.among.len()) {
-            return true;
-        }
-        let rank = self.plain_rank();
-        let Some(first) = self.draw(&[], slots, Way::Whole, &rank) else {
-            return false;
-        };
-        first.iter().all(|one| {
-            let without = slots.iter().cloned().map(|mut slot| {
-                slot.among.retain(|other| other != one);
-                slot
-            });
-            let without: Vec<Slot> = without.collect();
-            let search = Search {
-                slots: &without,
-                place: places(&without),
-                way: Way::Whole,
-                brings: true,
-                rank: &rank,
-                steps: Cell::new(DRAW_PATIENCE / 10),
-            };
-            let (mut found, mut closed) = (Found::default(), BTreeSet::new());
-            !self.fill(&search, &mut found, first.len(), &mut closed) && search.steps.get() > 0
-        })
     }
 
     fn fill(
@@ -570,10 +517,14 @@ impl<'a> Ladder<'a> {
                     is_done = true;
                     break 'turns;
                 }
+                // With others in the place of those that it brought, it could still be right.
+                let is_alone = found.taken.len() == before.0 + 1;
                 found.taken.truncate(before.0);
                 found.solved.truncate(before.1);
-                closed.insert(*one);
-                newly_closed.push(*one);
+                if is_alone {
+                    closed.insert(*one);
+                    newly_closed.push(*one);
+                }
             }
         }
         for one in newly_closed {
@@ -611,7 +562,8 @@ impl<'a> Ladder<'a> {
                     let mut all = taken.iter().chain(chosen).chain([&one]);
                     !closed.contains(&next) && has_room(search.slots, &search.place, &mut all, next)
                 };
-                let more = self.look_for(&[], taken, &[one], search.rank, &search.steps, &fits);
+                let steps = &search.steps;
+                let more = self.look_for(taken, &[one], search.rank, steps, &fits, &mut |_| true);
                 let Some(more) = more else {
                     return false;
                 };
@@ -641,8 +593,8 @@ impl<'a> Ladder<'a> {
 
     /// What has to be solved for some exercises to be a practice, if they can be.
     fn solved_before(&self, search: &Search, all: &[usize]) -> Option<Vec<usize>> {
-        let fits = |_: &[usize], _: usize| true;
-        let missing = self.look_for(&[], &[], all, search.rank, &search.steps, &fits)?;
+        let steps = &search.steps;
+        let missing = self.look_for(&[], all, search.rank, steps, &|_, _| true, &mut |_| true)?;
         let both: Vec<usize> = missing.iter().chain(all).copied().collect();
         self.order(&[], &both).map(|_| missing)
     }
@@ -657,8 +609,13 @@ impl<'a> Ladder<'a> {
         if is_solved(one) {
             return false;
         }
-        let fits = |_: &[usize], _: usize| true;
-        let more = self.look_for(taken, solved, &[one], search.rank, &search.steps, &fits);
+        // What is taken gives nothing yet, but no alternative of it can be done.
+        let fits = |_: &[usize], next: usize| {
+            let mut taken = taken.iter();
+            !taken.any(|other| next == *other || self.are_alternatives(next, *other))
+        };
+        let steps = &search.steps;
+        let more = self.look_for(solved, &[one], search.rank, steps, &fits, &mut |_| true);
         let Some(more) = more else {
             return false;
         };
@@ -860,7 +817,8 @@ mod tests {
         let mut exercises = json!({ "a": one(&[]), "b": one(&["a"]), "c": one(&["b"]) });
         let is_same = |exercises: &Value| {
             let ladder = ladder(exercises);
-            ladder.is_always_the_same(&[slot(&ladder, 2)])
+            let practices = ladder.practices(&[slot(&ladder, 2)]);
+            practices.are_always_the_same()
         };
         assert!(is_same(&exercises));
         exercises["other"] = one(&["a"]);
@@ -886,6 +844,54 @@ mod tests {
         for rank in ranks(600).take(5) {
             let drawn = ladder.draw(&[], &slots, Way::Practice, &rank).unwrap();
             assert!(ladder.order(&[], &drawn).is_some());
+        }
+        let practices = ladder.practices(&slots);
+        assert!((0..600).all(|one| !practices.never_have(one)));
+    }
+
+    #[test]
+    fn what_is_said_of_a_draw_is_what_comes_out() {
+        let one = |block: &str, requires: &[&str], gives: &[&str], undoes: &[&str]| json!({ "block": block, "requires": requires, "gives": gives, "undoes": undoes });
+        let weekend = json!({
+            "bring-both": one("accounts", &[], &["user", "guest"], &[]),
+            "bring-guest": one("accounts", &[], &["guest"], &[]),
+            "bring-user": one("accounts", &[], &["user"], &[]),
+            "dismiss-guest": one("accounts", &["guest"], &[], &["guest"]),
+            "keep-guest": one("accounts", &["guest"], &["veteran"], &["guest"]),
+            "make-team": one("accounts", &[], &["team"], &[]),
+            "hand-keys": one("files", &["veteran"], &[], &[]),
+            "leave-map": one("files", &["user", "guest"], &[], &[]),
+            "share-rota": one("files", &["user", "team"], &[], &[]),
+        });
+        // Whoever greets can bring a user that leaves no place for the other one.
+        let crowded = json!({
+            "create": one("accounts", &[], &["user"], &[]),
+            "greet": one("accounts", &["user"], &[], &[]),
+            "copy-user": one("files", &[], &["user"], &[]),
+            "make-team": one("files", &["user"], &["team"], &[]),
+            "read-team": one("files", &["user", "team"], &[], &[]),
+        });
+        let all = [(1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (4, 1)].map(|draw| (&weekend, draw));
+        for (exercises, (accounts, files)) in all.into_iter().chain([(&crowded, (2, 1))]) {
+            let ladder = ladder(exercises);
+            let slots = [("accounts", accounts), ("files", files)].map(|(block, amount)| Slot {
+                among: (0..ladder.ids.len())
+                    .filter(|one| exercises[ladder.id(*one)]["block"] == block)
+                    .collect(),
+                amount,
+            });
+            let draws: BTreeSet<BTreeSet<usize>> = ranks(ladder.ids.len())
+                .map(|rank| ladder.draw(&[], &slots, Way::Practice, &rank).unwrap())
+                .map(BTreeSet::from_iter)
+                .collect();
+            let practices = ladder.practices(&slots);
+            for one in 0..ladder.ids.len() {
+                let never = !draws.iter().any(|drawn| drawn.contains(&one));
+                let place = format!("{} in {accounts}, {files}", ladder.id(one));
+                assert_eq!(practices.never_have(one), never, "{place}");
+            }
+            let is_same = practices.are_always_the_same();
+            assert_eq!(is_same, draws.len() == 1, "{accounts}, {files}: {draws:?}");
         }
     }
 }

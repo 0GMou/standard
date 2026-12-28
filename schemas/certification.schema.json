@@ -84,7 +84,7 @@
           "title": { "description": "Visible name.", "$ref": "common.schema.json#/$defs/title" },
           "instructions": { "description": "What it is for and how to get it.", "$ref": "common.schema.json#/$defs/markdown" },
           "url": { "description": "Official page to get it.", "$ref": "common.schema.json#/$defs/httpsUrl" },
-          "pattern": { "description": "Regular expression that the whole value has to match.", "type": "string", "minLength": 1, "x-regex": true },
+          "pattern": { "description": "Regular expression that the whole value has to match.", "$ref": "common.schema.json#/$defs/regex" },
           "secret": { "description": "Whether it is hidden when it is written and in what the machines say.", "type": "boolean", "default": true }
         }
       }

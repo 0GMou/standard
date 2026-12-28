@@ -167,6 +167,12 @@ fn limits(nodes: &[Node]) -> Option<String> {
             None => format!("Up to {most}."),
         });
     }
+    // The limit of a reference is that of the name of what it leads to.
+    if let Some(most) = get("maxLength")
+        && get("x-ref").is_none()
+    {
+        return Some(format!("Up to {most} characters."));
+    }
     let most = get("maxItems").or_else(|| get("maxProperties"))?;
     Some(format!("Up to {most} items."))
 }

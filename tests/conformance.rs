@@ -373,6 +373,17 @@ fn what_is_too_much_is_rejected_soon() {
     );
     assert!(has(&line, Code::HtmlNotAllowed));
 
+    let expression = new("expression");
+    let matches = r"\w".repeat(100_000);
+    add(
+        expression.join("exercises/create-user.toml"),
+        &format!(
+            "\n[[objectives]]\nid = \"large\"\ntitle = \"Large\"\n\
+             checks = [{{ kind = \"file\", path = \"/a\", matches = '{matches}' }}]\n"
+        ),
+    );
+    assert!(has(&expression, Code::OutOfRange));
+
     let images = new("images");
     let nested = [
         "![".repeat(40_000),

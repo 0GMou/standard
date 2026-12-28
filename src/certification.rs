@@ -110,6 +110,10 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
             return None;
         }
         let role = folder::role(path);
+        if let Role::Translation(language, _) = &role {
+            // One with only images also counts, and its name can be wrong too.
+            translations.entry(language.clone()).or_default();
+        }
         if folder::is_loose(path) {
             subtitles(root, path, diagnostics);
             continue;

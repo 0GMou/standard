@@ -286,10 +286,11 @@ pub fn largest(path: &str) -> usize {
 /// Names that mean the same in Windows, Linux and macOS.
 fn is_portable(path: &str, name: &str) -> bool {
     const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
-    let stem = name.split('.').next().unwrap_or_default();
+    let name_only = name.split('.').next().unwrap_or_default();
+    let stem = name_only.to_ascii_lowercase();
     let device = stem.trim_end_matches(|c: char| c.is_ascii_digit());
     let numbered = matches!(device, "com" | "lpt") && stem.len() == device.len() + 1;
-    let reserved = RESERVED.contains(&stem) || numbered;
+    let reserved = RESERVED.contains(&stem.as_str()) || numbered;
     // Language tags and the presentation files are the only names with capitals.
     let capitals = path.starts_with("translations/") || role(path) == Role::About;
     let allowed = |c: char| {
@@ -335,6 +336,9 @@ mod tests {
     fn names_reserved_by_windows_are_not_portable() {
         for name in ["con.txt", "nul", "aux.tar.gz", "com1.txt", "lpt9"] {
             assert!(!is_portable(&format!("files/{name}"), name), "{name}");
+        }
+        for language in ["CON", "Aux", "COM1"] {
+            assert!(!admits(&format!("translations/{language}/lessons/one.md")));
         }
         for name in ["console.txt", "com.txt", "com10.txt", "null", "notes.txt"] {
             assert!(is_portable(&format!("files/{name}"), name), "{name}");

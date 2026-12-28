@@ -292,8 +292,38 @@ fn lab_rules(
             }
         }
     }
-    if providers(certification, id).is_empty() {
+    let providers = providers(certification, id);
+    if providers.is_empty() {
         diagnostics.push(lab.diagnostic(Code::NoCommonProvider, "", &[]));
+    } else if providers.iter().all(|name| is_partial(name)) {
+        let only_containers = providers.iter().all(|name| name == CONTAINER);
+        whole_computers(lab, only_containers, diagnostics);
+    }
+}
+
+/// What a lab asks for and its environments do not have, when all of them are containers or clouds.
+fn whole_computers(lab: &Document, only_containers: bool, diagnostics: &mut Vec<Diagnostic>) {
+    let mut report = |pointer: String, what: &str| {
+        diagnostics.push(lab.diagnostic(Code::NeedsComputer, &pointer, &[what]));
+    };
+    for (index, network) in list(&lab.value["networks"]).iter().enumerate() {
+        if network["kind"] == "link" {
+            report(format!("/networks/{index}/kind"), "link");
+        }
+    }
+    let machines = list(&lab.value["machines"]).iter().enumerate();
+    for (index, machine) in machines.filter(|_| only_containers) {
+        for (key, is_asked) in [
+            ("extra-disks", !list(&machine["extra-disks"]).is_empty()),
+            (
+                "nested-virtualization",
+                machine["nested-virtualization"] == true,
+            ),
+        ] {
+            if is_asked {
+                report(format!("/machines/{index}/{key}"), key);
+            }
+        }
     }
 }
 
@@ -378,9 +408,23 @@ pub fn providers(certification: &Certification, lab: &str) -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
+/// The environment that shares the system of the computer, and only has its files.
+pub const CONTAINER: &str = "container";
+
+/// Whether an environment does not give whole computers: it has no consoles and no cables.
+pub fn is_partial(provider: &str) -> bool {
+    provider == CONTAINER || provider.starts_with("cloud:")
+}
+
+/// Whether a lab can only run in containers, which have no services and no record of the programs.
+pub fn only_in_containers(certification: &Certification, lab: &str) -> bool {
+    let providers = providers(certification, lab);
+    !providers.is_empty() && providers.iter().all(|name| name == CONTAINER)
+}
+
 pub fn source_providers(source: &Value) -> Vec<String> {
     match source["kind"].as_str().unwrap_or_default() {
-        "container" => vec!["container".to_string()],
+        "container" => vec![CONTAINER.to_string()],
         "cloud" => vec![format!(
             "cloud:{}",
             source["service"].as_str().unwrap_or_default()

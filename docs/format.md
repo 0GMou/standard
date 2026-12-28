@@ -279,7 +279,7 @@ A lab can run in the environments that all its machines have in common. An appli
 
 An environment can need another processor than the rest, as a cloud that only has Arm machines. Then the source for it declares its own `architecture`, and the exercises have to work with both.
 
-A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
+A container is not a whole computer. It has no services, no extra disks, no `nested-virtualization` and no record of the programs that the learner uses, so an exercise with any of them needs a disk. The validator warns when the lab has no other environment (`needs-computer`), as it does with a `link` that only a container or a cloud could have. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 

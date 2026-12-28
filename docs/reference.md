@@ -833,6 +833,7 @@ A local user account.
 | --- | --- |
 | `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
 | `offline-installation` | … needs a network, and the system is installed without any. |
+| `needs-computer` | … does not work in any environment of the lab: a container is not a whole computer, and neither it nor a cloud has cables. |
 | `refused-resource` | Every application refuses …: with it, a certification could give itself permission for anything in the account. |
 | `unused-file` | Nothing uses this file. |
 | `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |

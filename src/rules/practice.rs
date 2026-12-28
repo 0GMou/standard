@@ -57,17 +57,23 @@ pub fn tool_limits<'a>(
     labs: impl IntoIterator<Item = &'a str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    if list(&document.value["tool-limits"]).is_empty() {
+    let labs: Vec<_> = labs.into_iter().collect();
+    if list(&document.value["tool-limits"]).is_empty() || labs.is_empty() {
         return;
     }
+    let mut report = |code, arguments: &[&str]| {
+        diagnostics.push(document.diagnostic(code, "/tool-limits", arguments));
+    };
     let systems = labs
-        .into_iter()
+        .iter()
         .map(|lab| labs::without_record(certification, lab));
     let systems: Option<Vec<_>> = systems.collect();
     if let Some([system, ..]) = systems.as_deref() {
-        let arguments = ["tool-limits", system];
-        let problem = Code::UnsupportedBySystem;
-        diagnostics.push(document.diagnostic(problem, "/tool-limits", &arguments));
+        report(Code::UnsupportedBySystem, &["tool-limits", system]);
+    }
+    let mut labs = labs.iter();
+    if labs.all(|lab| labs::only_in_containers(certification, lab)) {
+        report(Code::NeedsComputer, &["tool-limits"]);
     }
 }
 
@@ -130,6 +136,7 @@ struct Place<'a> {
     document: &'a Document,
     machines: &'a [Value],
     cloud: Option<&'a Value>,
+    only_in_containers: bool,
 }
 
 impl<'a> Place<'a> {
@@ -141,6 +148,7 @@ impl<'a> Place<'a> {
             cloud: certification
                 .get(Kind::Lab, lab)
                 .and_then(|lab| lab.value.get("cloud")),
+            only_in_containers: labs::only_in_containers(certification, lab),
         }
     }
 
@@ -298,8 +306,8 @@ impl<'a> Place<'a> {
         }
         let has_consoles = !list(&self.document.value["console"]).is_empty();
         let providers = labs::providers(self.certification, lab);
-        let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");
-        if has_consoles && !providers.is_empty() && providers.iter().all(lacks_it) {
+        let mut names = providers.iter();
+        if has_consoles && !providers.is_empty() && names.all(|name| labs::is_partial(name)) {
             diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
         }
     }
@@ -442,6 +450,12 @@ impl<'a> Place<'a> {
             return;
         };
         self.support(structure::check(), check, system, pointer, diagnostics);
+        if let Some(kind @ ("service" | "procedure")) = check["kind"].as_str()
+            && self.only_in_containers
+        {
+            let problem = Code::NeedsComputer;
+            diagnostics.push(self.document.diagnostic(problem, pointer, &[kind]));
+        }
         if let Some(from) = check["from"].as_str() {
             let found = self.machines.iter().find(|machine| machine["id"] == from);
             let system = found.and_then(|found| labs::system(self.certification, found));

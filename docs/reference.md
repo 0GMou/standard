@@ -130,7 +130,7 @@ A practical exercise.
 | `credentials[].password` | string | required | Its password, which the statement has to give. |
 | `credentials[].user` | string |  | Omit it when only a password is asked for. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
-| `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
+| `deliverable.checklist` | list of Markdown | required | Points that the learner reviews, of one line each. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
 | `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. From 1 to 10080. |
 | `deliverable.title` | text | required | Name of the written work. Translatable. |
@@ -432,7 +432,7 @@ A mock exam. Hints and solutions are never shown during it.
 | --- | --- | --- | --- |
 | `allowed-material` | list |  | What may be consulted. Up to 100 items. |
 | `deliverable` | table |  | Written work that the learner reviews with a checklist. It never changes the score. |
-| `deliverable.checklist` | list of text | required | Points that the learner reviews. Translatable. |
+| `deliverable.checklist` | list of Markdown | required | Points that the learner reviews, of one line each. Translatable. |
 | `deliverable.instructions` | Markdown | required | What it must contain. Translatable. |
 | `deliverable.minutes` | integer |  | Time to write it, counted after the exercise or exam ends. From 1 to 10080. |
 | `deliverable.title` | text | required | Name of the written work. Translatable. |

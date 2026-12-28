@@ -610,7 +610,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["enable", "terminal length 0"]
+begin = ["disable", "enable", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +623,7 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Conviene que `begin` empiece por dejar los permisos, como hace `disable`: así se sabe enseguida si el alumno ha puesto una contraseña que la aplicación no conoce. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
 
 Algunos equipos no tienen lo que UEFI necesita para arrancar, como el CHR de MikroTik. Su imagen lleva entonces `firmware = "bios"`. Si no lo sabes, prueba el disco: con el que no es, la consola no dice nada.
 
@@ -645,7 +645,7 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["enable", "terminal length 0"]
+begin = ["disable", "enable", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]

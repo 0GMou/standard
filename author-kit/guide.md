@@ -610,7 +610,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["enable", "terminal length 0"]
+begin = ["disable", "enable", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +623,7 @@ format = "qcow2"
 instructions = "Sign in and download the disk for virtual machines."
 ```
 
-`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `begin` should start by giving up the permissions, as `disable` does: this way it is known at once whether the learner has set a password that the application does not know. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
 
 Some devices do not have what UEFI needs to start, such as the CHR of MikroTik. Then their image also has `firmware = "bios"`. If you do not know, try the disk: without the right one, the console says nothing.
 
@@ -645,7 +645,7 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["enable", "terminal length 0"]
+begin = ["disable", "enable", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]

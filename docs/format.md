@@ -374,7 +374,7 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 
 - `resource` must be in `resources`. The application makes it with `properties` and calls it `name`, and with the same permissions that the learner has in the lab. With `aws`, it adds the tag `Name` if no property has that name.
 - `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
-- The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
+- The types of the services that manage keys or permissions must be refused, as `AWS::IAM::Role`: with one of them, a certification could do anything in the account. In `aws` they are those of `iam`, `sts`, `organizations`, `sso`, `sso-directory`, `identitystore`, `rolesanywhere` and `cloudformation`, whatever their capitals are. The validator warns about them in `resources` (`refused-resource`).
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
 A lab can have `cloud` and machines at the same time, for what is managed from a computer or joins both sides:

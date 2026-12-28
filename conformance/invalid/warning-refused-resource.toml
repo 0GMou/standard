@@ -1,0 +1,11 @@
+description = 'A lab in which the learner could make roles, which every application refuses.'
+
+[[changes]]
+file = "labs/account.toml"
+find = 'resources = ["AWS::EC2::VPC"]'
+replace = 'resources = ["AWS::EC2::VPC", "AWS::IAM::Role"]'
+
+[[expected]]
+code = "refused-resource"
+file = "labs/account.toml"
+line = 6

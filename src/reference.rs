@@ -180,6 +180,9 @@ fn value(nodes: &[Node]) -> String {
             .collect::<Vec<_>>()
             .join(", ");
     }
+    if let Some(only) = get("const") {
+        return format!("`{}`", plain(only));
+    }
     if let Some(kind) = get("x-text") {
         let list = get("type").is_some_and(|kind| kind == "array");
         let kind = if kind == "markdown" {
@@ -203,7 +206,8 @@ fn value(nodes: &[Node]) -> String {
             other => other.to_string(),
         },
         Some(kinds) => strings(kinds).collect::<Vec<_>>().join(" or "),
-        None => "integer or variable".to_string(),
+        None if get("x-range").is_some() => "integer or variable".to_string(),
+        None => unreachable!("every key says what it admits"),
     }
 }
 

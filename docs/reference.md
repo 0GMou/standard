@@ -288,7 +288,7 @@ Machines and networks. A lab can serve many scenarios.
 | `cpus.ideal` | integer | required | Amount to give when the computer has room for it. From 1 to 16777216. |
 | `cpus.minimum` | integer | required | Below this amount the lab must not start. From 1 to 16777216. |
 | `disk-gib` | integer | required | Largest size of the system disk. From 1 to 65536. |
-| `empty` | integer or variable |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. |
+| `empty` | `true` |  | Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it. |
 | `extra-disks` | list |  | Additional empty disks. The name that the system gives to each one, such as `/dev/sdb`, can be another one after it restarts: tell them apart by their size. Up to 100 items. |
 | `extra-disks[].size-gib` | integer | required | Size of the disk. From 1 to 65536. |
 | `id` | string | required | Identifier and host name. |

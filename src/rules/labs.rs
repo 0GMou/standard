@@ -1,6 +1,7 @@
 //! Images, machines and networks.
 
 use std::collections::BTreeSet;
+use std::net::IpAddr;
 
 use serde_json::Value;
 
@@ -245,7 +246,9 @@ fn lab_rules(
                 let arguments = [address, cidr];
                 diagnostics.push(lab.diagnostic(Code::InvalidAddress, &pointer, &arguments));
             }
-            if !addresses.insert((name, address)) {
+            // One of IPv6 can be written in several ways.
+            let written: Result<IpAddr, &str> = address.parse().map_err(|_| address);
+            if !addresses.insert((name, written)) {
                 diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
             }
         }

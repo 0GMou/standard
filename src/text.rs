@@ -124,15 +124,18 @@ pub fn visible(text: &str) -> String {
 }
 
 /// The names of the headings of a page, to which a link with `#` leads. Each one comes from its text:
-/// in lower case, only with its letters, digits, `-` and `_`, and with `-` for each space. One that is
-/// repeated is followed by `-1`, `-2`…
+/// in lower case, only with its letters, digits, `-` and `_`, and with `-` for each space. One that another
+/// heading already has is followed by `-1`, `-2`… until it is free.
 #[derive(Default)]
-pub struct Headings(BTreeMap<String, usize>);
+pub struct Headings {
+    /// The names already given, with the last number that has followed each one.
+    given: BTreeMap<String, usize>,
+}
 
 impl Headings {
     /// The name of the next heading, by its text without format.
     pub fn name(&mut self, text: &str) -> String {
-        let name: String = text
+        let own: String = text
             .to_lowercase()
             .chars()
             .filter_map(|c| match c {
@@ -141,12 +144,14 @@ impl Headings {
                 c => c.is_alphanumeric().then_some(c),
             })
             .collect();
-        let times = self.0.entry(name.clone()).or_default();
-        *times += 1;
-        match *times {
-            1 => name,
-            times => format!("{name}-{}", times - 1),
+        let mut name = own.clone();
+        while self.given.contains_key(&name) {
+            let last = self.given.entry(own.clone()).or_default();
+            *last += 1;
+            name = format!("{own}-{last}");
         }
+        self.given.insert(name.clone(), 0);
+        name
     }
 }
 
@@ -413,6 +418,19 @@ mod tests {
             "# Users & groups\n\n## The `/etc/passwd` file\n\n## Año_1\n\n## Año_1\n\n    # no\n";
         let expected = ["users--groups", "the-etcpasswd-file", "año_1", "año_1-1"];
         assert_eq!(headings(text), expected.map(String::from).into());
+    }
+
+    /// A link would lead to the wrong one.
+    #[test]
+    fn two_headings_never_have_the_same_name() {
+        for (texts, expected) in [
+            (["Step", "Step", "Step 1"], ["step", "step-1", "step-1-1"]),
+            (["Step 1", "Step", "Step"], ["step-1", "step", "step-2"]),
+            (["Step 1", "Step 1", "Step"], ["step-1", "step-1-1", "step"]),
+        ] {
+            let mut headings = Headings::default();
+            assert_eq!(texts.map(|text| headings.name(text)), expected);
+        }
     }
 
     #[test]

@@ -618,7 +618,7 @@ The result of a command. The command must not change the machine.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
-| `exit-code` | integer | `0` | Expected exit code. From -2147483648 to 4294967295. |
+| `exit-code` | integer | `0` | Expected exit code. A program ended by a signal gives 128 plus its number, as in a shell. In Windows, a code is the same with and without its sign. From -2147483648 to 4294967295. |
 | `kind` | `command` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `output-contains` | string |  | Text that must appear in the standard output. |

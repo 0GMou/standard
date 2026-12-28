@@ -397,7 +397,7 @@
         "machine": { "$ref": "#/$defs/machine" },
         "run": { "description": "Command for the shell of the machine.", "type": "string", "minLength": 1 },
         "as-learner": { "$ref": "#/$defs/asLearner" },
-        "exit-code": { "description": "Expected exit code.", "type": "integer", "minimum": -2147483648, "maximum": 4294967295, "default": 0 },
+        "exit-code": { "description": "Expected exit code. A program ended by a signal gives 128 plus its number, as in a shell. In Windows, a code is the same with and without its sign.", "type": "integer", "minimum": -2147483648, "maximum": 4294967295, "default": 0 },
         "output-equals": { "description": "Exact standard output, ignoring space at both ends.", "type": "string" },
         "output-contains": { "description": "Text that must appear in the standard output.", "type": "string", "minLength": 1 },
         "output-matches": { "description": "Regular expression that must match somewhere in the standard output.", "type": "string", "minLength": 1, "x-regex": true },

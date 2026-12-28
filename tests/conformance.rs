@@ -1,6 +1,7 @@
 //! Runs the conformance cases against this implementation.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -393,6 +394,24 @@ fn what_is_too_much_is_rejected_soon() {
     ];
     add(images.join("lessons/accounts.md"), &nested.concat());
     assert!(check(&images).certification.is_some());
+}
+
+/// Windows and Linux admit names that are not Unicode.
+#[test]
+fn a_folder_can_have_any_name() {
+    #[cfg(windows)]
+    let name: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[u16::from(b'x'), 0xd800]);
+    #[cfg(unix)]
+    let name: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'x', 0xff]);
+    let folder = workspace("any-name").join(name);
+    let run = |command: &str| {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_validator"));
+        let output = program.arg(command).arg(&folder).output().unwrap();
+        output.status.code()
+    };
+    assert_eq!(run("check"), Some(2));
+    assert_eq!(run("catalog"), Some(0));
+    assert_eq!(run("index"), Some(0));
 }
 
 #[test]

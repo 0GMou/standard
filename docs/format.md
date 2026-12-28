@@ -89,7 +89,7 @@ Texts are Markdown where the reference says so, and plain text elsewhere.
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
-- Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution or an explanation.
+- Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution, an explanation or an `advice`. That of an `advice` is given with the result.
 - The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that is repeated is followed by `-1`, `-2` and so on. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
@@ -203,6 +203,7 @@ Some labs need something that only the learner has, as the key of a subscription
 
 - Say which certification asks for it and what for, before asking for it, and do not make the lab without it.
 - Keep it in the key store of the system, never in a file, in a record or in the copies. If it is `secret`, it must hide it in everything that the steps write.
+- Take it without the spaces at its ends, and with at most 1024 bytes.
 - Give it only to the steps `run` and `script` of the labs that ask for it, and of their scenarios and exercises, as the environment variable `LEARNER_ID`, in capital letters and with `_` instead of `-`. It is never written in the text of a command, and the checks do not receive it.
 - Run `release` in the machines before deleting them, also when the lab could not be finished. If a step fails, the machines are deleted anyway, and the learner is told.
 
@@ -256,6 +257,8 @@ In Windows there is no file to write, because only the edition changes. The appl
 ```toml
 installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
 ```
+
+The name of an edition is written with letters without accents, digits, spaces and `( ) . , -`.
 
 The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
 
@@ -317,6 +320,7 @@ configuration = "show running-config"       # all that it needs to be again as i
 - A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
 - Only `run` works in the steps, and only `command` in the checks.
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
+- A device has no environment variables, so its steps do not receive those of the machines (`MACHINE_`) nor those of the learner (`LEARNER_`).
 - The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
 - An image without `shell` can be in a lab, but no exercise can prepare or check it.
 
@@ -377,7 +381,7 @@ An image of a provider can have a larger disk than the one that a machine asks f
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. The copy of a `file` belongs to the administrator, or to the learner with `as-learner`, unless `owner` says another thing. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
@@ -419,7 +423,7 @@ timeout-seconds = 600
 - `clean` are the machines that are checked as the exercise gave them, after its `prepare`. The others stay as the learner left them, so what the learner made has to be in one of those (`nothing-kept`).
 - `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
 - With `reboot = true`, the restart goes after `apply`.
-- After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+- After the check, the learner gets back every machine as they left it. In a container and in a cloud, those of `clean` start again without the programs that the learner had running, and the others are not touched. Their sessions can end, so the application must tell them.
 
 They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
 
@@ -469,6 +473,8 @@ An objective needs all its checks to pass. A check must not change the machine.
 
 - A check of the final state looks at how the machine is, without caring how the learner did it. It is every kind except `procedure`.
 - `procedure` looks at which programs were used. An objective can combine both.
+- A program ended by a signal has the exit code 128 plus its number, as in a shell: 137 when the signal is 9.
+- In a check `file` of a link, `type` and `target` are those of the link itself, and its owner, its permissions and its content are those of what it leads to.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
 

@@ -64,7 +64,7 @@
     "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" },
     "keep-prepared": { "description": "Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long.", "type": "boolean", "default": false },
     "learner-data": {
-      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`.",
+      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`, except in a device, which has no environment variables.",
       "type": "array",
       "default": [],
       "uniqueItems": true,

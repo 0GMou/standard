@@ -154,7 +154,7 @@
           "additionalProperties": false,
           "properties": {
             "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
-            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$", "x-example": "Windows Server 2025 Standard (Desktop Experience)" } },
+            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. They are written with letters without accents, digits, spaces and `( ) . , -`. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$", "x-example": "Windows Server 2025 Standard (Desktop Experience)" } },
             "language": { "description": "Language of that installer. `en-US` when it is omitted.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z]{4})?-[A-Z]{2}$", "x-example": "es-ES" },
             "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "maximum": 2048, "default": 20 }
           }

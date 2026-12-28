@@ -71,7 +71,7 @@
       }
     },
     "learner-data": {
-      "description": "What the learner has to give to some lab, such as the key of a subscription.",
+      "description": "What the learner has to give to some lab, such as the key of a subscription. It has no spaces at its ends, and at most 1024 bytes.",
       "type": "array",
       "maxItems": 100,
       "default": [],

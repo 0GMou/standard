@@ -174,6 +174,8 @@ A network with `kind = "link"` is only the cable between its machines: it has no
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
+The page of a network device is asked from another machine of its network in which the learner enters, in the `address` that the lab gives to the device. If there is none, the application must say so.
+
 ### Empty machines
 
 A machine with `empty = true` has no `image`: nothing is installed in it. It is for the exercises in which the learner prepares what installs others by the network.

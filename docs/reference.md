@@ -264,7 +264,7 @@ Machines and networks. A lab can serve many scenarios.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `cloud` | table |  | Isolated space in the learner's own cloud account. |
-| `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
+| `cloud.permissions` | list of text | required | What the lab needs to manage, shown to the learner before installing. Translatable. |
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | `aws` | required | Cloud provider. |
 | `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. |
@@ -525,7 +525,7 @@ What a catalog offers, for the applications to show it before downloading anythi
 | `modules` | list | required | Parts of the application that it needs, sorted. |
 | `standard` | string | required | Version of the standard for which it is written. An application looks at it before anything else. |
 | `title` | string | required | Name on the card. |
-| `translations` | table | required | The `title` and the `description` in each language to which it is translated. |
+| `translations` | table | required | The texts that are shown before installing, in each language to which it is translated. |
 | `version` | string | required | Version of its content. |
 
 ### File of the index
@@ -564,6 +564,29 @@ What a catalog offers, for the applications to show it before downloading anythi
 | `nested-virtualization` | boolean | required | Whether any machine makes others inside it. |
 | `providers` | list | required | Environments that can run all its machines, sorted. |
 | `title` | string | required | Its name. |
+
+### Translated image of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `notice` | string |  | The `notice` of its `license`, if it is translated. |
+| `title` | string |  | Its name, if it is translated. |
+
+### Translated lab of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `permissions` | list |  | The `permissions` of its `cloud`, if they are translated. |
+| `title` | string |  | Its name, if it is translated. |
+
+### Translation of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `description` | string | required | Translated description. |
+| `images` | table | required | The images that have something translated, by their id. |
+| `labs` | table | required | The labs that have something translated, by their id. |
+| `title` | string | required | Translated name. |
 
 ## Steps and checks
 

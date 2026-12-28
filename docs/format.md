@@ -339,7 +339,7 @@ node = "iol-xe"
 
 ### Cloud
 
-`cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing.
+`cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing, in the language of the learner if they are translated.
 
 `resources` lists the types of resources that the exercises make. The application only lets the learner make those, and it deletes everything of those types that appears in the space. Whoever writes the certification must list everything that an exercise needs, and only types that can be listed and deleted.
 
@@ -608,13 +608,13 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 | `index.json` | Generated with `validator index` |
 | `certifications/<id>/` | One certification per folder, named after its id |
 
-The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
+The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions, and their texts in each language to which they are translated. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
 
 - Its `standard` is only that of `catalog.toml`. What an application can read is decided by the one of each certification, so a catalog can have some for a new version without hiding the others.
 - A later version can add keys to it. An application ignores those that it does not know, and those that start with `x-`.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.
-- What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions.
+- What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions, also as they are translated.
 - An entry that an application cannot read does not leave the learner without the others.
 - A certification is identified by the address of its catalog and its id. Two catalogs can use the same id.
 

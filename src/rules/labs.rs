@@ -210,6 +210,13 @@ fn lab_rules(
                 diagnostics.push(lab.diagnostic(Code::IdealBelowMinimum, &pointer, &[]));
             }
         }
+        if let Some(size) = installed_size(certification, machine)
+            && machine["disk-gib"].as_u64() < Some(size)
+        {
+            let pointer = format!("/machines/{index}/disk-gib");
+            let limit = format!("disk-gib >= {size}");
+            diagnostics.push(lab.diagnostic(Code::OutOfRange, &pointer, &[&limit]));
+        }
         if machine["learner-access"] == false && !list(&machine["pages"]).is_empty() {
             let pointer = format!("/machines/{index}/pages");
             let keys = ["`pages`, `learner-access = false`"];
@@ -281,6 +288,15 @@ fn lab_rules(
     if providers(certification, id).is_empty() {
         diagnostics.push(lab.diagnostic(Code::NoCommonProvider, "", &[]));
     }
+}
+
+/// Size of the largest disk in which the application installs the image of a machine. No system can go
+/// into a smaller one afterwards.
+fn installed_size(certification: &Certification, machine: &Value) -> Option<u64> {
+    let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
+    let sources = list(&image.value["sources"]).iter();
+    let sizes = sources.filter_map(|source| source["installation"]["disk-gib"].as_u64());
+    sizes.max()
 }
 
 fn has_variables(text: &str) -> bool {

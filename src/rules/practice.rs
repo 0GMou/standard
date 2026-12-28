@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use super::labs::EMPTY;
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
 use super::{labs, questions, too_long};
@@ -43,8 +44,30 @@ pub fn check<'a>(
             place.objectives(&values, expressions, diagnostics);
         }
         place.consoles(lab, diagnostics);
+        tool_limits(certification, exercise, [lab], diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
+    }
+}
+
+/// A limit for the programs of some labs in which it can never be known whether they are used.
+pub fn tool_limits<'a>(
+    certification: &Certification,
+    document: &Document,
+    labs: impl IntoIterator<Item = &'a str>,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    if list(&document.value["tool-limits"]).is_empty() {
+        return;
+    }
+    let systems = labs
+        .into_iter()
+        .map(|lab| labs::without_record(certification, lab));
+    let systems: Option<Vec<_>> = systems.collect();
+    if let Some([system, ..]) = systems.as_deref() {
+        let arguments = ["tool-limits", system];
+        let problem = Code::UnsupportedBySystem;
+        diagnostics.push(document.diagnostic(problem, "/tool-limits", &arguments));
     }
 }
 
@@ -101,9 +124,6 @@ impl<'a> Sizes<'a> {
     }
 }
 
-/// What takes the place of the system in a machine that has none.
-pub const EMPTY: &str = "empty";
-
 /// A document whose steps or checks act on the machines of a lab.
 struct Place<'a> {
     certification: &'a Certification,
@@ -157,13 +177,7 @@ impl<'a> Place<'a> {
                 }
             },
         };
-        if machine["empty"] == true {
-            return Some(EMPTY);
-        }
-        let image = self
-            .certification
-            .get(Kind::Image, machine["image"].as_str()?)?;
-        image.value["os"].as_str()
+        labs::system(self.certification, machine)
     }
 
     /// Keys and scripts that the system of the machine does not support.
@@ -210,7 +224,7 @@ impl<'a> Place<'a> {
                 report("restart");
             }
             if let Some(kind) = action["kind"].as_str()
-                && !matches!(kind, "command" | "procedure")
+                && kind != "command"
             {
                 report(kind);
             }
@@ -280,10 +294,9 @@ impl<'a> Place<'a> {
         self.known("console", diagnostics);
         for (index, id) in strings(&self.document.value["console"]).enumerate() {
             let machine = self.machines.iter().find(|machine| machine["id"] == id);
-            let image = machine.and_then(|machine| machine["image"].as_str());
-            let image = image.and_then(|image| self.certification.get(Kind::Image, image));
-            let system = image.and_then(|image| image.value["os"].as_str());
-            if let Some(system) = system.filter(|system| *system != "linux") {
+            let system = machine.and_then(|machine| labs::system(self.certification, machine));
+            // That an empty one has nothing to start is already known.
+            if let Some(system) = system.filter(|system| !["linux", EMPTY].contains(system)) {
                 let pointer = format!("/console/{index}");
                 diagnostics.push(self.document.diagnostic(
                     Code::UnsupportedBySystem,

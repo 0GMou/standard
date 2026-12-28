@@ -661,8 +661,9 @@ node = "iol-xe"
 - `node` is `iol-xe` for a router and `ioll2-xe` for a switch. Every other device of CML has its own name, in its list of node definitions.
 - All the machines of the lab have to be in CML. A computer can be `alpine`, with its own `shell`.
 - To go back, only what `configuration` writes is kept. Put `vtp mode transparent` in the `prepare` of each switch, so that its VLANs are there.
-- Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack.
+- Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack, so it joins two and no more.
 - The names of the cards are those of the device: the first one of `iol-xe` is `Ethernet0/0`.
+- Nobody records what is written in a device. Check what it has with `command`, because there is no `procedure` for it, nor `tool-limits` if the lab only has devices.
 
 ### Practices that change each time
 

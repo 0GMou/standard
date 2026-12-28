@@ -143,16 +143,6 @@ fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
 fn entry(certification: &Certification, folder: &str) -> Result<Value, String> {
     let resolved = resolution::resolve(certification, None);
     let manifest = &resolved["certification"];
-    let translations: Map<_, _> = certification
-        .translations
-        .keys()
-        .map(|language| {
-            let translated = resolution::resolve(certification, Some(language));
-            let card = &translated["certification"];
-            let texts = json!({ "title": card["title"], "description": card["description"] });
-            (language.clone(), texts)
-        })
-        .collect();
     let needs = needs(&resolved);
     Ok(json!({
         "id": manifest["id"],
@@ -164,12 +154,55 @@ fn entry(certification: &Certification, folder: &str) -> Result<Value, String> {
         "description": manifest["description"],
         "image": manifest["image"],
         "license": manifest["license"],
-        "translations": translations,
+        "translations": translations(certification),
         "modules": resolved["modules"],
         "labs": needs["labs"],
         "images": needs["images"],
         "files": files(certification)?,
     }))
+}
+
+/// The texts that the index has in each language to which a certification is translated. As with what it
+/// asks for, an application can know with them whether the index told the truth.
+pub fn translations(certification: &Certification) -> Value {
+    let original = resolution::resolve(certification, None);
+    let languages = certification.translations.keys();
+    let translations: Map<_, _> = languages
+        .map(|language| {
+            let translated = resolution::resolve(certification, Some(language));
+            let card = &translated["certification"];
+            let texts = json!({
+                "title": card["title"],
+                "description": card["description"],
+                "labs": changed(&original["labs"], &translated["labs"], &LAB_TEXTS),
+                "images": changed(&original["images"], &translated["images"], &IMAGE_TEXTS),
+            });
+            (language.clone(), texts)
+        })
+        .collect();
+    translations.into()
+}
+
+/// What is shown of a lab before installing it, by its name in the index and its place in the lab.
+const LAB_TEXTS: [(&str, &str); 2] = [("title", "/title"), ("permissions", "/cloud/permissions")];
+/// The same of an image.
+const IMAGE_TEXTS: [(&str, &str); 2] = [("title", "/title"), ("notice", "/license/notice")];
+
+/// The texts that say something else in another language, by the id of what has them.
+fn changed(original: &Value, translated: &Value, texts: &[(&str, &str)]) -> Value {
+    let mut all = Map::new();
+    for (id, translated) in translated.as_object().into_iter().flatten() {
+        let changed = texts.iter().filter_map(|(name, place)| {
+            let text = translated.pointer(place)?;
+            let is_same = original[id].pointer(place) == Some(text);
+            (!is_same).then(|| (name.to_string(), text.clone()))
+        });
+        let changed: Map<_, _> = changed.collect();
+        if !changed.is_empty() {
+            all.insert(id.clone(), changed.into());
+        }
+    }
+    all.into()
 }
 
 /// What the labs and the images of a resolved certification ask for, as the index says it. After
@@ -269,6 +302,12 @@ mod tests {
         let index: Value = serde_json::from_str(&index).unwrap();
         let entry = &index["certifications"][0];
         assert!(entry["labs"].as_array().is_some_and(|labs| labs.len() > 1));
+        let translated = &entry["translations"]["es"];
+        let permissions = json!(["Crear y borrar redes"]);
+        assert_eq!(translated["labs"]["bridge"]["permissions"], permissions);
+        assert_eq!(translated["labs"].get("office"), None);
+        let notice = &translated["images"]["windows"]["notice"];
+        assert_eq!(notice, "Deja de funcionar a los 180 días.");
 
         assert!(structure::problems("index", &index).is_empty());
         let mut unknown = Vec::new();

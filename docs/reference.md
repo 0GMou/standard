@@ -19,7 +19,7 @@ Identity of the certification and its blocks.
 | `id` | string | required | Permanent identifier. Changing it creates a different certification. |
 | `image` | reference to asset | required | Image on the catalog card, inside assets/. |
 | `language` | string | required | Language in which the certification is written, such as `en` or `pt-BR`. |
-| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. Up to 100 items. |
+| `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. It has no spaces at its ends, and at most 1024 bytes. Up to 100 items. |
 | `learner-data[].id` | string | required | Identifier used by the labs. |
 | `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
 | `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
@@ -122,7 +122,7 @@ A practical exercise.
 | --- | --- | --- | --- |
 | `apply` | list |  | Steps that run what the learner has made, such as a playbook, before each check. If one fails, no objective is achieved. Up to 1000 items. |
 | `block` | reference to block | required | Block it belongs to, as declared in certification.toml. |
-| `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check. |
+| `clean` | list |  | Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check, in a container and in a cloud without the programs that they had running. |
 | `console` | list |  | Machines with Linux of which the learner only has the console during this exercise, to see and change how they start: a root password that nobody knows, or a system that does not start. After `prepare` they are turned off and on, and nobody waits for them. They are always restarted before checking, and one that does not answer then fails its objectives. |
 | `covers` | list |  | Points of the `syllabus` of certification.toml on which it works. Up to 1000 items. |
 | `credentials` | list |  | Users and passwords that this exercise makes the learner give to a network device. The application needs them to go on entering in its console. |
@@ -141,7 +141,7 @@ A practical exercise.
 | `minutes` | integer |  | Estimated time. From 1 to 10080. |
 | `objectives` | list | required | What is graded. Up to 100 items. |
 | `objectives[].accepted` | list of text |  | What the learner has to find out and write in the application, compared as the answers of a `text` question. With `checks` too, both are needed. Up to 100 items. Translatable. |
-| `objectives[].advice` | Markdown |  | What to review when it is not achieved. It is shown with the reasons, so it can be about the solution. Translatable. |
+| `objectives[].advice` | Markdown |  | What to review when it is not achieved. It is shown with the reasons, so it can be about the solution. A file that is only linked from here is given with the result, and not during an exam. Translatable. |
 | `objectives[].case-sensitive` | boolean |  | Whether `accepted` distinguishes upper and lower case. |
 | `objectives[].checks` | list |  | Checks that must all pass. Up to 1000 items. |
 | `objectives[].id` | string | required | Identifier, unique in the exercise. |
@@ -264,17 +264,17 @@ Machines and networks. A lab can serve many scenarios.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `cloud` | table |  | Isolated space in the learner's own cloud account. |
-| `cloud.permissions` | list | required | What the lab needs to manage, shown to the learner before installing. |
+| `cloud.permissions` | list of text | required | What the lab needs to manage, shown to the learner before installing. Translatable. |
 | `cloud.resources` | list | required | Types of resources that the exercises make, as the provider calls them. The application only lets the learner make these, and deletes them with the lab. |
 | `cloud.service` | `aws` | required | Cloud provider. |
 | `keep-prepared` | boolean | `false` | Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long. |
-| `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`. |
+| `learner-data` | list |  | What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`, except in a device, which has no environment variables. |
 | `machines` | list |  | Machines of the lab. Up to 100 items. |
 | `networks` | list |  | Private networks of the lab. Up to 100 items. |
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
 | `networks[].id` | string | required | Identifier used by the machines. |
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
-| `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. |
+| `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, which joins two cards at most, and whoever uses the machines gives the addresses. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. Up to 1000 items. |
 | `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Up to 1000 items. |
 | `title` | text | required | Visible name. Translatable. |
@@ -329,7 +329,7 @@ A system image for the machines of the labs.
 | `license.notice` | Markdown | required | What the learner must know or do. Translatable. |
 | `license.online-activation` | boolean | `false` | Whether it needs internet to activate. |
 | `license.url` | string | required | Official conditions. |
-| `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks. |
+| `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` checks. |
 | `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. |
 | `shell.answers` | list |  | What it can ask before it waits for a command, such as whether to follow an assistant in its first start. |
 | `shell.answers[].when` | string | required | Regular expression of the question, in its last line. |
@@ -395,7 +395,7 @@ A disk, or an installer, that the learner gets and gives to the application, bec
 | `id` | string | required | Identifier, unique in the image. The translations need it. |
 | `installation` | table |  | How the application installs the system by itself. It only goes with `format = "iso"`. Has exactly one of `kickstart`, in a `linux` image with `cloud-init`, or `editions`, in a `windows` one with `windows-unattend`. |
 | `installation.disk-gib` | integer | `20` | Size of the disk in which it is installed. A machine can have a larger one. From 1 to 2048. |
-| `installation.editions` | list |  | Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`. |
+| `installation.editions` | list |  | Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. They are written with letters without accents, digits, spaces and `( ) . , -`. It needs `disk-gib`. |
 | `installation.kickstart` | reference to file |  | Answers for the installer of the systems of the Red Hat family, inside files/. |
 | `installation.language` | string |  | Language of that installer. `en-US` when it is omitted. |
 | `instructions` | Markdown | required | How to get it. Translatable. |
@@ -525,7 +525,7 @@ What a catalog offers, for the applications to show it before downloading anythi
 | `modules` | list | required | Parts of the application that it needs, sorted. |
 | `standard` | string | required | Version of the standard for which it is written. An application looks at it before anything else. |
 | `title` | string | required | Name on the card. |
-| `translations` | table | required | The `title` and the `description` in each language to which it is translated. |
+| `translations` | table | required | The texts that are shown before installing, in each language to which it is translated. |
 | `version` | string | required | Version of its content. |
 
 ### File of the index
@@ -565,6 +565,29 @@ What a catalog offers, for the applications to show it before downloading anythi
 | `providers` | list | required | Environments that can run all its machines, sorted. |
 | `title` | string | required | Its name. |
 
+### Translated image of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `notice` | string |  | The `notice` of its `license`, if it is translated. |
+| `title` | string |  | Its name, if it is translated. |
+
+### Translated lab of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `permissions` | list |  | The `permissions` of its `cloud`, if they are translated. |
+| `title` | string |  | Its name, if it is translated. |
+
+### Translation of the index
+
+| Key | Value | Default | Meaning |
+| --- | --- | --- | --- |
+| `description` | string | required | Translated description. |
+| `images` | table | required | The images that have something translated, by their id. |
+| `labs` | table | required | The labs that have something translated, by their id. |
+| `title` | string | required | Translated name. |
+
 ## Steps and checks
 
 ### Step
@@ -579,7 +602,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
-| `owner` | string |  | Owner of the copied file. Only for `linux` machines. |
+| `owner` | string |  | Owner of the copied file. When it is omitted, the learner with `as-learner`, and the administrator without it. Only for `linux` machines. |
 | `properties` | table |  | Properties of `resource`, as the provider calls them. |
 | `resource` | string |  | Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab. |
 | `restart` | boolean | `false` | Restart the machine when the step ends, and wait until it answers. Only what asks for it needs it, such as a new domain. |
@@ -618,7 +641,7 @@ The result of a command. The command must not change the machine.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
-| `exit-code` | integer | `0` | Expected exit code. From -2147483648 to 4294967295. |
+| `exit-code` | integer | `0` | Expected exit code. That of a program ended by a signal is 128 plus its number. From -2147483648 to 4294967295. |
 | `kind` | `command` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `output-contains` | string |  | Text that must appear in the standard output. |
@@ -630,7 +653,7 @@ The result of a command. The command must not change the machine.
 
 ### Check `file`
 
-A file, directory or link. Every declared property must match.
+A file, directory or link. Every declared property must match. The `type` and the `target` of a link are its own, and its owner, its permissions and its content are those of what it leads to.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
@@ -773,6 +796,7 @@ A local user account.
 | `no-room` | … has … addresses for machines, and … are connected to it. |
 | `invalid-address` | … is not an address of the network …. |
 | `duplicate-address` | Another machine already has the address …. |
+| `too-many-ends` | The cable … already joins two cards, and it has no more ends. Put a network device in the middle, or use a network with `kind = "ip"`. |
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |

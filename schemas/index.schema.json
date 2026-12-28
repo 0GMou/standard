@@ -31,21 +31,41 @@
         "image": { "description": "Image on the card. It is one of `files`.", "type": "string" },
         "license": { "description": "License of the content.", "$ref": "certification.schema.json#/properties/license" },
         "translations": {
-          "description": "The `title` and the `description` in each language to which it is translated.",
+          "description": "The texts that are shown before installing, in each language to which it is translated.",
           "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "required": ["title", "description"],
-            "properties": {
-              "title": { "description": "Translated name.", "type": "string" },
-              "description": { "description": "Translated description.", "type": "string" }
-            }
-          }
+          "additionalProperties": { "$ref": "#/$defs/translation" }
         },
         "modules": { "description": "Parts of the application that it needs, sorted.", "type": "array", "items": { "type": "string" } },
         "labs": { "description": "What each lab asks for.", "type": "array", "items": { "$ref": "#/$defs/lab" } },
         "images": { "description": "The systems that its labs use.", "type": "array", "items": { "$ref": "#/$defs/image" } },
         "files": { "description": "All its files, sorted by path.", "type": "array", "items": { "$ref": "#/$defs/file" } }
+      }
+    },
+    "translation": {
+      "title": "Translation of the index",
+      "type": "object",
+      "required": ["title", "description", "labs", "images"],
+      "properties": {
+        "title": { "description": "Translated name.", "type": "string" },
+        "description": { "description": "Translated description.", "type": "string" },
+        "labs": { "description": "The labs that have something translated, by their id.", "type": "object", "additionalProperties": { "$ref": "#/$defs/translatedLab" } },
+        "images": { "description": "The images that have something translated, by their id.", "type": "object", "additionalProperties": { "$ref": "#/$defs/translatedImage" } }
+      }
+    },
+    "translatedLab": {
+      "title": "Translated lab of the index",
+      "type": "object",
+      "properties": {
+        "title": { "description": "Its name, if it is translated.", "type": "string" },
+        "permissions": { "description": "The `permissions` of its `cloud`, if they are translated.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "translatedImage": {
+      "title": "Translated image of the index",
+      "type": "object",
+      "properties": {
+        "title": { "description": "Its name, if it is translated.", "type": "string" },
+        "notice": { "description": "The `notice` of its `license`, if it is translated.", "type": "string" }
       }
     },
     "lab": {

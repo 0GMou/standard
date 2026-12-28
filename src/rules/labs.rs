@@ -1,10 +1,10 @@
 //! Images, machines and networks.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::net::IpAddr;
 
 use serde_json::Value;
 
-use super::practice::EMPTY;
 use super::values::Values;
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
@@ -201,6 +201,7 @@ fn lab_rules(
 ) {
     let networks = list(&lab.value["networks"]);
     let mut addresses = BTreeSet::new();
+    let mut ends: BTreeMap<&str, usize> = BTreeMap::new();
     for (index, machine) in list(&lab.value["machines"]).iter().enumerate() {
         for amount in ["cpus", "memory-mib"] {
             let value = &machine[amount];
@@ -231,11 +232,18 @@ fn lab_rules(
                 ));
                 continue;
             };
+            let is_link = network["kind"] == "link";
+            let cards = ends.entry(name).or_default();
+            *cards += 1;
+            if is_link && *cards > 2 {
+                let pointer = format!("{pointer}/network");
+                diagnostics.push(lab.diagnostic(Code::TooManyEnds, &pointer, &[name]));
+            }
             let Some(address) = interface["address"].as_str() else {
                 continue;
             };
             let pointer = format!("{pointer}/address");
-            if network["kind"] == "link" {
+            if is_link {
                 let keys = ["`address`, `kind = \"link\"`"];
                 diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
                 continue;
@@ -245,7 +253,9 @@ fn lab_rules(
                 let arguments = [address, cidr];
                 diagnostics.push(lab.diagnostic(Code::InvalidAddress, &pointer, &arguments));
             }
-            if !addresses.insert((name, address)) {
+            // One of IPv6 can be written in several ways.
+            let written: Result<IpAddr, &str> = address.parse().map_err(|_| address);
+            if !addresses.insert((name, written)) {
                 diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
             }
         }
@@ -297,6 +307,27 @@ fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
                 .all(|value| value.as_str().is_some_and(is_inside)),
             _ => false,
         })
+}
+
+/// What takes the place of the system in a machine that has none.
+pub const EMPTY: &str = "empty";
+
+/// System of a machine.
+pub fn system<'a>(certification: &'a Certification, machine: &Value) -> Option<&'a str> {
+    if machine["empty"] == true {
+        return Some(EMPTY);
+    }
+    let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
+    image.value["os"].as_str()
+}
+
+/// The system of a lab, when no machine of it can say which programs the learner uses.
+pub fn without_record<'a>(certification: &'a Certification, lab: &str) -> Option<&'a str> {
+    let machines = certification.machines(lab).iter();
+    let mut systems = machines.filter_map(|machine| system(certification, machine));
+    let first = systems.next()?;
+    let has_none = |system: &str| system == "other" || system == EMPTY;
+    (has_none(first) && systems.all(has_none)).then_some(first)
 }
 
 /// Environments that can run every machine of a lab. A cloud one carries its service.

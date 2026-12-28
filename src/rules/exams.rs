@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::labs::providers;
 use super::order::Place;
+use super::practice::tool_limits;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -21,6 +22,8 @@ pub fn check(
         pass_mark(exam, diagnostics);
         sections(certification, exam, diagnostics);
         internet(certification, exam, diagnostics);
+        let labs = labs(certification, exam);
+        tool_limits(certification, exam, labs, diagnostics);
         let Some(ladder) = ladder else {
             continue;
         };
@@ -290,6 +293,16 @@ fn draws(
     }
 }
 
+/// The labs of the exercises that can come out in an exam.
+fn labs<'a>(certification: &'a Certification, exam: &Document) -> BTreeSet<&'a str> {
+    let sections = list(&exam.value["sections"]).iter();
+    let exercises = sections.flat_map(|section| strings(&section["exercises"]));
+    exercises
+        .filter_map(|id| certification.get(Kind::Exercise, id))
+        .filter_map(|exercise| certification.lab_of(&exercise.value))
+        .collect()
+}
+
 /// How many questions a section can give. Those of a case count as one.
 fn questions(certification: &Certification, section: &Value) -> u64 {
     let sets = strings(&section["questions"]).filter_map(|id| {
@@ -310,19 +323,13 @@ fn internet(certification: &Certification, exam: &Document, diagnostics: &mut Ve
         return;
     }
     let mut needed = BTreeSet::new();
-    for section in list(&exam.value["sections"]) {
-        for id in strings(&section["exercises"]) {
-            let lab = certification
-                .get(Kind::Exercise, id)
-                .and_then(|exercise| certification.lab_of(&exercise.value));
-            let Some(lab) = lab else { continue };
-            let has_cloud = certification
-                .get(Kind::Lab, lab)
-                .is_some_and(|lab| lab.value.get("cloud").is_some());
-            let providers = providers(certification, lab);
-            if has_cloud || providers.iter().all(|name| name.starts_with("cloud:")) {
-                needed.insert(Kind::Lab.path(lab));
-            }
+    for lab in labs(certification, exam) {
+        let has_cloud = certification
+            .get(Kind::Lab, lab)
+            .is_some_and(|lab| lab.value.get("cloud").is_some());
+        let providers = providers(certification, lab);
+        if has_cloud || providers.iter().all(|name| name.starts_with("cloud:")) {
+            needed.insert(Kind::Lab.path(lab));
         }
     }
     if internet == "computer-offline" {

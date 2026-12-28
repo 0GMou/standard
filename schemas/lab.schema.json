@@ -21,7 +21,7 @@
         "additionalProperties": false,
         "properties": {
           "id": { "description": "Identifier used by the machines.", "$ref": "common.schema.json#/$defs/hostId" },
-          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
+          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, which joins two cards at most, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
           "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`.", "type": "string", "minLength": 1 },
           "internet": { "description": "Whether its machines can reach the internet. Only with `ip`.", "type": "boolean" }
         },
@@ -49,6 +49,7 @@
           "description": "What the lab needs to manage, shown to the learner before installing.",
           "type": "array",
           "minItems": 1,
+          "x-text": "plain",
           "items": { "type": "string", "minLength": 1 }
         },
         "resources": {
@@ -63,7 +64,7 @@
     "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" },
     "keep-prepared": { "description": "Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long.", "type": "boolean", "default": false },
     "learner-data": {
-      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`.",
+      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`, except in a device, which has no environment variables.",
       "type": "array",
       "default": [],
       "uniqueItems": true,

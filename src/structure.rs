@@ -204,8 +204,37 @@ fn list(values: &[Value]) -> String {
     values.iter().map(shown).collect::<Vec<_>>().join(", ")
 }
 
+/// Where a value has the character with which the systems end a text, also in its keys.
+fn null_characters(pointer: &str, value: &Value, action: &mut dyn FnMut(&str)) {
+    match value {
+        Value::String(text) if text.contains('\0') => action(pointer),
+        Value::Object(entries) => {
+            for (key, value) in entries {
+                let pointer = join(pointer, key);
+                match key.contains('\0') {
+                    true => action(&pointer),
+                    false => null_characters(&pointer, value, action),
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (index, value) in items.iter().enumerate() {
+                null_characters(&join(pointer, &index.to_string()), value, action);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn found(node: Node, value: &Value) -> Vec<Problem> {
     let mut problems = Vec::new();
+    null_characters("", value, &mut |pointer| {
+        problems.push(Problem {
+            code: Code::NullCharacter,
+            pointer: pointer.to_string(),
+            arguments: Vec::new(),
+        });
+    });
     node.check(value, &mut |pointer, value, fault| {
         let (code, arguments) = explain(pointer, value, fault);
         problems.push(Problem {

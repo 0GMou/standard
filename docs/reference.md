@@ -765,6 +765,7 @@ A local user account.
 | `unsafe-path` | Links and names that do not work on every system are not allowed. Use lower case letters, digits, hyphens and dots. |
 | `file-too-large` | The file is larger than … MiB. |
 | `unreadable-text` | The file is not text in UTF-8. |
+| `null-character` | The character U+0000 cannot be in a text: no system admits it in a command or in a path. |
 | `unsupported-standard` | It is written for version … of the standard, and this validator understands …. |
 | `toml-syntax` | The file is not valid TOML: …. |
 | `missing-key` | … is missing. |

@@ -300,6 +300,9 @@ fn texts(
         for problem in markdown(certification, text, place, used) {
             report(problem.code, problem.offset, &[&problem.detail]);
         }
+        if let Some(offset) = text.find('\0') {
+            report(Code::NullCharacter, offset, &[]);
+        }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
             report(Code::MisplacedVariable, offset, &[written]);

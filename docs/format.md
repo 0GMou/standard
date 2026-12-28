@@ -10,7 +10,7 @@ This document says what a certification means. The keys of each file are in the 
 - Each thing is defined once and reused by its id.
 - Nothing declares which parts of the application are needed. They follow from the content.
 - The keys that start with `x-` belong to the author and their tools, in any table with known keys. Applications ignore them, whatever they have.
-- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
+- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML. Neither of them can have the character U+0000 (`null-character`).
 
 ## Folder
 

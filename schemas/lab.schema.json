@@ -21,7 +21,7 @@
         "additionalProperties": false,
         "properties": {
           "id": { "description": "Identifier used by the machines.", "$ref": "common.schema.json#/$defs/hostId" },
-          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
+          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, which joins two cards at most, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
           "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`.", "type": "string", "minLength": 1 },
           "internet": { "description": "Whether its machines can reach the internet. Only with `ip`.", "type": "boolean" }
         },

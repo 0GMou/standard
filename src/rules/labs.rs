@@ -1,6 +1,6 @@
 //! Images, machines and networks.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
 
 use serde_json::Value;
@@ -202,6 +202,7 @@ fn lab_rules(
 ) {
     let networks = list(&lab.value["networks"]);
     let mut addresses = BTreeSet::new();
+    let mut ends: BTreeMap<&str, usize> = BTreeMap::new();
     for (index, machine) in list(&lab.value["machines"]).iter().enumerate() {
         for amount in ["cpus", "memory-mib"] {
             let value = &machine[amount];
@@ -232,11 +233,18 @@ fn lab_rules(
                 ));
                 continue;
             };
+            let is_link = network["kind"] == "link";
+            let cards = ends.entry(name).or_default();
+            *cards += 1;
+            if is_link && *cards > 2 {
+                let pointer = format!("{pointer}/network");
+                diagnostics.push(lab.diagnostic(Code::TooManyEnds, &pointer, &[name]));
+            }
             let Some(address) = interface["address"].as_str() else {
                 continue;
             };
             let pointer = format!("{pointer}/address");
-            if network["kind"] == "link" {
+            if is_link {
                 let keys = ["`address`, `kind = \"link\"`"];
                 diagnostics.push(lab.diagnostic(Code::ConflictingKeys, &pointer, &keys));
                 continue;

@@ -274,7 +274,7 @@ Machines and networks. A lab can serve many scenarios.
 | `networks[].cidr` | string |  | Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`. |
 | `networks[].id` | string | required | Identifier used by the machines. |
 | `networks[].internet` | boolean |  | Whether its machines can reach the internet. Only with `ip`. |
-| `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses. |
+| `networks[].kind` | `ip`, `link` | `ip` | `ip`: the application gives an address to each machine. `link`: only the cable, which joins two cards at most, and whoever uses the machines gives the addresses. |
 | `prepare` | list |  | Steps that leave the lab ready for any scenario. Up to 1000 items. |
 | `release` | list |  | Steps before the machines are deleted, to give back what they have outside, such as a registration. Up to 1000 items. |
 | `title` | text | required | Visible name. Translatable. |
@@ -773,6 +773,7 @@ A local user account.
 | `no-room` | … has … addresses for machines, and … are connected to it. |
 | `invalid-address` | … is not an address of the network …. |
 | `duplicate-address` | Another machine already has the address …. |
+| `too-many-ends` | The cable … already joins two cards, and it has no more ends. Put a network device in the middle, or use a network with `kind = "ip"`. |
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
 | `no-common-provider` | No environment can run all the machines of this lab. |

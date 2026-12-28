@@ -1,0 +1,11 @@
+description = 'A cable between three machines.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '{ network = "lan", address = "{{var.client-ip}}" }'
+replace = '{ network = "lan", address = "{{var.client-ip}}" }, { network = "cable" }'
+
+[[expected]]
+code = "too-many-ends"
+file = "labs/office.toml"
+line = 53

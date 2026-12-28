@@ -288,7 +288,8 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 - The adapters are named after their network: that of `lan` is called `lan`.
 - `run` is a command of Windows PowerShell, and `script` is one of its scripts. As in Linux, a `run` ends as its last order does, and the errors of the previous ones do not stop it. With `$ErrorActionPreference = 'Stop'` they do.
 - What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
-- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
+- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet. What PowerShell runs by itself to complete a name with the Tab key does not count.
+- A file that is checked can have any of the marks that Windows puts at the start of a text. Without one, it is read as UTF-8 or, if it is not, with the code page of the system, which is what `Set-Content` writes.
 - An evaluation ends one day. The application asks the system when, and tells the learner.
 - An evaluation of a client, such as Windows 11, has to be activated from the first day, or it turns
   itself off every hour. Windows does it alone if its machine has `internet`. A server has ten days.

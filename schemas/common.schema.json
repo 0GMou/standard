@@ -305,16 +305,30 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "path": { "description": "Full path.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "type": { "description": "What the path must be.", "enum": ["file", "directory", "link"] },
-        "target": { "description": "Path that the link points to.", "type": "string", "minLength": 1 },
+        "target": { "description": "Path that the link points to. Only of a link.", "type": "string", "minLength": 1 },
         "owner": { "description": "Owner user.", "x-os": "linux", "type": "string", "minLength": 1 },
         "group": { "description": "Owner group.", "x-os": "linux", "type": "string", "minLength": 1 },
         "mode": { "description": "Permissions in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$", "x-example": "0640" },
-        "contains": { "description": "Text that must appear in the file.", "type": "string", "minLength": 1 },
-        "matches": { "description": "Regular expression that must match somewhere in the file.", "type": "string", "minLength": 1, "x-regex": true },
+        "contains": { "description": "Text that must appear in the file. A directory has none.", "type": "string", "minLength": 1 },
+        "matches": { "description": "Regular expression that must match somewhere in the file. A directory has none.", "type": "string", "minLength": 1, "x-regex": true },
         "retry-seconds": { "$ref": "#/$defs/retry" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+          "then": { "properties": { "type": false, "target": false, "owner": false, "group": false, "mode": false, "contains": false, "matches": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "file" } } },
+          "then": { "properties": { "target": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "directory" } } },
+          "then": { "properties": { "target": false, "contains": false, "matches": false } }
+        }
+      ]
     },
     "checkUser": {
       "title": "Check `user`",
@@ -326,7 +340,7 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "name": { "description": "User name.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "uid": { "description": "Numeric id.", "x-os": "linux", "$ref": "#/$defs/integerOrTemplate" },
         "group": { "description": "Primary group.", "x-os": "linux", "type": "string", "minLength": 1 },
         "groups": {
@@ -338,7 +352,9 @@
         "home": { "description": "Home directory.", "x-os": "linux", "type": "string", "minLength": 1 },
         "shell": { "description": "Login shell.", "x-os": "linux", "type": "string", "minLength": 1 },
         "password": { "description": "Password with which the user enters. A locked account does not have it.", "x-os": "linux", "type": "string", "minLength": 1 }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "uid": false, "group": false, "groups": false, "home": false, "shell": false, "password": false } }
     },
     "checkGroup": {
       "title": "Check `group`",
@@ -350,9 +366,11 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "name": { "description": "Group name.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "gid": { "description": "Numeric id.", "x-os": "linux", "$ref": "#/$defs/integerOrTemplate" }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "gid": false } }
     },
     "checkService": {
       "title": "Check `service`",
@@ -454,15 +472,17 @@
         "kind": true,
         "resource": { "description": "Type of resource, as the provider calls it. With `aws`, the one of CloudFormation, such as `AWS::EC2::VPC`.", "type": "string", "minLength": 1 },
         "name": { "description": "Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "properties": {
           "description": "Properties that must have the given value, as the provider calls them. One inside another is written with a dot.",
           "type": "object",
-          "default": {},
           "additionalProperties": { "type": ["string", "integer", "boolean"] }
         },
         "retry-seconds": { "$ref": "#/$defs/retry" }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "properties": false } },
+      "else": { "properties": { "properties": { "default": {} } } }
     }
   }
 }

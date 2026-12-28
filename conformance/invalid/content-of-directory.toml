@@ -1,0 +1,18 @@
+description = 'The content of a directory, and the target of something that is not a link.'
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = '{ kind = "file", path = "/tmp/notes", exists = false }'
+replace = '''
+{ kind = "file", path = "/tmp", type = "directory", contains = "a" },
+  { kind = "file", path = "/tmp/notes", type = "file", target = "/etc" }'''
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/set-permissions.toml"
+line = 25
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/set-permissions.toml"
+line = 26

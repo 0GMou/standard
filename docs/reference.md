@@ -628,7 +628,7 @@ A resource in the learner's cloud account. The application asks the provider; th
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `kind` | `cloud-resource` | required | Says which of them it is. |
 | `name` | string | required | Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`. |
 | `properties` | table |  | Properties that must have the given value, as the provider calls them. One inside another is written with a dot. |
@@ -658,17 +658,17 @@ A file, directory or link. Every declared property must match. The `type` and th
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `contains` | string |  | Text that must appear in the file. |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `contains` | string |  | Text that must appear in the file. A directory has none. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `group` | string |  | Owner group. Only for `linux` machines. |
 | `kind` | `file` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
-| `matches` | string |  | Regular expression that must match somewhere in the file. |
+| `matches` | string |  | Regular expression that must match somewhere in the file. A directory has none. |
 | `mode` | string |  | Permissions in octal. Only for `linux` machines. |
 | `owner` | string |  | Owner user. Only for `linux` machines. |
 | `path` | string | required | Full path. |
 | `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
-| `target` | string |  | Path that the link points to. |
+| `target` | string |  | Path that the link points to. Only of a link. |
 | `type` | `file`, `directory`, `link` |  | What the path must be. |
 
 ### Check `group`
@@ -677,7 +677,7 @@ A local group.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `gid` | integer or variable |  | Numeric id. From 0 to 4294967295. Only for `linux` machines. |
 | `kind` | `group` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
@@ -745,7 +745,7 @@ A local user account.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `group` | string |  | Primary group. Only for `linux` machines. |
 | `groups` | list |  | Groups that must include the user. It may belong to others. |
 | `home` | string |  | Home directory. Only for `linux` machines. |

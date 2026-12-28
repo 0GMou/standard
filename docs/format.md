@@ -490,6 +490,7 @@ An objective needs all its checks to pass. A check must not change the machine.
 - `procedure` looks at which programs were used. An objective can combine both.
 - A program ended by a signal has the exit code 128 plus its number, as in a shell: 137 when the signal is 9.
 - In a check `file` of a link, `type` and `target` are those of the link itself, and its owner, its permissions and its content are those of what it leads to.
+- With `exists = false`, a check says where to look and nothing else, because nothing more can be asked of what is absent. Only a link has `target`, and a directory has neither `contains` nor `matches`.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
 

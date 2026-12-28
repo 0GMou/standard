@@ -16,7 +16,9 @@ impl Network {
     pub fn parse(text: &str) -> Option<Self> {
         let (address, prefix) = text.split_once('/')?;
         let (address, width) = bits(address)?;
-        let prefix = prefix.parse().ok().filter(|prefix| *prefix <= width)?;
+        // It reaches the machines as it is written, and not all of them would read `+24` or `024`.
+        let is_plain = |size: &u32| *size <= width && size.to_string() == prefix;
+        let prefix = prefix.parse().ok().filter(is_plain)?;
         let network = Network {
             address,
             prefix,
@@ -153,6 +155,15 @@ mod tests {
         ] {
             let network = Network::parse(text).unwrap();
             assert_eq!(network.is_reserved(), reserved, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_size_of_a_network_is_written_in_one_way() {
+        assert!(Network::parse("10.5.0.0/24").is_some());
+        for size in ["+24", "024", "24 ", "33", "-1", ""] {
+            let text = format!("10.5.0.0/{size}");
+            assert!(Network::parse(&text).is_none(), "{text}");
         }
     }
 

@@ -1,0 +1,22 @@
+description = 'An exercise that makes something else with the id of what its scenario has made.'
+
+[[changes]]
+file = "exercises/create-network.toml"
+find = '''
+[[objectives]]
+id = "network"
+'''
+replace = '''
+[[solve]]
+resource = "AWS::EC2::VPC"
+id = "old"
+name = "example"
+
+[[objectives]]
+id = "network"
+'''
+
+[[expected]]
+code = "duplicate-id"
+file = "exercises/create-network.toml"
+line = 8

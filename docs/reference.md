@@ -779,7 +779,7 @@ A local user account.
 | `out-of-range` | The value is outside its limit: …. |
 | `duplicate-value` | The list has repeated values, or some that look the same. |
 | `too-complex` | No application can be asked for so much. The limit is: …. |
-| `duplicate-id` | The id … is already used in this list. |
+| `duplicate-id` | The id … is already used. |
 | `unknown-reference` | … does not exist. Expected: …. |
 | `invalid-regex` | The regular expression is not valid. |
 | `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |

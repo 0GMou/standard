@@ -124,8 +124,8 @@ codes! {
 
     // Second phase: meaning.
     Error DuplicateId "duplicate-id"
-        "The id `{}` is already used in this list."
-        "El id `{}` ya se usa en esta lista."
+        "The id `{}` is already used."
+        "El id `{}` ya se usa."
     Error UnknownReference "unknown-reference"
         "`{}` does not exist. Expected: {}."
         "`{}` no existe. Se esperaba: {}."

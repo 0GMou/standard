@@ -9,6 +9,7 @@ mod labs;
 mod order;
 mod practice;
 mod questions;
+mod resources;
 mod translations;
 mod values;
 mod variables;
@@ -17,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use self::resources::Resources;
 use self::values::{Expressions, Values};
 use crate::certification::{Certification, are_enough, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
@@ -62,6 +64,7 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
             questions::check(&values, questions, &mut diagnostics);
         }
         variables::check(certification, &lengths, &mut expressions, &mut diagnostics);
+        resources::check(certification, &mut diagnostics);
         labs::check(certification, &lengths, &mut diagnostics);
         practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
         let ladder = order::ladder(certification);
@@ -373,28 +376,18 @@ fn too_long(size: usize) -> Option<String> {
     (size > 2 * largest).then(|| format!("text <= {} MiB", (2 * largest) >> 20))
 }
 
-/// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
-fn is_command(pointer: &str) -> bool {
-    let parts: Vec<_> = pointer.split('/').collect();
-    matches!(parts[..], ["", "prepare" | "solve", _, "run"])
-}
-
 /// What the texts of a document may refer to.
 #[derive(Default)]
 struct Scope<'a> {
     values: Values<'a>,
     parameters: BTreeSet<&'a str>,
     machines: BTreeSet<&'a str>,
-    resources: BTreeSet<&'a str>,
+    resources: Resources<'a>,
 }
 
 impl Scope<'_> {
-    /// Problem of a placeholder, if it has one.
-    fn problem(&self, placeholder: Placeholder) -> Option<Code> {
-        self.problem_with(placeholder, &self.resources)
-    }
-
-    fn problem_with(&self, placeholder: Placeholder, resources: &BTreeSet<&str>) -> Option<Code> {
+    /// Problem of a placeholder in a place of the document, if it has one.
+    fn problem(&self, placeholder: Placeholder, pointer: &str) -> Option<Code> {
         let (known, any) = match placeholder {
             Placeholder::Malformed => return Some(Code::MalformedVariable),
             Placeholder::Variable(name) => {
@@ -407,7 +400,7 @@ impl Scope<'_> {
             Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
-            Placeholder::Resource(name) => (resources.contains(name), !resources.is_empty()),
+            Placeholder::Resource(name) => return self.resources.problem(name, pointer),
         };
         match (known, any) {
             (true, _) => None,
@@ -426,15 +419,9 @@ impl Scope<'_> {
                 let Some(text) = value.as_str() else {
                     return;
                 };
-                // What is in the cloud is only known there.
-                let has_resources = pointer.contains("/properties/") || is_command(pointer);
-                let (scope, resources) = match pointer {
-                    "/title" => (&nothing, &nothing.resources),
-                    _ if has_resources => (self, &self.resources),
-                    _ => (self, &nothing.resources),
-                };
+                let scope = if pointer == "/title" { &nothing } else { self };
                 for (placeholder, written) in text::placeholders(text) {
-                    if let Some(code) = scope.problem_with(placeholder, resources) {
+                    if let Some(code) = scope.problem(placeholder, pointer) {
                         diagnostics.push(document.diagnostic(code, pointer, &[written]));
                     }
                 }

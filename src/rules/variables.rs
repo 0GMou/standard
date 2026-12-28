@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use super::Scope;
+use super::resources::{Exercises, Resources};
 use super::values::{self, Expressions, Values};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
@@ -42,12 +43,7 @@ pub fn check<'a>(
         group_rules(group, diagnostics);
     }
     let mut files = BTreeMap::new();
-    let mut made = BTreeMap::new();
-    for exercise in certification.data[&Kind::Exercise].values() {
-        let scenario = exercise.value["scenario"].as_str().unwrap_or_default();
-        let resources: &mut BTreeSet<&str> = made.entry(scenario).or_default();
-        resources.extend(own_resources(exercise));
-    }
+    let exercises = Exercises::new(certification);
     for (name, id, document) in certification.documents() {
         let mut scope = Scope::default();
         match Kind::from_schema(name) {
@@ -66,15 +62,10 @@ pub fn check<'a>(
         for machine in lab.map_or(&[][..], |lab| certification.machines(lab)) {
             scope.machines.extend(machine["id"].as_str());
         }
-        // Those of its lab, of its scenario and of every exercise of the scenario.
-        if lab.is_some() {
-            let scenario = document.value["scenario"].as_str();
-            let siblings = scenario.and_then(|scenario| made.get(scenario));
-            let context = certification.context_of(document).into_iter();
-            scope.resources = context.flat_map(own_resources).collect();
-            scope.resources.extend(siblings.into_iter().flatten());
-        }
         let context = certification.context_of(document);
+        if lab.is_some() {
+            scope.resources = Resources::new(&context, &exercises);
+        }
         conflicts(certification, document, &context, diagnostics);
         scope.values = values(certification, lengths, document);
         scope.check(name, document, diagnostics);
@@ -136,15 +127,6 @@ impl Certification {
         context.extend(lab.and_then(|id| self.get(Kind::Lab, id)));
         context
     }
-}
-
-/// Identifiers of the resources that the steps of a document make in the cloud.
-fn own_resources(document: &Document) -> impl Iterator<Item = &str> {
-    let steps = ["prepare", "solve"].map(|key| list(&document.value[key]));
-    steps
-        .into_iter()
-        .flatten()
-        .filter_map(|step| step["id"].as_str())
 }
 
 /// Two groups that are used together cannot define the same variable, nor have too many.
@@ -218,7 +200,7 @@ fn substituted_files(
             for (written, times) in &found.times {
                 size = size.saturating_add(scope.values.longest(written).saturating_mul(*times));
                 for (placeholder, written) in text::placeholders(written) {
-                    if let Some(code) = scope.problem(placeholder) {
+                    if let Some(code) = scope.problem(placeholder, &pointer) {
                         diagnostics.push(document.diagnostic(code, &pointer, &[written]));
                     }
                 }

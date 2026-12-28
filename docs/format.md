@@ -139,7 +139,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | `{{var.name}}` | The value of a variable |
 | `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none. If the environment gives it no card either, `127.0.0.1` |
 | `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e`, or `00:00:00:00:00:00` when it has none |
-| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps that come after it |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -375,7 +375,8 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 ```
 
 - `resource` must be in `resources`. The application makes it with `properties` and calls it `name`, and with the same permissions that the learner has in the lab. With `aws`, it adds the tag `Name` if no property has that name.
-- `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
+- `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise. So in the steps of a lab, of one of its scenarios and of all its exercises, the same `id` always has the same `resource` and `name` (`duplicate-id`).
+- A step can name what is made before it: by the lab, by its scenario, by another exercise of the scenario or by an earlier step of its own (`misplaced-variable`).
 - The types of the services that manage keys or permissions must be refused, as `AWS::IAM::Role`: with one of them, a certification could do anything in the account. In `aws` they are those of `iam`, `sts`, `organizations`, `sso`, `sso-directory`, `identitystore`, `rolesanywhere` and `cloudformation`, whatever their capitals are. The validator warns about them in `resources` (`refused-resource`).
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 

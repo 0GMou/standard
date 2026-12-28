@@ -208,13 +208,17 @@ fn document_rules(
                     .expect("known kind of reference");
                 used.insert(text.to_string());
                 let inside = text.starts_with(&format!("{folder}/"));
-                let is_right = target != "asset" || folder::asset(text) == Asset::Image;
-                let found = inside && is_right && certification.has(text);
+                let found = inside && certification.has(text);
                 (found, format!("{folder}/…"))
             };
             if !found {
                 let arguments = [text, expected.as_str()];
                 diagnostics.push(document.diagnostic(Code::UnknownReference, pointer, &arguments));
+            } else if target == "asset" && folder::asset(text) != Asset::Image {
+                // It is there, but it is a video, a sound or some subtitles.
+                let arguments = [text, "assets/card.svg"].map(|path| format!("`{path}`"));
+                let arguments = arguments.each_ref().map(String::as_str);
+                diagnostics.push(document.diagnostic(Code::InvalidFormat, pointer, &arguments));
             }
         },
     );

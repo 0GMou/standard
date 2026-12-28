@@ -97,6 +97,15 @@ pub fn normal(text: &str, is_exact: bool) -> String {
 
 /// What the learner reads of a Markdown text, to know whether two of them look the same.
 pub fn visible(text: &str) -> String {
+    drawn(text, "---")
+}
+
+/// The same without the lines that Markdown draws, which do not say anything.
+pub fn readable(text: &str) -> String {
+    drawn(text, "")
+}
+
+fn drawn(text: &str, rule: &str) -> String {
     let mut visible = String::new();
     for event in Parser::new_ext(text, OPTIONS) {
         match event {
@@ -111,7 +120,7 @@ pub fn visible(text: &str) -> String {
             ) => {}
             Event::End(_) => visible.push(' '),
             // What Markdown takes from the text to draw it.
-            Event::Rule => visible.push_str("---"),
+            Event::Rule => visible.push_str(rule),
             Event::Start(Tag::List(Some(first))) => visible.push_str(&format!("{first}. ")),
             // Two images without the same file are different.
             Event::Start(Tag::Image { dest_url, .. }) => {
@@ -405,6 +414,16 @@ mod tests {
             "systemctl start sshd"
         );
         assert_eq!(normal(" Ñu ", true), "Ñu");
+    }
+
+    #[test]
+    fn what_markdown_takes_from_a_text_cannot_be_read() {
+        for text in ["#", "-", ">", "---", "* * * * *", " ", "[](https://a.b)"] {
+            assert_eq!(readable(text), "", "{text}");
+        }
+        for text in ["`#`", "`---`", "\\#", "/", "a", "![](assets/a.png)"] {
+            assert_ne!(readable(text), "", "{text}");
+        }
     }
 
     #[test]

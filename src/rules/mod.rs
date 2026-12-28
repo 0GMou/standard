@@ -256,7 +256,16 @@ fn markdown(
         // One in a file of data leads to somewhere of the page in which the application shows it.
         page.is_none_or(|page| place.headings.has(place.language, page, heading))
     };
-    text::check_markdown(text, |path| certification.has(path), has_heading)
+    let mut problems = text::check_markdown(text, |path| certification.has(path), has_heading);
+    // A whole file can still be without content. Any other text is there to be read.
+    if place.file.is_none() && problems.is_empty() && text::readable(text).is_empty() {
+        problems.push(TextProblem {
+            code: Code::NothingShown,
+            offset: 0,
+            detail: String::new(),
+        });
+    }
+    problems
 }
 
 /// Lessons and reference documents.

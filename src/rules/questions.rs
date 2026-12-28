@@ -46,6 +46,13 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnos
                 );
             });
         }
+        for (key, text) in choice_texts(question) {
+            let text = text::readable(text);
+            // One without anything at all is told with the rest of the texts.
+            if !text.is_empty() && values.can_be_blank(&text) {
+                report(Code::NothingShown, &key, &[]);
+            }
+        }
         match question["kind"].as_str().unwrap_or_default() {
             "number" => {
                 let value = question["value"].as_str();
@@ -67,6 +74,22 @@ pub fn blank_answers(values: &Values, accepted: &Value, report: &mut dyn FnMut(u
             report(position, &format!("`{answer}`"));
         }
     }
+}
+
+/// The Markdown texts of a question among which someone chooses, with their keys.
+fn choice_texts(question: &Value) -> impl Iterator<Item = (String, &str)> {
+    let of = |list_: &'static str, key: &'static str| {
+        let items = list(&question[list_]).iter().enumerate();
+        items.map(move |(position, item)| {
+            let text = item[key].as_str().unwrap_or_default();
+            (format!("{list_}/{position}/{key}"), text)
+        })
+    };
+    let decoys = strings(&question["decoys"]).enumerate();
+    of("options", "text")
+        .chain(of("pairs", "left"))
+        .chain(of("pairs", "right"))
+        .chain(decoys.map(|(position, text)| (format!("decoys/{position}"), text)))
 }
 
 /// Choices that look the same: whoever answers could not tell them apart. It also looks at a set that is

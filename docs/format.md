@@ -87,6 +87,7 @@ Three versions are independent: that of the application, that of the standard an
 Texts are Markdown where the reference says so, and plain text elsewhere.
 
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
+- What Markdown takes to draw something, such as `#`, `-` or `* * * * *`, is written between backticks to be read. A text of a TOML file of which nothing can be read is an error (`nothing-shown`), also a choice of a question that is only blank with some value of its variables.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
 - Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution, an explanation or an `advice`. That of an `advice` is given with the result.

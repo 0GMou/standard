@@ -589,7 +589,7 @@ How an answer is compared:
 - In `text` and `gaps`, the space at both ends does not count, several spaces together are one, and neither do capitals count, unless `case-sensitive` is true. Everything else does. A gap that is chosen from a list is compared in the same way.
 - In `match`, a pair is right when its choice is written as its `right`, so the pairs that share it can exchange theirs.
 - A `number` is written with digits, and can have a sign, decimals after a point or a comma, and an exponent, as `3e-1`. There is no separator of thousands. Anything else is a wrong answer. It is right when it is as far as `tolerance` from `value`, or less.
-- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits 10⁻¹⁵ more than its `tolerance`, or 10⁻¹⁵ × `value` if it is higher than 1, so 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
+- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits a little more than its `tolerance`: 10⁻¹⁵ × the largest of 1, `value`, `tolerance` and the answer, all of them without sign. So 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
 
 The [conformance cases](../conformance/README.md#the-score) have examples of all this.
 

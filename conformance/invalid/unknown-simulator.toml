@@ -8,4 +8,4 @@ replace = 'service = "other"'
 [[expected]]
 code = "invalid-value"
 file = "images/appliance.toml"
-line = 27
+line = 28

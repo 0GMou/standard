@@ -340,6 +340,7 @@ A system image for the machines of the labs.
 | `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. |
 | `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
 | `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
+| `shell.saved-configuration` | string |  | Command that writes the configuration with which it would start now, which is what the learner has saved. A simulator needs it to know in a mock exam what would be lost by turning it off. |
 | `shell.start-seconds` | integer | `600` | Longest time that it takes to start. From 1 to 86400. |
 | `sources` | list | required | Where to get it for each environment. Up to 100 items. |
 | `title` | string | required | Visible name. |

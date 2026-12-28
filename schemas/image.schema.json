@@ -52,6 +52,7 @@
         },
         "save": { "description": "Commands that keep its configuration when it is turned off.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
         "configuration": { "description": "Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state.", "type": "string", "minLength": 1 },
+        "saved-configuration": { "description": "Command that writes the configuration with which it would start now, which is what the learner has saved. A simulator needs it to know in a mock exam what would be lost by turning it off.", "type": "string", "minLength": 1 },
         "start-seconds": { "description": "Longest time that it takes to start.", "type": "integer", "minimum": 1, "maximum": 86400, "default": 600 }
       }
     },

@@ -1,0 +1,63 @@
+description = 'An exercise that prepares and checks a machine whose image does not say how to talk with it.'
+
+[[changes]]
+file = "images/closed.toml"
+content = '''
+title = "Closed appliance"
+os = "other"
+architecture = "x86-64"
+credentials = { user = "admin", password = "admin" }
+
+[[sources]]
+kind = "disk"
+providers = ["hyper-v", "kvm"]
+url = "https://example.com/closed-1.0.raw"
+format = "raw"
+checksum = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+size-mib = 80
+'''
+
+[[changes]]
+file = "labs/cabinet.toml"
+content = '''
+title = "A cabinet"
+
+[[machines]]
+id = "closed"
+image = "closed"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+'''
+
+[[changes]]
+file = "scenarios/cabinet.toml"
+content = '''
+title = "The cabinet"
+lab = "cabinet"
+'''
+
+[[changes]]
+file = "exercises/name-closed.toml"
+content = '''
+block = "network"
+title = "Name the appliance"
+scenario = "cabinet"
+statement = "Call it `gate`."
+prepare = [{ run = "set name none" }]
+
+[[objectives]]
+id = "named"
+title = "It is called gate"
+checks = [{ kind = "command", run = "show name", output-contains = "gate" }]
+'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/name-closed.toml"
+line = 5
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/name-closed.toml"
+line = 10

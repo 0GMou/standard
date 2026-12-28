@@ -135,8 +135,8 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | Written as | Becomes |
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
-| `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
-| `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e` |
+| `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none. If the environment gives it no card either, `127.0.0.1` |
+| `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e`, or `00:00:00:00:00:00` when it has none |
 | `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
@@ -155,6 +155,9 @@ Two groups used together cannot repeat the name of a variable. Lessons, exams, i
 - In a regular expression, the value is escaped, so it only matches itself. The expression has to be right with every value that it can have, also when the variable is inside brackets or says how many times something is repeated.
 - A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
+- In a text with Markdown, the value is plain text: what looks like Markdown in it is shown as it is.
+
+An application can show a statement before its values exist, with a gap in the place of each one.
 
 ### Repeating a scenario
 
@@ -174,7 +177,7 @@ A network with `kind = "link"` is only the cable between its machines: it has no
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
-The page of a network device is asked from another machine of its network in which the learner enters, in the `address` that the lab gives to the device. If there is none, the application must say so.
+Nobody enters a network device by the network, nor a Linux whose image has `initialization = "none"`. Their pages are asked from another machine of their network in which the learner does enter, in the `address` that the lab gives them. If there is none, the application must say so.
 
 ### Empty machines
 
@@ -315,6 +318,7 @@ notice = '^% (Use|Warning)'                 # it looks like an error, and only w
 answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
 save = ["write memory"]                     # what it has now is not lost when it is turned off
 configuration = "show running-config"       # all that it needs to be again as it is now
+saved-configuration = "show startup-config" # what it would have if it was turned off now
 ```
 
 - The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
@@ -325,7 +329,7 @@ configuration = "show running-config"       # all that it needs to be again as i
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
 - A device has no environment variables, so its steps do not receive those of the machines (`MACHINE_`) nor those of the learner (`LEARNER_`).
 - The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
-- An image without `shell` can be in a lab, but no exercise can prepare or check it.
+- An image without `shell` can be in a lab, but no exercise can prepare it or check anything inside it. Another machine can reach it, with `port` and `from`.
 
 #### Simulators
 
@@ -341,6 +345,7 @@ node = "iol-xe"
 - All the machines of the lab have to be in the simulator, also the computers that go with the devices, and all of them are used through their console.
 - A simulator does not keep the memory of a device. To go back to a previous state, the application deletes what the device has and gives it the text that `configuration` wrote then. Only what is in that text comes back. In a Cisco switch, for example, the VLANs are in it with `vtp mode transparent`, and the keys of SSH never are.
 - Before saving a lab or keeping one of its states, the application runs `save`. A device without `save` keeps nothing on its own, so the application gives it back what `configuration` wrote each time it is turned off.
+- In a mock exam with `reboot`, what the learner has not saved has to be lost, and by then the application has already run `save`. That is why it asks for `saved-configuration` first, and starts the device with that text to grade it. Without `saved-configuration`, nothing is lost.
 - The simulator decides the memory and the processors of each device. Those of the lab only tell the application how much has to be free.
 - The free edition of `cml` turns on 5 devices at once, and 5 more computers. A lab for everyone has to fit in that.
 

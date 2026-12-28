@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::labs::EMPTY;
+use super::labs::{EMPTY, MUTE};
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
 use super::{labs, questions, too_long};
@@ -196,7 +196,7 @@ impl<'a> Place<'a> {
                 &[what, system],
             ));
         };
-        if system == EMPTY {
+        if system == EMPTY || system == MUTE {
             // Nothing can be asked inside it, but others can reach it.
             let is_reached = action["kind"] == "port" && action.get("from").is_some();
             let mut steps = ["run", "script", "file"].into_iter();
@@ -452,12 +452,14 @@ impl<'a> Place<'a> {
         self.support(structure::check(), check, system, pointer, diagnostics);
         if let Some(from) = check["from"].as_str() {
             let found = self.machines.iter().find(|machine| machine["id"] == from);
-            let problem = match found {
-                None => Some((Code::UnknownReference, [from, "[[machines]]"])),
-                Some(machine) if machine["empty"] == true => {
-                    Some((Code::UnsupportedBySystem, ["from", EMPTY]))
+            let system = found.and_then(|found| labs::system(self.certification, found));
+            let problem = match (found, system) {
+                (None, _) => Some((Code::UnknownReference, [from, "[[machines]]"])),
+                // It is the one that is asked.
+                (_, Some(system @ (EMPTY | MUTE | "other"))) => {
+                    Some((Code::UnsupportedBySystem, ["from", system]))
                 }
-                Some(_) => None,
+                _ => None,
             };
             if let Some((code, arguments)) = problem {
                 diagnostics.push(self.document.diagnostic(code, pointer, &arguments));

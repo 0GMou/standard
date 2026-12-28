@@ -865,6 +865,7 @@
         "save": [
           "write memory"
         ],
+        "saved-configuration": "show startup-config",
         "start-seconds": 600
       },
       "sources": [

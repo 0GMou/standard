@@ -651,6 +651,7 @@ notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Onl
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
 save = ["write memory"]
 configuration = "show running-config"
+saved-configuration = "show startup-config"
 
 [[sources]]
 kind = "simulator"

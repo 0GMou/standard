@@ -311,6 +311,8 @@ fn belongs(values: &Values, address: &str, cidr: &str) -> bool {
 
 /// What takes the place of the system in a machine that has none.
 pub const EMPTY: &str = "empty";
+/// And in one whose image does not say how to talk with it.
+pub const MUTE: &str = "other, without shell";
 
 /// System of a machine.
 pub fn system<'a>(certification: &'a Certification, machine: &Value) -> Option<&'a str> {
@@ -318,7 +320,10 @@ pub fn system<'a>(certification: &'a Certification, machine: &Value) -> Option<&
         return Some(EMPTY);
     }
     let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
-    image.value["os"].as_str()
+    match image.value["os"].as_str()? {
+        "other" if image.value.get("shell").is_none() => Some(MUTE),
+        system => Some(system),
+    }
 }
 
 /// The system of a lab, when no machine of it can say which programs the learner uses.
@@ -326,7 +331,7 @@ pub fn without_record<'a>(certification: &'a Certification, lab: &str) -> Option
     let machines = certification.machines(lab).iter();
     let mut systems = machines.filter_map(|machine| system(certification, machine));
     let first = systems.next()?;
-    let has_none = |system: &str| system == "other" || system == EMPTY;
+    let has_none = |system: &str| ["other", MUTE, EMPTY].contains(&system);
     (has_none(first) && systems.all(has_none)).then_some(first)
 }
 

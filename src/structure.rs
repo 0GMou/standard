@@ -7,7 +7,7 @@ use schema::{Fault, Schemas, join};
 pub use schema::{entry, item, keyword};
 use serde_json::Value;
 
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 
 macro_rules! schemas {
@@ -142,11 +142,12 @@ pub fn apply_defaults(root: Node, value: &mut Value) {
 }
 
 /// Checks the structure of a file.
-pub fn validate(name: &str, document: &Document) -> Vec<Diagnostic> {
-    problems(name, &document.value)
-        .into_iter()
-        .map(|problem| document.diagnostic(problem.code, &problem.pointer, &problem.refs()))
-        .collect()
+pub fn validate(name: &str, document: &Document, diagnostics: &mut Diagnostics) {
+    root(name).check(&document.value, &mut |pointer, value, fault| {
+        let (code, arguments) = explain(pointer, value, fault);
+        let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+        diagnostics.push(document.diagnostic(code, pointer, &arguments));
+    });
 }
 
 /// The problems of the structure of a value.

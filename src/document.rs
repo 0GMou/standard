@@ -25,11 +25,9 @@ impl Document {
             let (line, column) = lines.position(error.span().map_or(0, |span| span.start));
             let detail = error.message().lines().collect::<Vec<_>>().join(", ");
             Diagnostic {
-                code: Code::TomlSyntax,
-                file: file.to_string(),
                 line,
                 column,
-                arguments: vec![detail],
+                ..Diagnostic::of_file(Code::TomlSyntax, file, &[&detail])
             }
         })?;
         let mut positions = HashMap::new();

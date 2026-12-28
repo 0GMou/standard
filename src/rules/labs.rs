@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::values::Values;
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::Kind;
 use crate::network::Network;
@@ -17,7 +17,7 @@ use crate::text;
 pub fn check<'a>(
     certification: &'a Certification,
     lengths: &Lengths<'a>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for image in certification.data[&Kind::Image].values() {
         image_rules(image, diagnostics);
@@ -30,7 +30,7 @@ pub fn check<'a>(
     }
 }
 
-fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn image_rules(image: &Document, diagnostics: &mut Diagnostics) {
     let value = &image.value;
     if value["architecture"] != "x86-64" && value.get("cpu-level").is_some() {
         let keys = ["`architecture`, `cpu-level`"];
@@ -73,7 +73,7 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
 fn installation_rules(
     certification: &Certification,
     image: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let value = &image.value;
     for (index, source) in list(&value["sources"]).iter().enumerate() {
@@ -111,7 +111,7 @@ fn installation_rules(
 }
 
 /// What would only be noticed in the middle of an installation.
-fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut Vec<Diagnostic>) {
+fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut Diagnostics) {
     const SECTIONS: [&str; 8] = [
         "%pre",
         "%pre-install",
@@ -159,7 +159,7 @@ fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut 
 }
 
 /// That every network is one with any value of its variables, and has room for its machines.
-fn ranges(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>) {
+fn ranges(lab: &Document, values: &Values, diagnostics: &mut Diagnostics) {
     let machines = list(&lab.value["machines"]).iter();
     let cards: Vec<_> = machines
         .flat_map(|machine| list(&machine["interfaces"]))
@@ -197,7 +197,7 @@ fn lab_rules(
     id: &str,
     lab: &Document,
     values: &Values,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let networks = list(&lab.value["networks"]);
     let mut addresses = BTreeSet::new();

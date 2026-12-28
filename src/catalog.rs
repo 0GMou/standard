@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::certification::{self, Certification, list, unsupported_standard};
-use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::{self, MANIFEST};
 use crate::resolution;
@@ -26,7 +26,7 @@ pub struct Report {
 
 /// Checks a catalog and all its certifications. The existing index is only looked at when there are none.
 pub fn read(root: &Path) -> Report {
-    let mut diagnostics = Vec::new();
+    let mut diagnostics = Diagnostics::default();
     let manifest =
         folder::read_text(root, CATALOG).and_then(|text| Document::parse(CATALOG, &text));
     let manifest = match manifest {
@@ -40,17 +40,20 @@ pub fn read(root: &Path) -> Report {
     };
     match unsupported_standard(&manifest) {
         Some(problem) => diagnostics.push(problem),
-        None => diagnostics.extend(structure::validate("catalog", &manifest)),
+        None => structure::validate("catalog", &manifest, &mut diagnostics),
     }
 
     let mut entries = Vec::new();
     for name in folders(root, &mut diagnostics) {
+        if diagnostics.are_enough() {
+            break;
+        }
         let folder = format!("{CERTIFICATIONS}/{name}");
         let report = certification::check(&root.join(&folder));
-        diagnostics.extend(report.diagnostics.into_iter().map(|found| Diagnostic {
-            file: format!("{folder}/{}", found.file),
-            ..found
-        }));
+        for found in report.diagnostics {
+            let file = format!("{folder}/{}", found.file);
+            diagnostics.push(Diagnostic { file, ..found });
+        }
         if let Some(certification) = report.certification {
             let id = certification.manifest.value["id"]
                 .as_str()
@@ -73,8 +76,7 @@ pub fn read(root: &Path) -> Report {
             }
         }
     }
-    sort(&mut diagnostics);
-    let index = (!has_errors(&diagnostics)).then(|| {
+    let index = (!diagnostics.have_errors()).then(|| {
         let index = json!({
             "standard": manifest.value["standard"],
             "language": manifest.value["language"],
@@ -84,7 +86,10 @@ pub fn read(root: &Path) -> Report {
         });
         serde_json::to_string_pretty(&index).expect("plain JSON") + "\n"
     });
-    Report { index, diagnostics }
+    Report {
+        index,
+        diagnostics: diagnostics.sorted(),
+    }
 }
 
 /// Checks a catalog and that its index is up to date.
@@ -130,7 +135,7 @@ pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
 
 /// Names of the folders with certifications. A link could lead outside the catalog. One that cannot be
 /// read is not empty: its certifications would disappear from the index without a word.
-fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
+fn folders(root: &Path, diagnostics: &mut Diagnostics) -> Vec<String> {
     let mut names = Vec::new();
     let folder = root.join(CERTIFICATIONS);
     if fs::symlink_metadata(&folder).is_ok_and(|data| !data.is_dir()) {

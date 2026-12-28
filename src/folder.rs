@@ -5,7 +5,7 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::structure;
 
 pub const MANIFEST: &str = "certification.toml";
@@ -203,7 +203,7 @@ fn is_id(name: &str) -> bool {
 }
 
 /// Lists the files of a certification, rejecting what could leave the folder or fail in some system.
-pub fn list(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> BTreeSet<String> {
+pub fn list(root: &Path, diagnostics: &mut Diagnostics) -> BTreeSet<String> {
     let mut files = BTreeSet::new();
     let mut seen = 0;
     walk(root, "", &mut files, &mut seen, diagnostics);
@@ -222,7 +222,7 @@ fn walk(
     prefix: &str,
     files: &mut BTreeSet<String>,
     seen: &mut usize,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let unreadable = |path: &str| Diagnostic::of_file(Code::MissingFile, path, &[path]);
     let Ok(entries) = fs::read_dir(folder) else {

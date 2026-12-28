@@ -8,7 +8,7 @@ use super::labs::providers;
 use super::order::Place;
 use super::practice::tool_limits;
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 use crate::folder::Kind;
 use crate::ladder::{Ladder, Slot, Way};
@@ -16,7 +16,7 @@ use crate::ladder::{Ladder, Slot, Way};
 pub fn check(
     certification: &Certification,
     ladder: Option<&Ladder>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for exam in certification.data[&Kind::Exam].values() {
         pass_mark(exam, diagnostics);
@@ -27,17 +27,17 @@ pub fn check(
         let Some(ladder) = ladder else {
             continue;
         };
-        let before = diagnostics.len();
+        let before = diagnostics.count();
         if exam.value["shared-machines"] == true {
             sharing(certification, ladder, exam, diagnostics);
         }
-        if diagnostics.len() == before {
+        if diagnostics.count() == before {
             draws(certification, ladder, exam, diagnostics);
         }
     }
 }
 
-fn pass_mark(exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn pass_mark(exam: &Document, diagnostics: &mut Diagnostics) {
     let number = |key: &str| exam.value["pass"][key].as_f64().unwrap_or_default();
     let (minimum, maximum) = (number("minimum"), number("maximum"));
     let score = number("score");
@@ -48,7 +48,7 @@ fn pass_mark(exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
     }
 }
 
-fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Diagnostics) {
     let sections = list(&exam.value["sections"]);
     let weighted = sections
         .iter()
@@ -162,7 +162,7 @@ fn not_enough(
     pointer: &str,
     asked: u64,
     amount: u64,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let arguments = [asked.to_string(), amount.to_string()];
     let arguments = [arguments[0].as_str(), &arguments[1]];
@@ -189,7 +189,7 @@ fn sharing(
     certification: &Certification,
     ladder: &Ladder,
     exam: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let exercises = fixed(ladder, exam);
     let all: Vec<usize> = exercises.iter().map(|(.., position)| *position).collect();
@@ -229,7 +229,7 @@ fn draws(
     certification: &Certification,
     ladder: &Ladder,
     exam: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut slots = Vec::new();
     let mut pointers = Vec::new();
@@ -317,7 +317,7 @@ fn questions(certification: &Certification, section: &Value) -> u64 {
 }
 
 /// Cutting the internet leaves without service what depends on it.
-fn internet(certification: &Certification, exam: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn internet(certification: &Certification, exam: &Document, diagnostics: &mut Diagnostics) {
     let internet = &exam.value["internet"];
     if internet == "allowed" {
         return;

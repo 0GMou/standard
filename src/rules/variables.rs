@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::Scope;
 use super::values::{self, Expressions, Values};
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::{self, Kind};
 use crate::graph;
@@ -36,7 +36,7 @@ pub fn check<'a>(
     certification: &'a Certification,
     lengths: &Lengths<'a>,
     expressions: &mut Expressions,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for group in certification.data[&Kind::Variables].values() {
         group_rules(group, diagnostics);
@@ -49,6 +49,9 @@ pub fn check<'a>(
         resources.extend(own_resources(exercise));
     }
     for (name, id, document) in certification.documents() {
+        if diagnostics.are_enough() {
+            return;
+        }
         let mut scope = Scope::default();
         match Kind::from_schema(name) {
             Some(Kind::Variables) => continue,
@@ -152,7 +155,7 @@ fn conflicts(
     certification: &Certification,
     document: &Document,
     context: &[&Document],
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut origins: BTreeMap<&str, &str> = BTreeMap::new();
     for group in groups(context) {
@@ -189,8 +192,10 @@ fn substituted_files(
     document: &Document,
     scope: &Scope,
     read: &mut BTreeMap<String, Option<Substituted>>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
+    // Everything that a document can copy has the same variables, so each file is looked at once.
+    let mut seen = BTreeSet::new();
     for list in ["prepare", "solve", "apply", "release"] {
         let steps = document.value[list].as_array().into_iter().flatten();
         for (index, step) in steps.enumerate() {
@@ -198,6 +203,9 @@ fn substituted_files(
             else {
                 continue;
             };
+            if !seen.insert(file) {
+                continue;
+            }
             let pointer = format!("/{list}/{index}/file");
             let found = read.entry(file.to_string()).or_insert_with(|| {
                 let content = folder::read_text(&certification.root, file).ok()?;
@@ -390,7 +398,7 @@ fn impossible<'a>(variables: &'a Map<String, Value>) -> Option<&'a str> {
     None
 }
 
-fn group_rules(group: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn group_rules(group: &Document, diagnostics: &mut Diagnostics) {
     let variables = group.value.as_object().expect("a group is a table");
     if variables.len() > NAMES_LIMIT {
         let limit = format!("variables <= {NAMES_LIMIT}");

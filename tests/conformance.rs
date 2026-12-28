@@ -412,6 +412,45 @@ fn what_is_too_much_is_rejected_soon() {
     assert!(check(&images).certification.is_some());
 }
 
+/// Nobody reads millions of problems, and an application would keep all of them in its memory.
+#[test]
+fn a_problem_is_told_where_it_is_and_not_wherever_it_is_seen() {
+    let folder = workspace("repeated");
+    let copies = folder.join("copies");
+    template::create(&copies, template::EXAMPLE).unwrap();
+    let names: String = (0..20_000).map(|n| format!("{{{{var.a{n}}}}}")).collect();
+    fs::create_dir_all(copies.join("files")).unwrap();
+    fs::write(copies.join("files/names.txt"), names).unwrap();
+    let step =
+        "\n[[prepare]]\nfile = \"files/names.txt\"\nto = \"/etc/names\"\nsubstitute = true\n";
+    let scenario = copies.join("scenarios/office.toml");
+    let text = fs::read_to_string(&scenario).unwrap() + &step.repeat(5);
+    fs::write(scenario, text).unwrap();
+    let found = check(&copies).diagnostics;
+    let unknown = found.iter().filter(|one| one.code == Code::UnknownVariable);
+    assert_eq!(unknown.count(), 10_000);
+
+    let states = folder.join("states");
+    template::create(&states, template::EXAMPLE).unwrap();
+    let names: Vec<_> = (0..30).map(|n| format!("\"state-{n}\"")).collect();
+    let names = names.join(", ");
+    for n in 0..30 {
+        for (id, key) in [("give", "gives"), ("take", "requires")] {
+            let text = format!(
+                "block = \"accounts\"\ntitle = \"One\"\nscenario = \"office\"\nminutes = 5\n\
+                 statement = \"One.\"\nsolution = \"One.\"\n{key} = [{names}]\n\n\
+                 [[objectives]]\nid = \"one\"\ntitle = \"One\"\n\
+                 checks = [{{ kind = \"file\", path = \"/one\" }}]\n"
+            );
+            fs::write(states.join(format!("exercises/{id}-{n}.toml")), text).unwrap();
+        }
+    }
+    let found = check(&states).diagnostics;
+    let errors = found.iter().filter(|one| one.is_error());
+    let errors: Vec<_> = errors.map(|one| (one.code, one.file.as_str())).collect();
+    assert_eq!(errors, [(Code::MissingSolve, "exercises/take-0.toml"); 30]);
+}
+
 /// Windows and Linux admit names that are not Unicode.
 #[test]
 fn a_folder_can_have_any_name() {

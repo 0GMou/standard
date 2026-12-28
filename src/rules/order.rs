@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::Kind;
 use crate::ladder::{Ladder, Slot, Way};
@@ -22,9 +22,9 @@ pub fn ladder(certification: &Certification) -> Ladder<'_> {
 pub fn check(
     certification: &Certification,
     ladder: &Ladder,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) -> bool {
-    let before = diagnostics.len();
+    let before = diagnostics.count();
     states(certification, diagnostics);
     for cycle in ladder.cycles() {
         let mut names: Vec<&str> = cycle.iter().map(|one| ladder.id(*one)).collect();
@@ -44,7 +44,7 @@ pub fn check(
         }
     }
     // Only in what has an order can a way be found.
-    if diagnostics.len() > before {
+    if diagnostics.count() > before {
         return false;
     }
     if ladder.has_alternatives() {
@@ -85,24 +85,27 @@ pub fn check(
 }
 
 /// Whether someone in the scenario gives each state that is named, and can do it for the learner.
-fn states(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+fn states(certification: &Certification, diagnostics: &mut Diagnostics) {
+    fn scenario(exercise: &Document) -> &str {
+        exercise.value["scenario"].as_str().unwrap_or_default()
+    }
     let exercises = &certification.data[&Kind::Exercise];
-    let mut givers: BTreeMap<(&str, &str), Vec<(&str, &Document)>> = BTreeMap::new();
-    let scenario = |exercise: &'_ Document| exercise.value["scenario"].as_str().map(str::to_string);
+    // Those that give each state of a scenario and that the application cannot do.
+    let mut unsolved: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
     for (id, exercise) in exercises {
-        let place = exercise.value["scenario"].as_str().unwrap_or_default();
+        let is_solved = !list(&exercise.value["solve"]).is_empty();
         let names: BTreeSet<&str> = strings(&exercise.value["gives"]).chain([&**id]).collect();
         for name in names {
-            let own = givers.entry((place, name)).or_default();
-            own.push((id, exercise));
+            let own = unsolved.entry((scenario(exercise), name)).or_default();
+            own.extend((!is_solved).then_some(id.as_str()));
         }
     }
+    let mut told = BTreeSet::new();
     for exercise in exercises.values() {
-        let place = scenario(exercise).unwrap_or_default();
         for key in ["requires", "undoes"] {
             for (index, name) in strings(&exercise.value[key]).enumerate() {
                 let pointer = format!("/{key}/{index}");
-                let Some(own) = givers.get(&(&*place, name)) else {
+                let Some(own) = unsolved.get_mut(&(scenario(exercise), name)) else {
                     let problem = match exercises.contains_key(name) {
                         true => exercise.diagnostic(Code::DifferentScenario, &pointer, &[name]),
                         false => {
@@ -113,11 +116,11 @@ fn states(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
                     diagnostics.push(problem);
                     continue;
                 };
-                // Any of them can be the one that is missing.
-                let unsolved = own.iter().filter(|(_, giver)| {
-                    key == "requires" && list(&giver.value["solve"]).is_empty()
-                });
-                for (id, _) in unsolved {
+                if key == "undoes" {
+                    continue;
+                }
+                // Any of them can be the one that is missing. Each one is told once, in the first that needs it.
+                for id in own.drain(..).filter(|id| told.insert(*id)) {
                     diagnostics.push(exercise.diagnostic(Code::MissingSolve, &pointer, &[id]));
                 }
             }
@@ -144,11 +147,11 @@ impl Place<'_> {
         certification: &Certification,
         ladder: &Ladder,
         among: &[&str],
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) -> Option<Vec<Slot>> {
         let place = self.document.value.pointer(&self.pointer)?;
         let draw = place["draw"].as_object()?;
-        let before = diagnostics.len();
+        let before = diagnostics.count();
         let mut slots = Vec::new();
         for (block, amount) in draw {
             let pointer = format!("{}/draw/{block}", self.pointer);
@@ -186,7 +189,7 @@ impl Place<'_> {
             };
             diagnostics.push(too_many(self.document, &pointer, what, limit));
         }
-        (diagnostics.len() == before).then_some(slots)
+        (diagnostics.count() == before).then_some(slots)
     }
 
     pub fn not_enough(
@@ -194,7 +197,7 @@ impl Place<'_> {
         pointer: &str,
         asked: usize,
         found: usize,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) {
         let arguments = [asked.to_string(), found.to_string()];
         let arguments = [arguments[0].as_str(), &arguments[1]];
@@ -208,7 +211,7 @@ fn practice(
     place: &Place,
     own: &[&str],
     slots: &[Slot],
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let rank = ladder.plain_rank();
     if ladder.draw(&[], slots, Way::Practice, &rank).is_none() {

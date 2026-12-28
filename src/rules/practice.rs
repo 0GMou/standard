@@ -9,7 +9,7 @@ use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
 use super::{labs, questions, too_long};
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 use crate::expansion;
 use crate::folder::Kind;
@@ -21,7 +21,7 @@ pub fn check<'a>(
     certification: &'a Certification,
     lengths: &Lengths<'a>,
     expressions: &mut Expressions,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut sizes = Sizes::new(certification);
     for (id, lab) in &certification.data[&Kind::Lab] {
@@ -55,7 +55,7 @@ pub fn tool_limits<'a>(
     certification: &Certification,
     document: &Document,
     labs: impl IntoIterator<Item = &'a str>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     if list(&document.value["tool-limits"]).is_empty() {
         return;
@@ -100,7 +100,7 @@ impl<'a> Sizes<'a> {
     }
 
     /// Adds the checks of an exercise. Returns whether they can still be looked at.
-    fn admit(&mut self, exercise: &Document, diagnostics: &mut Vec<Diagnostic>) -> bool {
+    fn admit(&mut self, exercise: &Document, diagnostics: &mut Diagnostics) -> bool {
         let limit = EXPANDED_LIMIT_MIB << 20;
         let was_right = self.total <= limit;
         let objectives = list(&exercise.value["objectives"]).iter();
@@ -149,7 +149,7 @@ impl<'a> Place<'a> {
         &self,
         action: &Value,
         pointer: &str,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) -> Option<&'a str> {
         let machine = match action["machine"].as_str() {
             Some(id) => {
@@ -187,7 +187,7 @@ impl<'a> Place<'a> {
         action: &Value,
         system: &str,
         pointer: &str,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) {
         let mut report = |what: &str| {
             diagnostics.push(self.document.diagnostic(
@@ -231,7 +231,7 @@ impl<'a> Place<'a> {
         }
     }
 
-    fn steps(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn steps(&self, key: &str, diagnostics: &mut Diagnostics) {
         let node = structure::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
@@ -254,7 +254,7 @@ impl<'a> Place<'a> {
     }
 
     /// Only what is reached by its console can ask the application for a password.
-    fn credentials(&self, diagnostics: &mut Vec<Diagnostic>) {
+    fn credentials(&self, diagnostics: &mut Diagnostics) {
         for (index, own) in list(&self.document.value["credentials"]).iter().enumerate() {
             let pointer = format!("/credentials/{index}");
             if let Some(system) = self.system(own, &pointer, diagnostics)
@@ -268,7 +268,7 @@ impl<'a> Place<'a> {
     }
 
     /// Something that is made in the account of the learner.
-    fn resource(&self, step: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn resource(&self, step: &Value, pointer: &str, diagnostics: &mut Diagnostics) {
         let mut report = |code, arguments: &[&str]| {
             diagnostics.push(self.document.diagnostic(code, pointer, arguments));
         };
@@ -290,7 +290,7 @@ impl<'a> Place<'a> {
     }
 
     /// The machines that are only used through their console.
-    fn consoles(&self, lab: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn consoles(&self, lab: &str, diagnostics: &mut Diagnostics) {
         self.known("console", diagnostics);
         for (index, id) in strings(&self.document.value["console"]).enumerate() {
             let machine = self.machines.iter().find(|machine| machine["id"] == id);
@@ -315,7 +315,7 @@ impl<'a> Place<'a> {
 
     /// Whether the machines of a list exist, and have a system. An empty one is always used through its
     /// console, and there is nothing in it to come back to.
-    fn known(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn known(&self, key: &str, diagnostics: &mut Diagnostics) {
         for (index, id) in strings(&self.document.value[key]).enumerate() {
             let found = self.machines.iter().find(|machine| machine["id"] == id);
             let (code, arguments) = match found {
@@ -331,7 +331,7 @@ impl<'a> Place<'a> {
     }
 
     /// What is checked as it was at the beginning, after applying what the learner has made.
-    fn clean(&self, diagnostics: &mut Vec<Diagnostic>) {
+    fn clean(&self, diagnostics: &mut Diagnostics) {
         self.known("clean", diagnostics);
         let value = &self.document.value;
         let clean: BTreeSet<_> = strings(&value["clean"]).collect();
@@ -364,7 +364,7 @@ impl<'a> Place<'a> {
     }
 
     /// What the learner used is only known in the machines that they left.
-    fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Diagnostics) {
         let mut clean = strings(&self.document.value["clean"]);
         if check["kind"] == "procedure" && clean.any(|id| check["machine"] == id) {
             let keys = ["`clean`, `procedure`"];
@@ -379,7 +379,7 @@ impl<'a> Place<'a> {
         &self,
         values: &Values,
         expressions: &mut Expressions,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) {
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
@@ -424,7 +424,7 @@ impl<'a> Place<'a> {
         }
     }
 
-    fn check(&self, check: &Value, reused: bool, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn check(&self, check: &Value, reused: bool, pointer: &str, diagnostics: &mut Diagnostics) {
         if reused {
             // The parameters can put a value of the wrong type in a check that was right.
             let mut plain = check.clone();

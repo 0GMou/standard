@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::certification::Certification;
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::{self, Role};
 use crate::rules::{Headings, Place, markdown, questions};
@@ -14,7 +14,7 @@ pub fn check(
     certification: &Certification,
     headings: &Headings,
     used: &mut BTreeSet<String>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let own_language = &certification.manifest.value["language"];
     let tag = structure::root("certification")

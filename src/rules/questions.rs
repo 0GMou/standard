@@ -6,11 +6,11 @@ use serde_json::Value;
 
 use super::values::Values;
 use crate::certification::{list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 use crate::text;
 
-pub fn check(values: &Values, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
+pub fn check(values: &Values, document: &Document, diagnostics: &mut Diagnostics) {
     choices(&document.value, &mut |pointer| {
         diagnostics.push(document.diagnostic(Code::DuplicateValue, pointer, &[]));
     });

@@ -144,6 +144,14 @@ impl<'a> Place<'a> {
         }
     }
 
+    /// The machine in which something acts, if it says which one or there is only one.
+    fn machine(&self, action: &Value) -> Option<&'a Value> {
+        match action["machine"].as_str() {
+            Some(id) => self.machines.iter().find(|machine| machine["id"] == id),
+            None => resolution::only_system(self.machines),
+        }
+    }
+
     /// System of the machine in which something acts.
     fn system(
         &self,
@@ -151,33 +159,16 @@ impl<'a> Place<'a> {
         pointer: &str,
         diagnostics: &mut Vec<Diagnostic>,
     ) -> Option<&'a str> {
-        let machine = match action["machine"].as_str() {
-            Some(id) => {
-                let found = self.machines.iter().find(|machine| machine["id"] == id);
-                if found.is_none() {
-                    let arguments = [id, "[[machines]]"];
-                    diagnostics.push(self.document.diagnostic(
-                        Code::UnknownReference,
-                        pointer,
-                        &arguments,
-                    ));
-                }
-                found?
-            }
-            None => match resolution::only_system(self.machines) {
-                Some(only) => only,
-                None => {
-                    let amount = self.machines.len().to_string();
-                    diagnostics.push(self.document.diagnostic(
-                        Code::MachineNeeded,
-                        pointer,
-                        &[&amount],
-                    ));
-                    return None;
-                }
-            },
+        if let Some(machine) = self.machine(action) {
+            return labs::system(self.certification, machine);
+        }
+        let amount = self.machines.len().to_string();
+        let (code, arguments) = match action["machine"].as_str() {
+            Some(id) => (Code::UnknownReference, vec![id, "[[machines]]"]),
+            None => (Code::MachineNeeded, vec![amount.as_str()]),
         };
-        labs::system(self.certification, machine)
+        diagnostics.push(self.document.diagnostic(code, pointer, &arguments));
+        None
     }
 
     /// Keys and scripts that the system of the machine does not support.
@@ -366,7 +357,8 @@ impl<'a> Place<'a> {
     /// What the learner used is only known in the machines that they left.
     fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
         let mut clean = strings(&self.document.value["clean"]);
-        if check["kind"] == "procedure" && clean.any(|id| check["machine"] == id) {
+        let machine = self.machine(check).map(|machine| &machine["id"]);
+        if check["kind"] == "procedure" && clean.any(|id| machine.is_some_and(|own| own == id)) {
             let keys = ["`clean`, `procedure`"];
             diagnostics.push(
                 self.document

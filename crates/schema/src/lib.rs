@@ -6,6 +6,7 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::ops::Deref;
 
 use regex::Regex;
 use serde_json::{Number, Value};
@@ -196,7 +197,8 @@ impl<'a> Node<'a> {
     /// Calls a function with everything in which a value is not as the schema asks: the pointer of the
     /// part, the part and what is wrong with it.
     pub fn check(self, value: &Value, action: &mut dyn FnMut(&str, &Value, Fault)) {
-        Review { action }.look(self, value, "");
+        let pointer = Pointer::default();
+        Review { action, pointer }.look(self, value);
     }
 
     pub fn admits(self, value: &Value) -> bool {
@@ -288,27 +290,61 @@ pub fn join(pointer: &str, key: &str) -> String {
     format!("{pointer}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
+/// The JSON pointer of the part of a value that is being looked at. There is only one for all of them: a
+/// copy in each item of a list whose key is very long would take all the memory.
+#[derive(Default)]
+pub struct Pointer(String);
+
+impl Pointer {
+    /// Adds a key, and returns how to come back from it.
+    pub fn enter(&mut self, key: &str) -> usize {
+        let before = self.0.len();
+        self.0.push('/');
+        for c in key.chars() {
+            match c {
+                '~' => self.0.push_str("~0"),
+                '/' => self.0.push_str("~1"),
+                c => self.0.push(c),
+            }
+        }
+        before
+    }
+
+    pub fn leave(&mut self, before: usize) {
+        self.0.truncate(before);
+    }
+}
+
+impl Deref for Pointer {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
 struct Review<'a> {
     action: &'a mut dyn FnMut(&str, &Value, Fault),
+    pointer: Pointer,
 }
 
 impl Review<'_> {
-    fn look(&mut self, node: Node, value: &Value, pointer: &str) {
+    fn look(&mut self, node: Node, value: &Value) {
         let schema = match node.schema {
             Value::Object(schema) => schema,
             Value::Bool(true) => return,
-            _ => return (self.action)(pointer, value, Fault::NotAllowed),
+            _ => return (self.action)(&self.pointer, value, Fault::NotAllowed),
         };
         for (keyword, wanted) in schema {
-            let mut found = |fault| (self.action)(pointer, value, fault);
+            let mut found = |fault| (self.action)(&self.pointer, value, fault);
             match keyword.as_str() {
                 "$ref" => {
                     let reference = wanted.as_str().expect("reference");
-                    self.look(node.resolve(reference), value, pointer);
+                    self.look(node.resolve(reference), value);
                 }
                 "allOf" => {
                     for schema in wanted.as_array().into_iter().flatten() {
-                        self.look(node.child(schema), value, pointer);
+                        self.look(node.child(schema), value);
                     }
                 }
                 "if" => {
@@ -317,7 +353,7 @@ impl Review<'_> {
                         false => "else",
                     };
                     if let Some(schema) = schema.get(branch) {
-                        self.look(node.child(schema), value, pointer);
+                        self.look(node.child(schema), value);
                     }
                 }
                 "anyOf" | "oneOf" => {
@@ -342,12 +378,12 @@ impl Review<'_> {
                 _ => match value {
                     Value::Object(entries) => {
                         for (key, value) in entries {
-                            self.look_at_entry(node, keyword, key, value, pointer);
+                            self.look_at_entry(node, keyword, key, value);
                         }
-                        self.look_at_table(keyword, wanted, value, pointer);
+                        self.look_at_table(keyword, wanted, value);
                     }
                     Value::Array(items) => {
-                        self.look_at_list(node, keyword, wanted, value, items, pointer);
+                        self.look_at_list(node, keyword, wanted, value, items);
                     }
                     Value::String(text) => match keyword.as_str() {
                         "pattern" => {
@@ -379,30 +415,37 @@ impl Review<'_> {
         }
     }
 
-    fn look_at_entry(&mut self, node: Node, keyword: &str, key: &str, value: &Value, at: &str) {
+    /// Looks at something that is inside, by its key.
+    fn look_inside(&mut self, node: Node, key: &str, value: &Value) {
+        let before = self.pointer.enter(key);
+        self.look(node, value);
+        self.pointer.leave(before);
+    }
+
+    fn look_at_entry(&mut self, node: Node, keyword: &str, key: &str, value: &Value) {
         let is_declared = || node.schema["properties"].get(key).is_some();
         let schema = &node.schema[keyword];
         match keyword {
             "properties" => {
                 if let Some(schema) = schema.get(key) {
-                    self.look(node.child(schema), value, &join(at, key));
+                    self.look_inside(node.child(schema), key, value);
                 }
             }
             "additionalProperties" if !is_declared() => {
-                self.look(node.child(schema), value, &join(at, key));
+                self.look_inside(node.child(schema), key, value);
             }
-            "propertyNames" => self.look(node.child(schema), &key.into(), &join(at, key)),
+            "propertyNames" => self.look_inside(node.child(schema), key, &key.into()),
             _ => {}
         }
     }
 
-    fn look_at_table(&mut self, keyword: &str, wanted: &Value, value: &Value, pointer: &str) {
+    fn look_at_table(&mut self, keyword: &str, wanted: &Value, value: &Value) {
         let count = value.as_object().map_or(0, |entries| entries.len());
         let mut need = |names: &Value| {
             let names = names.as_array().into_iter().flatten();
             for name in names.filter_map(Value::as_str) {
                 if value.get(name).is_none() {
-                    (self.action)(pointer, value, Fault::Missing(name));
+                    (self.action)(&self.pointer, value, Fault::Missing(name));
                 }
             }
         };
@@ -416,10 +459,10 @@ impl Review<'_> {
                 }
             }
             "minProperties" if count < amount(wanted) => {
-                (self.action)(pointer, value, Fault::Limit("items", ">=", wanted));
+                (self.action)(&self.pointer, value, Fault::Limit("items", ">=", wanted));
             }
             "maxProperties" if count > amount(wanted) => {
-                (self.action)(pointer, value, Fault::Limit("items", "<=", wanted));
+                (self.action)(&self.pointer, value, Fault::Limit("items", "<=", wanted));
             }
             _ => {}
         }
@@ -432,14 +475,13 @@ impl Review<'_> {
         wanted: &Value,
         value: &Value,
         items: &[Value],
-        pointer: &str,
     ) {
-        let mut found = |fault| (self.action)(pointer, value, fault);
+        let mut found = |fault| (self.action)(&self.pointer, value, fault);
         match keyword {
             "items" => {
                 for (index, item) in items.iter().enumerate() {
                     let schema = node.child(&node.schema["items"]);
-                    self.look(schema, item, &join(pointer, &index.to_string()));
+                    self.look_inside(schema, &index.to_string(), item);
                 }
             }
             "minItems" if items.len() < amount(wanted) => {

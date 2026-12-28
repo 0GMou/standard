@@ -383,6 +383,14 @@ fn what_is_too_much_is_rejected_soon() {
     add(checks.join("exercises/create-user.toml"), &objective);
     assert!(has(&checks, Code::TooComplex));
 
+    // Each item is inside a key that nobody would write again for all of them.
+    let key = new("key");
+    let list = format!("x-{} = [{}]\n", "a".repeat(20_000), "1,".repeat(90_000));
+    let manifest = key.join("certification.toml");
+    let text = list + &fs::read_to_string(&manifest).unwrap();
+    fs::write(manifest, text).unwrap();
+    assert!(check(&key).certification.is_some());
+
     let line = new("line");
     add(
         line.join("lessons/accounts.md"),

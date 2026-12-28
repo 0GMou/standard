@@ -65,17 +65,17 @@ pub fn check(
                 continue;
             };
             let mut value = original.value.clone();
-            let outcome = translation::apply(structure::root(name), &mut value, &document.value);
+            let root = structure::root(name);
+            let mut fits = true;
+            let mut mismatch = |code, pointer: &str, detail: &str| {
+                fits = false;
+                if !diagnostics.are_enough() {
+                    diagnostics.push(document.diagnostic(code, pointer, &[detail]));
+                }
+            };
+            let outcome = translation::apply(root, &mut value, &document.value, &mut mismatch);
             translated += outcome.translated;
-            let is_whole = outcome.mismatches.is_empty();
-            for mismatch in outcome.mismatches {
-                diagnostics.push(document.diagnostic(
-                    mismatch.code,
-                    &mismatch.pointer,
-                    &[&mismatch.detail],
-                ));
-            }
-            if is_whole {
+            if fits {
                 // What the original must meet, the translation must too.
                 let translated = |pointer: &str| structure::by_ids(&value, pointer);
                 for problem in structure::problems(name, &value) {

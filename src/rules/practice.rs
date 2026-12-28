@@ -231,6 +231,46 @@ impl<'a> Place<'a> {
         }
     }
 
+    /// A path that depends on the folder in which it is looked for, which nobody has chosen.
+    fn full_path(
+        &self,
+        action: &Value,
+        system: &str,
+        pointer: &str,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let key = if action["kind"] == "file" {
+            "path"
+        } else {
+            "to"
+        };
+        let Some(path) = action[key].as_str() else {
+            return;
+        };
+        let starts = |starts: &[&str]| starts.iter().any(|start| path.starts_with(start));
+        let (is_full, example) = match system {
+            "linux" => (starts(&["/"]), "`/etc/hosts`"),
+            // It can also be of another computer, or start with a variable of the system.
+            "windows" => {
+                let drive = path.strip_prefix(|c: char| c.is_ascii_alphabetic());
+                let inside = drive.and_then(|path| path.strip_prefix(':'));
+                let is_in_drive = inside.is_some_and(|path| path.starts_with(['\\', '/']));
+                let is_full = is_in_drive || starts(&[r"\\", "//", "%"]);
+                (is_full, r"`C:\Windows\win.ini`")
+            }
+            _ => return,
+        };
+        // What a variable of the certification has is only known in the lab.
+        if !is_full && !starts(&["{{"]) {
+            let (pointer, path) = (format!("{pointer}/{key}"), format!("`{path}`"));
+            let problem = Code::InvalidFormat;
+            diagnostics.push(
+                self.document
+                    .diagnostic(problem, &pointer, &[&path, example]),
+            );
+        }
+    }
+
     fn steps(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
         let node = structure::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
@@ -249,6 +289,7 @@ impl<'a> Place<'a> {
             }
             if let Some(system) = self.system(step, &pointer, diagnostics) {
                 self.support(node, step, system, &pointer, diagnostics);
+                self.full_path(step, system, &pointer, diagnostics);
             }
         }
     }
@@ -466,6 +507,7 @@ impl<'a> Place<'a> {
             return;
         };
         self.support(structure::check(), check, system, pointer, diagnostics);
+        self.full_path(check, system, pointer, diagnostics);
         if let Some(kind @ ("service" | "procedure")) = check["kind"].as_str()
             && self.only_in_containers
         {

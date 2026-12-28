@@ -248,7 +248,7 @@ impl Mention {
     /// Files of the certification that it needs, apart from the ones that are content by themselves.
     pub fn files(&self) -> impl Iterator<Item = &str> {
         let is_file = self.is_shown || self.target.starts_with("files/");
-        let target = is_file.then_some(self.target.as_str());
+        let target = is_file.then(|| without_part(&self.target));
         target.into_iter().chain(self.subtitles())
     }
 
@@ -337,15 +337,16 @@ pub fn move_files(text: &str, moved: impl Fn(&str) -> Option<String>) -> String 
         let Range { start, mut end } = mention.written;
         // The title is the last thing, and the description could have the same path as the target.
         let has_file = |path| mention.files().any(|file| std::ptr::eq(file, path));
-        for path in [mention.title.as_str(), mention.target.as_str()] {
-            let found = match path.is_empty() {
+        for target in [mention.title.as_str(), mention.target.as_str()] {
+            let found = match target.is_empty() {
                 true => None,
-                false => text[start..end].rfind(path),
+                false => text[start..end].rfind(target),
             };
             let Some(at) = found.map(|at| start + at) else {
                 continue;
             };
             end = at;
+            let path = without_part(target);
             if let Some(new) = moved(path).filter(|_| has_file(path)) {
                 changes.insert(at, (at + path.len(), new));
             }
@@ -358,11 +359,16 @@ pub fn move_files(text: &str, moved: impl Fn(&str) -> Option<String>) -> String 
     result
 }
 
+/// The path of a link, without the part of it to which it leads, as in `files/manual.pdf#page=4`.
+fn without_part(url: &str) -> &str {
+    url.split('#').next().unwrap_or_default()
+}
+
 fn is_allowed_link(url: &str, exists: &impl Fn(&str) -> bool) -> bool {
     let external = ["https://", "http://", "#"]
         .iter()
         .any(|start| url.starts_with(start));
-    let path = url.split('#').next().unwrap_or_default();
+    let path = without_part(url);
     let leads = match path.split_once('/') {
         Some(("lessons", rest)) => rest.ends_with(".md"),
         Some(("questions" | "exercises" | "exams", rest)) => rest.ends_with(".toml"),
@@ -456,16 +462,21 @@ mod tests {
         let text = "See assets/a.png and `assets/a.png`.\n\n\
                     [![assets/a.png](assets/a.png \"assets/a.png\")](files/a.txt)\n\n\
                     ![Video](assets/a.webm \"assets/a.vtt\") ![b](assets/b.png)\n\n\
-                    ![c][c]\n\n[c]: assets/a.png\n";
-        let moved = move_files(text, |file| {
-            (file != "assets/b.png").then(|| format!("es/{file}"))
-        });
+                    ![c][c] [d](files/a.txt#files/a.txt)\n\n[c]: assets/a.png\n";
+        let translated = [
+            "assets/a.png",
+            "assets/a.webm",
+            "assets/a.vtt",
+            "files/a.txt",
+        ];
+        let new = |file: &str| translated.contains(&file).then(|| format!("es/{file}"));
+        let moved = move_files(text, new);
         assert_eq!(
             moved,
             "See assets/a.png and `assets/a.png`.\n\n\
              [![assets/a.png](es/assets/a.png \"assets/a.png\")](es/files/a.txt)\n\n\
              ![Video](es/assets/a.webm \"es/assets/a.vtt\") ![b](assets/b.png)\n\n\
-             ![c][c]\n\n[c]: es/assets/a.png\n"
+             ![c][c] [d](es/files/a.txt#files/a.txt)\n\n[c]: es/assets/a.png\n"
         );
     }
 }

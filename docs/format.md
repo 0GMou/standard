@@ -498,7 +498,7 @@ An application may record the programs used in a lab only when the certification
 
 ### Regular expressions
 
-They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
+They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count, and the lines of Windows are read as if they ended like those of Linux, without `\r`. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
 
 ## Questions
 

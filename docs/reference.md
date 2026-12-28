@@ -790,7 +790,7 @@ A local user account.
 | `variable-cycle` | The variable … depends on itself. |
 | `impossible-range` | No value can meet these limits. |
 | `not-a-number` | … is not always a number. |
-| `misplaced-gap` | … must be exactly once in the text of the question. |
+| `misplaced-gap` | … must be exactly once in what is read of the question, which leaves out addresses, descriptions of images and names of code blocks. |
 | `misplaced-credit` | The right option already gives all the points. |
 | `invalid-network` | … is not a network, such as 10.20.30.0/24. |
 | `reserved-network` | … has addresses that every computer keeps for itself, such as those of 127.0.0.0/8. Use a private network, such as 10.20.30.0/24. |

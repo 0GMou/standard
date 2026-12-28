@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, TextMergeStream};
 use regex::{Captures, Regex};
 
 use crate::diagnostic::Code;
@@ -48,6 +48,35 @@ pub fn has_words(text: &str) -> bool {
 pub fn gaps(text: &str) -> impl Iterator<Item = &str> {
     GAP.captures_iter(text)
         .map(|found| found.get(1).unwrap().as_str())
+}
+
+/// The gaps of a Markdown text that nobody can complete, because they are not in what is read: those in an
+/// address, in the description of an image or in the name of a code block.
+pub fn lost_gaps(text: &str) -> BTreeSet<&str> {
+    let mut lost: BTreeMap<&str, usize> = BTreeMap::new();
+    for id in gaps(text) {
+        *lost.entry(id).or_default() += 1;
+    }
+    if lost.is_empty() {
+        return BTreeSet::new();
+    }
+    let mut images = 0;
+    for event in TextMergeStream::new(Parser::new_ext(text, OPTIONS)) {
+        match event {
+            Event::Start(Tag::Image { .. }) => images += 1,
+            Event::End(TagEnd::Image) => images -= 1,
+            Event::Text(read) | Event::Code(read) if images == 0 => {
+                for id in gaps(&read) {
+                    if let Some(times) = lost.get_mut(id) {
+                        *times = times.saturating_sub(1);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    lost.retain(|_, times| *times > 0);
+    lost.into_keys().collect()
 }
 
 fn classify<'a>(found: &Captures<'a>) -> Placeholder<'a> {
@@ -401,6 +430,28 @@ mod tests {
         }
         for text in ["The {{var.user}}", "12", "{{other}}"] {
             assert!(has_words(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_gap_is_lost_where_nobody_writes() {
+        for (text, expected) in [
+            (
+                "{{gap.a_b}}, `{{gap.a}}`, **{{gap.b}}** and [{{gap.c}}](https://a.b)",
+                vec![],
+            ),
+            (
+                "    a {{gap.a}}\n\n```sh\n{{gap.b}}\n```\n\n| {{gap.c}} |\n|---|\n",
+                vec![],
+            ),
+            ("[a](https://a.b/{{gap.a}}) ![{{gap.b}}](c)", vec!["a", "b"]),
+            (
+                "```{{gap.a}}\n```\n\n[b]: https://a.b/{{gap.b}}",
+                vec!["a", "b"],
+            ),
+            ("{{gap.a}} [b](https://a.b/{{gap.a}})", vec!["a"]),
+        ] {
+            assert_eq!(lost_gaps(text), expected.into_iter().collect(), "{text}");
         }
     }
 

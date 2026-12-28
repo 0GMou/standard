@@ -67,6 +67,10 @@ fn walk(
             mismatch(Code::TranslationVariables, pointer, different.join(", "));
         }
         if kind == "markdown" {
+            // Those that the original also loses are already known.
+            for id in &lost_gaps(translation) - &lost_gaps(original) {
+                mismatch(Code::MisplacedGap, pointer, format!("{{{{gap.{id}}}}}"));
+            }
             let texts = texts(translation).map(|text| (pointer.to_string(), text.to_string()));
             outcome.markdown.extend(texts);
         }
@@ -133,6 +137,10 @@ fn gaps(value: &Value) -> Vec<&str> {
     let mut gaps: Vec<_> = texts(value).flat_map(text::gaps).collect();
     gaps.sort_unstable();
     gaps
+}
+
+fn lost_gaps(value: &Value) -> BTreeSet<&str> {
+    texts(value).flat_map(text::lost_gaps).collect()
 }
 
 /// How many texts of a document have to be translated.

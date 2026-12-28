@@ -159,6 +159,7 @@ fn is_number(values: &Values, text: &str) -> bool {
 fn gaps(question: &Value, report: &mut Report) {
     let text = question["text"].as_str().unwrap_or_default();
     let written: Vec<&str> = text::gaps(text).collect();
+    let lost = text::lost_gaps(text);
     let known: Vec<&str> = list(&question["gaps"])
         .iter()
         .filter_map(|gap| gap["id"].as_str())
@@ -169,7 +170,7 @@ fn gaps(question: &Value, report: &mut Report) {
         }
     }
     for (position, id) in known.iter().enumerate() {
-        if written.iter().filter(|other| *other == id).count() != 1 {
+        if written.iter().filter(|other| *other == id).count() != 1 || lost.contains(id) {
             let gap = format!("{{{{gap.{id}}}}}");
             report(Code::MisplacedGap, &format!("gaps/{position}"), &[&gap]);
         }

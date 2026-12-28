@@ -537,7 +537,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
 - In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
 - An `order` has three options or more. With two, whoever sees that the one shown is wrong already knows the answer.
-- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
+- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. It has to be in what is read: in an address, in the description of an image or in the name of a code block nobody could complete it (`misplaced-gap`). With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 - With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.

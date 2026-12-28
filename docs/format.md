@@ -177,6 +177,8 @@ Networks are private to the lab. Only those with `internet = true` reach the int
 
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. It has two ends, as any cable, so a third card in it is an error (`too-many-ends`). With only one card, it is a loose cable. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
 
+With `learner-access = false`, the learner does not have the way into a machine, which is reached from another one. Every exercise needs a way in: that of some machine, the `console` of one, an empty machine or the account of a `cloud`. The validator warns when there is none (`no-way-in`).
+
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
 Nobody enters a network device by the network, nor a Linux whose image has `initialization = "none"`. Their pages are asked from another machine of their network in which the learner does enter, in the `address` that the lab gives them. If there is none, the application must say so.

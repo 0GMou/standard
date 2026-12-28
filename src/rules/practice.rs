@@ -44,6 +44,7 @@ pub fn check<'a>(
             place.objectives(&values, expressions, diagnostics);
         }
         place.consoles(lab, diagnostics);
+        place.way_in(diagnostics);
         tool_limits(certification, exercise, [lab], diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
@@ -309,6 +310,21 @@ impl<'a> Place<'a> {
         let mut names = providers.iter();
         if has_consoles && !providers.is_empty() && names.all(|name| labs::is_partial(name)) {
             diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
+        }
+    }
+
+    /// That the learner can work in some machine. The console of one is a way in too.
+    fn way_in(&self, diagnostics: &mut Vec<Diagnostic>) {
+        let is_closed =
+            |machine: &Value| machine["empty"] != true && machine["learner-access"] == false;
+        let has_console = !list(&self.document.value["console"]).is_empty();
+        if !self.machines.is_empty()
+            && self.machines.iter().all(is_closed)
+            && self.cloud.is_none()
+            && !has_console
+        {
+            let problem = Code::NoWayIn;
+            diagnostics.push(self.document.diagnostic(problem, "/scenario", &[]));
         }
     }
 

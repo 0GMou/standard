@@ -272,7 +272,7 @@ A lab can run in the environments that all its machines have in common. An appli
 
 An environment can need another processor than the rest, as a cloud that only has Arm machines. Then the source for it declares its own `architecture`, and the exercises have to work with both.
 
-A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay.
+A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
@@ -291,7 +291,8 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 - The adapters are named after their network: that of `lan` is called `lan`.
 - `run` is a command of Windows PowerShell, and `script` is one of its scripts. As in Linux, a `run` ends as its last order does, and the errors of the previous ones do not stop it. With `$ErrorActionPreference = 'Stop'` they do.
 - What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
-- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
+- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet. What PowerShell runs by itself to complete a name with the Tab key does not count.
+- A file that is checked can have any of the marks that Windows puts at the start of a text. Without one, it is read as UTF-8 or, if it is not, with the code page of the system, which is what `Set-Content` writes.
 - An evaluation ends one day. The application asks the system when, and tells the learner.
 - An evaluation of a client, such as Windows 11, has to be activated from the first day, or it turns
   itself off every hour. Windows does it alone if its machine has `internet`. A server has ten days.
@@ -381,7 +382,9 @@ An image of a provider can have a larger disk than the one that a machine asks f
 
 ### Steps
 
-`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. The copy of a `file` belongs to the administrator, or to the learner with `as-learner`, unless `owner` says another thing. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+`prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+
+The administrator always writes a `file`, and the folders that are missing in its path. With `as-learner`, the file then belongs to the learner, unless `owner` says someone else.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
@@ -423,7 +426,8 @@ timeout-seconds = 600
 - `clean` are the machines that are checked as the exercise gave them, after its `prepare`. The others stay as the learner left them, so what the learner made has to be in one of those (`nothing-kept`).
 - `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
 - With `reboot = true`, the restart goes after `apply`.
-- After the check, the learner gets back every machine as they left it. In a container and in a cloud, those of `clean` start again without the programs that the learner had running, and the others are not touched. Their sessions can end, so the application must tell them.
+- After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+- Where going back to a point stops what is running, as in a container or in a cloud, only the machines of `clean` go back. The others are not touched, so what `apply` does in them stays: it has to be possible to repeat it.
 
 They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
 
@@ -506,7 +510,7 @@ Nothing records what is written in the console of a device (`os = "other"`) or o
 
 ### Regular expressions
 
-They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
+They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count, and the lines of Windows are read as if they ended like those of Linux, without `\r`. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
 
 ## Questions
 

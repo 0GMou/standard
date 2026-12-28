@@ -602,7 +602,7 @@ One action inside a machine, or in the account of the learner. Has exactly one o
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `mode` | string |  | Permissions of the copied file, in octal. Only for `linux` machines. |
 | `name` | string |  | Name of `resource`, as the check `cloud-resource` looks for it. |
-| `owner` | string |  | Owner of the copied file. When it is omitted, the learner with `as-learner`, and the administrator without it. Only for `linux` machines. |
+| `owner` | string |  | Owner of the copied file. Without it, it is the administrator, or the learner with `as-learner`. Only for `linux` machines. |
 | `properties` | table |  | Properties of `resource`, as the provider calls them. |
 | `resource` | string |  | Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab. |
 | `restart` | boolean | `false` | Restart the machine when the step ends, and wait until it answers. Only what asks for it needs it, such as a new domain. |
@@ -641,7 +641,7 @@ The result of a command. The command must not change the machine.
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
 | `as-learner` | boolean | `false` | Run as the learner's user instead of as administrator. |
-| `exit-code` | integer | `0` | Expected exit code. That of a program ended by a signal is 128 plus its number. From -2147483648 to 4294967295. |
+| `exit-code` | integer | `0` | Expected exit code. A program ended by a signal gives 128 plus its number, as in a shell. In Windows, a code is the same with and without its sign. From -2147483648 to 4294967295. |
 | `kind` | `command` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `output-contains` | string |  | Text that must appear in the standard output. |

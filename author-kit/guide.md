@@ -926,7 +926,7 @@ checks = [
 ]
 ```
 
-When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
+When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. In a container or in a cloud, only `web1` and `web2` go back, and what `apply` does in the others stays. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
 
 ### Answering with what is found
 

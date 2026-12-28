@@ -35,7 +35,7 @@ This document says what a certification means. The keys of each file are in the 
 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
-- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter.
+- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter, and up to 64 characters.
 - Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed, nor two names that only differ in their capitals. A path has up to 200 characters.
 - Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
 - Paths inside the files start at the root of the certification: `assets/network.svg`.

@@ -6,6 +6,7 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::diagnostic::{Code, Diagnostic};
+use crate::structure;
 
 pub const MANIFEST: &str = "certification.toml";
 const MIB: u64 = 1024 * 1024;
@@ -195,14 +196,10 @@ pub fn admits(path: &str) -> bool {
     }) && role(path) != Role::Unknown
 }
 
-fn is_id(text: &str) -> bool {
-    text.starts_with(|first: char| first.is_ascii_lowercase())
-        && text.split('-').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-        })
+/// Whether the name of a data file is an id, which is how the others refer to it.
+fn is_id(name: &str) -> bool {
+    let id = structure::root("common").resolve("#/$defs/id");
+    id.admits(&name.into())
 }
 
 /// Lists the files of a certification, rejecting what could leave the folder or fail in some system.
@@ -353,6 +350,7 @@ mod tests {
             "translations/pt-BR/lessons/one.md",
             "translations/pt-BR/assets/one.webm",
             "files/etc/app/settings.conf",
+            &format!("labs/{}.toml", "a".repeat(64)),
         ] {
             assert!(admits(path), "{path}");
         }
@@ -370,6 +368,7 @@ mod tests {
             "c:/files/one",
             "other/file.toml",
             "translations/pt-BR/scripts/one.sh",
+            &format!("labs/{}.toml", "a".repeat(65)),
         ] {
             assert!(!admits(path), "{path}");
         }

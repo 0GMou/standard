@@ -282,7 +282,7 @@ impl Mention {
 /// Everything that a Markdown text shows, or to which it leads.
 pub fn mentions(text: &str) -> Vec<Mention> {
     let mut found: Vec<Mention> = Vec::new();
-    // Images that are open: what is inside them is their description.
+    // Images that are open and have no description yet, which is what is inside them.
     let mut open = Vec::new();
     let mut events = Parser::new_ext(text, OPTIONS).into_offset_iter();
     while let Some((event, range)) = events.next() {
@@ -304,8 +304,9 @@ pub fn mentions(text: &str) -> Vec<Mention> {
                 continue;
             }
             Event::Text(text) | Event::Code(text) if !text.trim().is_empty() => {
-                for index in &open {
-                    let image: &mut Mention = &mut found[*index];
+                // Each one only needs it once, and there can be many, one inside another.
+                for index in open.drain(..) {
+                    let image: &mut Mention = &mut found[index];
                     image.is_described = true;
                 }
                 continue;
@@ -430,6 +431,23 @@ mod tests {
         ] {
             let mut headings = Headings::default();
             assert_eq!(texts.map(|text| headings.name(text)), expected);
+        }
+    }
+
+    #[test]
+    fn what_is_inside_an_image_describes_it() {
+        for (text, expected) in [
+            ("![](a)", vec![false]),
+            ("![![b](b)](a)", vec![true, true]),
+            ("![a ![](b)](a)", vec![true, false]),
+            (
+                "![![](b) a ![](c)](a) ![](d)",
+                vec![true, false, false, false],
+            ),
+        ] {
+            let found = mentions(text).into_iter();
+            let described: Vec<_> = found.map(|image| image.is_described).collect();
+            assert_eq!(described, expected, "{text}");
         }
     }
 

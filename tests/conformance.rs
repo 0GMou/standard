@@ -372,6 +372,16 @@ fn what_is_too_much_is_rejected_soon() {
         &"<b>ñ</b>".repeat(100_000),
     );
     assert!(has(&line, Code::HtmlNotAllowed));
+
+    let images = new("images");
+    let nested = [
+        "![".repeat(40_000),
+        "a\n".repeat(120_000),
+        "][card]".repeat(40_000),
+        "\n\n[card]: assets/card.svg\n".to_string(),
+    ];
+    add(images.join("lessons/accounts.md"), &nested.concat());
+    assert!(check(&images).certification.is_some());
 }
 
 #[test]

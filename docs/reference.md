@@ -22,7 +22,7 @@ Identity of the certification and its blocks.
 | `learner-data` | list |  | What the learner has to give to some lab, such as the key of a subscription. It has no spaces at its ends, and at most 1024 bytes. Up to 100 items. |
 | `learner-data[].id` | string | required | Identifier used by the labs. Up to 64 characters. |
 | `learner-data[].instructions` | Markdown | required | What it is for and how to get it. Translatable. |
-| `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. Up to 8192 characters. |
+| `learner-data[].pattern` | string |  | Regular expression that the whole value has to match. |
 | `learner-data[].secret` | boolean | `true` | Whether it is hidden when it is written and in what the machines say. |
 | `learner-data[].title` | text | required | Visible name. Up to 120 characters. Translatable. |
 | `learner-data[].url` | string |  | Official page to get it. |
@@ -332,13 +332,13 @@ A system image for the machines of the labs.
 | `os` | `linux`, `windows`, `other` | required | Family of the system. `other` covers network devices and anything else, and only admits `command` checks. |
 | `shell` | table |  | How to talk with a system without `initialization` that is not Linux or Windows, such as a network device. Its commands are written in its console. |
 | `shell.answers` | list |  | What it can ask before it waits for a command, such as whether to follow an assistant in its first start. |
-| `shell.answers[].when` | string | required | Regular expression of the question, in its last line. Up to 8192 characters. |
+| `shell.answers[].when` | string | required | Regular expression of the question, in its last line. |
 | `shell.answers[].write` | string | required | What is answered. Empty is only the key Enter. |
 | `shell.begin` | list |  | Commands before the others each time that the application enters, such as the one that gives all the permissions. |
 | `shell.configuration` | string |  | Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state. |
-| `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. Up to 8192 characters. |
-| `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. Up to 8192 characters. |
-| `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. Up to 8192 characters. |
+| `shell.error` | string |  | Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise. |
+| `shell.notice` | string |  | Regular expression of the lines that look like `error` and only warn of something. |
+| `shell.prompt` | string | required | Regular expression of what it writes when it waits for a command, in its last line. |
 | `shell.save` | list |  | Commands that keep its configuration when it is turned off. |
 | `shell.saved-configuration` | string |  | Command that writes the configuration with which it would start now, which is what the learner has saved. A simulator needs it to know in a mock exam what would be lost by turning it off. |
 | `shell.start-seconds` | integer | `600` | Longest time that it takes to start. From 1 to 86400. |
@@ -647,7 +647,7 @@ The result of a command. The command must not change the machine.
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `output-contains` | string |  | Text that must appear in the standard output. |
 | `output-equals` | string |  | Exact standard output, ignoring space at both ends. |
-| `output-matches` | string |  | Regular expression that must match somewhere in the standard output. Up to 8192 characters. |
+| `output-matches` | string |  | Regular expression that must match somewhere in the standard output. |
 | `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
 | `run` | string | required | Command for the shell of the machine. |
 | `timeout-seconds` | integer | `60` | Longest time that one run may take. From 1 to 3600. |
@@ -663,7 +663,7 @@ A file, directory or link. Every declared property must match. The `type` and th
 | `group` | string |  | Owner group. Only for `linux` machines. |
 | `kind` | `file` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
-| `matches` | string |  | Regular expression that must match somewhere in the file. Up to 8192 characters. |
+| `matches` | string |  | Regular expression that must match somewhere in the file. |
 | `mode` | string |  | Permissions in octal. Only for `linux` machines. |
 | `owner` | string |  | Owner user. Only for `linux` machines. |
 | `path` | string | required | Full path. |
@@ -707,10 +707,10 @@ How the learner did it, from the record of the programs used in the machine.
 | `kind` | `procedure` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
 | `not-used` | list |  | Programs that must not have been used. |
-| `not-used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. Up to 8192 characters. |
+| `not-used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. |
 | `not-used[].program` | string | required | Program name, without path or arguments. |
 | `used` | list |  | Programs that must have been used. |
-| `used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. Up to 8192 characters. |
+| `used[].arguments` | string |  | Regular expression that the arguments, joined by spaces, must contain a match for. |
 | `used[].program` | string | required | Program name, without path or arguments. |
 
 ### Check `script`

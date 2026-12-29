@@ -132,7 +132,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
 - `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
-- `distinct-from` prevents two variables of the group from having the same value. They need enough values for it (`impossible-range`).
+- `distinct-from` prevents two variables of the group from having the same value, whichever of them says it. They need enough values for it (`impossible-range`): two `network` with the same `pool`, for example, need one in which both fit. None can be different from itself.
 
 ### Where they are used
 

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::values::{COMBINATIONS, MANY_COMBINATIONS, Values};
 use crate::certification::list;
-use crate::diagnostic::{Code, Diagnostic, Severity};
+use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::network::Network;
 use crate::text;
@@ -29,8 +29,8 @@ pub fn check(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>)
         let earlier = networks[..index].iter();
         let found = earlier.filter_map(|other| shared(lab, values, other, network));
         // The worst one is enough.
-        let is_warning = |code: Code| code.severity() == Severity::Warning;
-        if let Some((code, arguments)) = found.min_by_key(|(code, _)| is_warning(*code)) {
+        let is_worst = |code| code == Code::OverlappingNetworks;
+        if let Some((code, arguments)) = found.min_by_key(|(code, _)| !is_worst(*code)) {
             report(code, &arguments);
         }
     }

@@ -9,7 +9,6 @@ use super::networks;
 use super::values::{Reading, Values};
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
-use crate::cloud;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::Kind;
@@ -251,12 +250,6 @@ fn lab_rules(
             let pointer = format!("/learner-data/{index}");
             let arguments = [name, "[[learner-data]]"];
             diagnostics.push(lab.diagnostic(Code::UnknownReference, &pointer, &arguments));
-        }
-    }
-    for (index, kind) in strings(&lab.value["cloud"]["resources"]).enumerate() {
-        if cloud::manages_keys(kind) {
-            let pointer = format!("/cloud/resources/{index}");
-            diagnostics.push(lab.diagnostic(Code::RefusedResource, &pointer, &[kind]));
         }
     }
     // What is in the account cannot be kept with the machines.

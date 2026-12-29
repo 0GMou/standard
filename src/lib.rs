@@ -2,7 +2,6 @@
 
 pub mod catalog;
 pub mod certification;
-pub mod cloud;
 pub mod conformance;
 pub mod diagnostic;
 mod document;

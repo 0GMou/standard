@@ -1,0 +1,12 @@
+description = 'A machine with a card in two networks, one inside the other.'
+base = "limits"
+
+[[changes]]
+file = "labs/two.toml"
+find = 'cidr = "{{var.office}}"'
+replace = 'cidr = "203.0.0.0/16"'
+
+[[expected]]
+code = "overlapping-networks"
+file = "labs/two.toml"
+line = 11

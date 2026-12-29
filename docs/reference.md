@@ -85,7 +85,7 @@ A set of questions of one block.
 | `areas[].y` | number | required | Top side. From 0 to 100. |
 | `case-sensitive` | boolean |  | Whether `text` and `gaps` distinguish upper and lower case. |
 | `covers` | list |  | Points of the `syllabus` on which it works, apart from those of its set. Up to 1000 items. |
-| `decoys` | list of text |  | Extra wrong choices for the right side of `match`. Up to 100 items. Translatable. |
+| `decoys` | list of Markdown |  | Extra wrong choices for the right side of `match`. Up to 100 items. Translatable. |
 | `explanation` | Markdown |  | Why the answer is right. Translatable. |
 | `gaps` | list |  | The gaps of `gaps`. Up to 100 items. |
 | `gaps[].accepted` | list of text | required | Right answers, compared as those of `text`. Up to 100 items. Translatable. |
@@ -628,7 +628,7 @@ A resource in the learner's cloud account. The application asks the provider; th
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `kind` | `cloud-resource` | required | Says which of them it is. |
 | `name` | string | required | Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`. |
 | `properties` | table |  | Properties that must have the given value, as the provider calls them. One inside another is written with a dot. |
@@ -658,17 +658,17 @@ A file, directory or link. Every declared property must match. The `type` and th
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `contains` | string |  | Text that must appear in the file. |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `contains` | string |  | Text that must appear in the file. A directory has none. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `group` | string |  | Owner group. Only for `linux` machines. |
 | `kind` | `file` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
-| `matches` | string |  | Regular expression that must match somewhere in the file. |
+| `matches` | string |  | Regular expression that must match somewhere in the file. A directory has none. |
 | `mode` | string |  | Permissions in octal. Only for `linux` machines. |
 | `owner` | string |  | Owner user. Only for `linux` machines. |
 | `path` | string | required | Full path. |
 | `retry-seconds` | integer | `0` | Keep repeating a failed check during this time before it counts as failed. From 0 to 3600. |
-| `target` | string |  | Path that the link points to. |
+| `target` | string |  | Path that the link points to. Only of a link. |
 | `type` | `file`, `directory`, `link` |  | What the path must be. |
 
 ### Check `group`
@@ -677,7 +677,7 @@ A local group.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `gid` | integer or variable |  | Numeric id. From 0 to 4294967295. Only for `linux` machines. |
 | `kind` | `group` | required | Says which of them it is. |
 | `machine` | string |  | Machine of the lab. May be omitted when the lab has only one. |
@@ -745,7 +745,7 @@ A local user account.
 
 | Key | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `exists` | boolean | `true` | `false` checks that it is absent. |
+| `exists` | boolean | `true` | `false` checks that it is absent, so nothing else of it can be asked. |
 | `group` | string |  | Primary group. Only for `linux` machines. |
 | `groups` | list |  | Groups that must include the user. It may belong to others. |
 | `home` | string |  | Home directory. Only for `linux` machines. |
@@ -765,6 +765,7 @@ A local user account.
 | `unsafe-path` | Links and names that do not work on every system are not allowed. Use lower case letters, digits, hyphens and dots. |
 | `file-too-large` | The file is larger than … MiB. |
 | `unreadable-text` | The file is not text in UTF-8. |
+| `null-character` | The character U+0000 cannot be in a text: no system admits it in a command or in a path. |
 | `unsupported-standard` | It is written for version … of the standard, and this validator understands …. |
 | `toml-syntax` | The file is not valid TOML: …. |
 | `missing-key` | … is missing. |
@@ -778,11 +779,12 @@ A local user account.
 | `out-of-range` | The value is outside its limit: …. |
 | `duplicate-value` | The list has repeated values, or some that look the same. |
 | `too-complex` | No application can be asked for so much. The limit is: …. |
-| `duplicate-id` | The id … is already used in this list. |
+| `duplicate-id` | The id … is already used. |
 | `unknown-reference` | … does not exist. Expected: …. |
 | `invalid-regex` | The regular expression is not valid. |
 | `html-not-allowed` | HTML is not allowed in texts. To show … literally, write it between backticks. |
-| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. |
+| `nothing-shown` | Nothing of this text can be read. What Markdown takes to draw something, such as # or -, is written between backticks: `#`. |
+| `invalid-link` | … cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. Its path is written as it is, without `\` before any sign. |
 | `malformed-variable` | … is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces. |
 | `misplaced-variable` | … cannot be used here. |
 | `unknown-variable` | … is not in any of the declared groups of variables. |
@@ -796,7 +798,7 @@ A local user account.
 | `reserved-network` | … has addresses that every computer keeps for itself, such as those of 127.0.0.0/8. Use a private network, such as 10.20.30.0/24. |
 | `no-room` | … has … addresses for machines, and … are connected to it. |
 | `invalid-address` | … is not an address of the network …. |
-| `duplicate-address` | Another machine already has the address …. |
+| `duplicate-address` | Another card already has the address …, or can have it with some of the values. |
 | `too-many-ends` | The cable … already joins two cards, and it has no more ends. Put a network device in the middle, or use a network with `kind = "ip"`. |
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
@@ -833,6 +835,10 @@ A local user account.
 | `empty-catalog` | The folder … does not exist, so the catalog offers nothing. |
 | `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
 | `offline-installation` | … needs a network, and the system is installed without any. |
+| `needs-computer` | … does not work in any environment of the lab: a container is not a whole computer, and neither it nor a cloud has cables. |
+| `overlapping-networks` | The range of … overlaps with the one of …, and … is in both: without separate routing tables, it does not know through which one to go. |
+| `shared-range` | The range of … overlaps with the one of …, or can do it with some of the values. |
+| `no-way-in` | The learner cannot enter any machine of the lab: all of them have `learner-access = false`, and this exercise does not give the `console` of any. |
 | `unused-file` | Nothing uses this file. |
 | `missing-description` | … has no description between the brackets. Whoever does not see it needs one. |
 | `unknown-heading` | … leads to a heading that does not exist. |

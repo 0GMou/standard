@@ -1,0 +1,43 @@
+description = 'An accepted answer and an option that are only blank in the translation, with one value of their variable.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '[team]'
+replace = '''
+[ending]
+kind = "choice"
+values = ["", "s"]
+
+[team]'''
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'accepted = ["useradd", "adduser"]'
+replace = 'accepted = ["useradd{{var.ending}}"]'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'text = "None"'
+replace = 'text = "None{{var.ending}}"'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = '''
+[questions.several.options.third]
+text = "Ninguna"'''
+replace = '''
+[questions.several.options.third]
+text = "{{var.ending}}"
+
+[questions.written]
+accepted = ["{{var.ending}}"]'''
+
+[[expected]]
+code = "nothing-shown"
+file = "translations/es/questions/basics.toml"
+line = 7
+
+[[expected]]
+code = "invalid-format"
+file = "translations/es/questions/basics.toml"
+line = 10

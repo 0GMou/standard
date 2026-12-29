@@ -1,22 +1,24 @@
 //! What a certification must meet beyond its structure.
 
 pub use labs::providers;
-#[cfg(test)]
-pub(crate) use questions::choices;
 
+mod domain;
 mod exams;
 mod labs;
+mod networks;
 mod order;
 mod practice;
-mod questions;
+pub(crate) mod questions;
+mod resources;
 mod translations;
-mod values;
+pub(crate) mod values;
 mod variables;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use self::resources::Resources;
 use self::values::{Expressions, Values};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic, Diagnostics};
@@ -53,14 +55,15 @@ pub fn check(certification: &Certification, diagnostics: &mut Diagnostics) {
     if diagnostics.are_enough() {
         return;
     }
+    let lengths = variables::lengths(certification);
     // The rest follows references, so it needs all of them to lead somewhere.
     if !diagnostics.has(Code::UnknownReference) {
-        let lengths = variables::lengths(certification);
         for questions in certification.data[&Kind::Questions].values() {
             let values = variables::values(certification, &lengths, questions);
             questions::check(&values, questions, diagnostics);
         }
         variables::check(certification, &lengths, &mut expressions, diagnostics);
+        resources::check(certification, diagnostics);
         labs::check(certification, &lengths, diagnostics);
         practice::check(certification, &lengths, &mut expressions, diagnostics);
         let ladder = order::ladder(certification);
@@ -68,7 +71,12 @@ pub fn check(certification: &Certification, diagnostics: &mut Diagnostics) {
         let ladder = has_order.then_some(&ladder);
         exams::check(certification, ladder, diagnostics);
     }
-    translations::check(certification, &known.headings, &mut used, diagnostics);
+    let headings = &known.headings;
+    translations::check(certification, &lengths, headings, &mut used, diagnostics);
+    if let Some(limit) = lengths.work.problem() {
+        let manifest = &certification.manifest;
+        diagnostics.push(manifest.diagnostic(Code::TooComplex, "", &[&limit]));
+    }
     content(certification, &used, diagnostics);
     syllabus(certification, diagnostics);
 }
@@ -258,7 +266,16 @@ fn markdown(
         // One in a file of data leads to somewhere of the page in which the application shows it.
         page.is_none_or(|page| place.headings.has(place.language, page, heading))
     };
-    text::check_markdown(text, |path| certification.has(path), has_heading)
+    let mut problems = text::check_markdown(text, |path| certification.has(path), has_heading);
+    // A whole file can still be without content. Any other text is there to be read.
+    if place.file.is_none() && problems.is_empty() && text::readable(text).is_empty() {
+        problems.push(TextProblem {
+            code: Code::NothingShown,
+            offset: 0,
+            detail: String::new(),
+        });
+    }
+    problems
 }
 
 /// Lessons and reference documents.
@@ -292,6 +309,9 @@ fn texts(
         };
         for problem in markdown(certification, text, place, used) {
             report(problem.code, problem.offset, &[&problem.detail]);
+        }
+        if let Some(offset) = text.find('\0') {
+            report(Code::NullCharacter, offset, &[]);
         }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
@@ -359,28 +379,18 @@ fn too_long(size: usize) -> Option<String> {
     (size > 2 * largest).then(|| format!("text <= {} MiB", (2 * largest) >> 20))
 }
 
-/// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
-fn is_command(pointer: &str) -> bool {
-    let parts: Vec<_> = pointer.split('/').collect();
-    matches!(parts[..], ["", "prepare" | "solve", _, "run"])
-}
-
 /// What the texts of a document may refer to.
 #[derive(Default)]
 struct Scope<'a> {
     values: Values<'a>,
     parameters: BTreeSet<&'a str>,
     machines: BTreeSet<&'a str>,
-    resources: BTreeSet<&'a str>,
+    resources: Resources<'a>,
 }
 
 impl Scope<'_> {
-    /// Problem of a placeholder, if it has one.
-    fn problem(&self, placeholder: Placeholder) -> Option<Code> {
-        self.problem_with(placeholder, &self.resources)
-    }
-
-    fn problem_with(&self, placeholder: Placeholder, resources: &BTreeSet<&str>) -> Option<Code> {
+    /// Problem of a placeholder in a place of the document, if it has one.
+    fn problem(&self, placeholder: Placeholder, pointer: &str) -> Option<Code> {
         let (known, any) = match placeholder {
             Placeholder::Malformed => return Some(Code::MalformedVariable),
             Placeholder::Variable(name) => {
@@ -393,7 +403,7 @@ impl Scope<'_> {
             Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
-            Placeholder::Resource(name) => (resources.contains(name), !resources.is_empty()),
+            Placeholder::Resource(name) => return self.resources.problem(name, pointer),
         };
         match (known, any) {
             (true, _) => None,
@@ -412,15 +422,9 @@ impl Scope<'_> {
                 let Some(text) = value.as_str() else {
                     return;
                 };
-                // What is in the cloud is only known there.
-                let has_resources = pointer.contains("/properties/") || is_command(pointer);
-                let (scope, resources) = match pointer {
-                    "/title" => (&nothing, &nothing.resources),
-                    _ if has_resources => (self, &self.resources),
-                    _ => (self, &nothing.resources),
-                };
+                let scope = if pointer == "/title" { &nothing } else { self };
                 for (placeholder, written) in text::placeholders(text) {
-                    if let Some(code) = scope.problem_with(placeholder, resources) {
+                    if let Some(code) = scope.problem(placeholder, pointer) {
                         diagnostics.push(document.diagnostic(code, pointer, &[written]));
                     }
                 }

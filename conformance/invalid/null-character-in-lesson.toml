@@ -1,0 +1,10 @@
+description = 'The same character in a lesson.'
+
+[[changes]]
+file = "lessons/accounts.md"
+content = "# Accounts\n\nThe file\u0000 of the accounts.\n"
+
+[[expected]]
+code = "null-character"
+file = "lessons/accounts.md"
+line = 3

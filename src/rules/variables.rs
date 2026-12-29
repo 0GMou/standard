@@ -1,11 +1,14 @@
 //! Groups of variables, and where each variable can be used.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
 use super::Scope;
-use super::values::{self, Expressions, Values};
+use super::domain::Domain;
+use super::resources::{Exercises, Resources};
+use super::values::{self, Expressions, Values, Work};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
@@ -22,14 +25,19 @@ const DEPTH_LIMIT: usize = 32;
 /// Variables that a document can use.
 const NAMES_LIMIT: usize = 1000;
 
-/// Bytes of the longest value of each variable, by group.
-pub type Lengths<'a> = BTreeMap<&'a str, BTreeMap<&'a str, usize>>;
+/// Bytes of the longest value of each variable, by group, and what has been used to try them.
+pub struct Lengths<'a> {
+    groups: BTreeMap<&'a str, BTreeMap<&'a str, usize>>,
+    pub work: Rc<Work>,
+}
 
 pub fn lengths(certification: &Certification) -> Lengths<'_> {
     let groups = certification.data[&Kind::Variables].iter();
-    groups
-        .map(|(id, group)| (id.as_str(), measure(&group.value).0))
-        .collect()
+    let groups = groups.map(|(id, group)| (id.as_str(), measure(&group.value).0));
+    Lengths {
+        groups: groups.collect(),
+        work: Rc::default(),
+    }
 }
 
 pub fn check<'a>(
@@ -42,12 +50,7 @@ pub fn check<'a>(
         group_rules(group, diagnostics);
     }
     let mut files = BTreeMap::new();
-    let mut made = BTreeMap::new();
-    for exercise in certification.data[&Kind::Exercise].values() {
-        let scenario = exercise.value["scenario"].as_str().unwrap_or_default();
-        let resources: &mut BTreeSet<&str> = made.entry(scenario).or_default();
-        resources.extend(own_resources(exercise));
-    }
+    let exercises = Exercises::new(certification);
     for (name, id, document) in certification.documents() {
         if diagnostics.are_enough() {
             return;
@@ -69,15 +72,10 @@ pub fn check<'a>(
         for machine in lab.map_or(&[][..], |lab| certification.machines(lab)) {
             scope.machines.extend(machine["id"].as_str());
         }
-        // Those of its lab, of its scenario and of every exercise of the scenario.
-        if lab.is_some() {
-            let scenario = document.value["scenario"].as_str();
-            let siblings = scenario.and_then(|scenario| made.get(scenario));
-            let context = certification.context_of(document).into_iter();
-            scope.resources = context.flat_map(own_resources).collect();
-            scope.resources.extend(siblings.into_iter().flatten());
-        }
         let context = certification.context_of(document);
+        if lab.is_some() {
+            scope.resources = Resources::new(&context, &exercises);
+        }
         conflicts(certification, document, &context, diagnostics);
         scope.values = values(certification, lengths, document);
         scope.check(name, document, diagnostics);
@@ -112,11 +110,11 @@ pub fn values<'a>(
             if variables.len() >= NAMES_LIMIT {
                 break;
             }
-            let length = lengths[id].get(name.as_str()).copied();
+            let length = lengths.groups[id].get(name.as_str()).copied();
             variables.insert(name.as_str(), (variable, length.unwrap_or_default()));
         }
     }
-    Values::new(variables)
+    Values::new(variables, Rc::clone(&lengths.work))
 }
 
 /// The groups of variables of several documents.
@@ -139,15 +137,6 @@ impl Certification {
         context.extend(lab.and_then(|id| self.get(Kind::Lab, id)));
         context
     }
-}
-
-/// Identifiers of the resources that the steps of a document make in the cloud.
-fn own_resources(document: &Document) -> impl Iterator<Item = &str> {
-    let steps = ["prepare", "solve"].map(|key| list(&document.value[key]));
-    steps
-        .into_iter()
-        .flatten()
-        .filter_map(|step| step["id"].as_str())
 }
 
 /// Two groups that are used together cannot define the same variable, nor have too many.
@@ -226,7 +215,7 @@ fn substituted_files(
             for (written, times) in &found.times {
                 size = size.saturating_add(scope.values.longest(written).saturating_mul(*times));
                 for (placeholder, written) in text::placeholders(written) {
-                    if let Some(code) = scope.problem(placeholder) {
+                    if let Some(code) = scope.problem(placeholder, &pointer) {
                         diagnostics.push(document.diagnostic(code, &pointer, &[written]));
                     }
                 }
@@ -328,7 +317,7 @@ fn own_length(variable: &Value) -> usize {
 /// Whether some variables that have to be different never can, because they have too few values.
 fn impossible<'a>(variables: &'a Map<String, Value>) -> Option<&'a str> {
     /// With more it would take too long, and the certification has the benefit of the doubt.
-    const VALUES: usize = 100;
+    const VALUES: u128 = 100;
     const TRIES: usize = 5_000;
     let mut different: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for (name, variable) in variables {
@@ -341,27 +330,42 @@ fn impossible<'a>(variables: &'a Map<String, Value>) -> Option<&'a str> {
     }
     let possible = |name: &str| -> Option<Vec<String>> {
         let variable = &variables[name];
-        match variable["kind"].as_str()? {
-            "choice" => Some(list(&variable["values"]).iter().map(plain).collect()),
-            "integer" => {
-                let limit = |key: &str| variable[key].as_i64().map(i128::from);
-                let (first, last) = (limit("minimum")?, limit("maximum")?);
-                (last - first < VALUES as i128)
-                    .then(|| (first..=last).map(|n| n.to_string()).collect())
-            }
-            _ => None,
-        }
+        let domain = Domain::of(variable).filter(|domain| domain.size() <= VALUES)?;
+        // A position is only the same as another one of its network.
+        let network = variable["network"].as_str().unwrap_or_default();
+        let values = domain.all().map(|value| format!("{network}/{value}"));
+        Some(values.collect())
     };
     let mut pending: Vec<(&'a str, Vec<String>)> = Vec::new();
     for name in different.keys() {
         // One that has more values than others it has to avoid can always be the last.
         if let Some(values) = possible(name)
-            && values.len() <= different[name].len().min(VALUES)
+            && values.len() <= different[name].len()
         {
             pending.push((name, values));
         }
     }
     pending.sort_by_key(|(_, values)| values.len());
+    // Some that are all different from each other, with fewer values than variables among them. Trying
+    // them one by one would take too long to know it.
+    let mut grouped = BTreeSet::new();
+    for (start, (first, _)) in pending.iter().enumerate() {
+        if grouped.contains(first) {
+            continue;
+        }
+        let mut group: Vec<&str> = Vec::new();
+        let mut shared = BTreeSet::new();
+        for (name, values) in &pending[start..] {
+            if group.iter().all(|other| different[name].contains(other)) {
+                group.push(name);
+                shared.extend(values);
+                if shared.len() < group.len() {
+                    return Some(name);
+                }
+            }
+        }
+        grouped.extend(group);
+    }
     let earlier: Vec<Vec<usize>> = pending
         .iter()
         .enumerate()
@@ -416,6 +420,8 @@ fn group_rules(group: &Document, diagnostics: &mut Diagnostics) {
         for other in strings(&variable["distinct-from"]) {
             if !variables.contains_key(other) {
                 report(Code::UnknownVariable, name, "distinct-from", &[other]);
+            } else if other == name {
+                report(Code::ImpossibleRange, name, "distinct-from", &[]);
             }
         }
         let limits = (variable["minimum"].as_i64(), variable["maximum"].as_i64());
@@ -496,4 +502,54 @@ fn group_rules(group: &Document, diagnostics: &mut Diagnostics) {
 
 fn prefix(variable: &Value) -> u32 {
     variable["prefix"].as_u64().unwrap_or_default() as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn different_variables_need_enough_values() {
+        let all_different = |variable: Value, amount: usize| {
+            let names: Vec<_> = (0..amount).map(|index| format!("v{index}")).collect();
+            let mut group = json!({
+                "n": { "kind": "network", "pool": "10.0.0.0/8", "prefix": 24 },
+                "m": { "kind": "network", "pool": "10.0.0.0/8", "prefix": 24 },
+            });
+            for (index, name) in names.iter().enumerate() {
+                group[name] = variable.clone();
+                group[name]["distinct-from"] = json!(names[..index]);
+            }
+            impossible(group.as_object().unwrap()).is_none()
+        };
+        for (variable, amount) in [
+            (
+                json!({ "kind": "network", "pool": "10.0.0.0/22", "prefix": 24 }),
+                4,
+            ),
+            (
+                json!({ "kind": "address", "network": "n", "minimum": 5, "maximum": 7 }),
+                3,
+            ),
+            (
+                json!({ "kind": "string", "length": 1, "characters": "digits" }),
+                10,
+            ),
+            (json!({ "kind": "integer", "minimum": -1, "maximum": 1 }), 3),
+            (json!({ "kind": "choice", "values": [80, "80", 443] }), 2),
+        ] {
+            assert!(all_different(variable.clone(), amount), "{variable}");
+            assert!(!all_different(variable.clone(), amount + 1), "{variable}");
+        }
+        // The same position of two networks is not the same address.
+        let place = |network, other: &[&str]| {
+            json!({
+                "kind": "address", "network": network, "minimum": 5, "maximum": 5, "distinct-from": other,
+            })
+        };
+        let group = json!({ "a": place("n", &[]), "b": place("m", &["a"]) });
+        assert_eq!(impossible(group.as_object().unwrap()), None);
+    }
 }

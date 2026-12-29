@@ -5,9 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::labs::{EMPTY, MUTE};
+use super::questions::{Report, blank_answers};
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
-use super::{labs, questions, too_long};
+use super::{labs, too_long};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
@@ -44,9 +45,17 @@ pub fn check<'a>(
             place.objectives(&values, expressions, diagnostics);
         }
         place.consoles(lab, diagnostics);
+        place.way_in(diagnostics);
         tool_limits(certification, exercise, [lab], diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
+    }
+}
+
+/// What the texts of an exercise must meet in every language, with any value of their variables.
+pub fn texts(values: &Values, exercise: &Value, report: &mut Report) {
+    for (index, objective) in list(&exercise["objectives"]).iter().enumerate() {
+        blank_answers(values, objective, &format!("/objectives/{index}"), report);
     }
 }
 
@@ -57,17 +66,23 @@ pub fn tool_limits<'a>(
     labs: impl IntoIterator<Item = &'a str>,
     diagnostics: &mut Diagnostics,
 ) {
-    if list(&document.value["tool-limits"]).is_empty() {
+    let labs: Vec<_> = labs.into_iter().collect();
+    if list(&document.value["tool-limits"]).is_empty() || labs.is_empty() {
         return;
     }
+    let mut report = |code, arguments: &[&str]| {
+        diagnostics.push(document.diagnostic(code, "/tool-limits", arguments));
+    };
     let systems = labs
-        .into_iter()
+        .iter()
         .map(|lab| labs::without_record(certification, lab));
     let systems: Option<Vec<_>> = systems.collect();
     if let Some([system, ..]) = systems.as_deref() {
-        let arguments = ["tool-limits", system];
-        let problem = Code::UnsupportedBySystem;
-        diagnostics.push(document.diagnostic(problem, "/tool-limits", &arguments));
+        report(Code::UnsupportedBySystem, &["tool-limits", system]);
+    }
+    let mut labs = labs.iter();
+    if labs.all(|lab| labs::only_in_containers(certification, lab)) {
+        report(Code::NeedsComputer, &["tool-limits"]);
     }
 }
 
@@ -130,6 +145,7 @@ struct Place<'a> {
     document: &'a Document,
     machines: &'a [Value],
     cloud: Option<&'a Value>,
+    only_in_containers: bool,
 }
 
 impl<'a> Place<'a> {
@@ -141,6 +157,15 @@ impl<'a> Place<'a> {
             cloud: certification
                 .get(Kind::Lab, lab)
                 .and_then(|lab| lab.value.get("cloud")),
+            only_in_containers: labs::only_in_containers(certification, lab),
+        }
+    }
+
+    /// The machine in which something acts, if it says which one or there is only one.
+    fn machine(&self, action: &Value) -> Option<&'a Value> {
+        match action["machine"].as_str() {
+            Some(id) => self.machines.iter().find(|machine| machine["id"] == id),
+            None => resolution::only_system(self.machines),
         }
     }
 
@@ -151,33 +176,16 @@ impl<'a> Place<'a> {
         pointer: &str,
         diagnostics: &mut Diagnostics,
     ) -> Option<&'a str> {
-        let machine = match action["machine"].as_str() {
-            Some(id) => {
-                let found = self.machines.iter().find(|machine| machine["id"] == id);
-                if found.is_none() {
-                    let arguments = [id, "[[machines]]"];
-                    diagnostics.push(self.document.diagnostic(
-                        Code::UnknownReference,
-                        pointer,
-                        &arguments,
-                    ));
-                }
-                found?
-            }
-            None => match resolution::only_system(self.machines) {
-                Some(only) => only,
-                None => {
-                    let amount = self.machines.len().to_string();
-                    diagnostics.push(self.document.diagnostic(
-                        Code::MachineNeeded,
-                        pointer,
-                        &[&amount],
-                    ));
-                    return None;
-                }
-            },
+        if let Some(machine) = self.machine(action) {
+            return labs::system(self.certification, machine);
+        }
+        let amount = self.machines.len().to_string();
+        let (code, arguments) = match action["machine"].as_str() {
+            Some(id) => (Code::UnknownReference, vec![id, "[[machines]]"]),
+            None => (Code::MachineNeeded, vec![amount.as_str()]),
         };
-        labs::system(self.certification, machine)
+        diagnostics.push(self.document.diagnostic(code, pointer, &arguments));
+        None
     }
 
     /// Keys and scripts that the system of the machine does not support.
@@ -231,6 +239,46 @@ impl<'a> Place<'a> {
         }
     }
 
+    /// A path that depends on the folder in which it is looked for, which nobody has chosen.
+    fn full_path(
+        &self,
+        action: &Value,
+        system: &str,
+        pointer: &str,
+        diagnostics: &mut Diagnostics,
+    ) {
+        let key = if action["kind"] == "file" {
+            "path"
+        } else {
+            "to"
+        };
+        let Some(path) = action[key].as_str() else {
+            return;
+        };
+        let starts = |starts: &[&str]| starts.iter().any(|start| path.starts_with(start));
+        let (is_full, example) = match system {
+            "linux" => (starts(&["/"]), "`/etc/hosts`"),
+            // It can also be of another computer, or start with a variable of the system.
+            "windows" => {
+                let drive = path.strip_prefix(|c: char| c.is_ascii_alphabetic());
+                let inside = drive.and_then(|path| path.strip_prefix(':'));
+                let is_in_drive = inside.is_some_and(|path| path.starts_with(['\\', '/']));
+                let is_full = is_in_drive || starts(&[r"\\", "//", "%"]);
+                (is_full, r"`C:\Windows\win.ini`")
+            }
+            _ => return,
+        };
+        // What a variable of the certification has is only known in the lab.
+        if !is_full && !starts(&["{{"]) {
+            let (pointer, path) = (format!("{pointer}/{key}"), format!("`{path}`"));
+            let problem = Code::InvalidFormat;
+            diagnostics.push(
+                self.document
+                    .diagnostic(problem, &pointer, &[&path, example]),
+            );
+        }
+    }
+
     fn steps(&self, key: &str, diagnostics: &mut Diagnostics) {
         let node = structure::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
@@ -249,6 +297,7 @@ impl<'a> Place<'a> {
             }
             if let Some(system) = self.system(step, &pointer, diagnostics) {
                 self.support(node, step, system, &pointer, diagnostics);
+                self.full_path(step, system, &pointer, diagnostics);
             }
         }
     }
@@ -307,9 +356,24 @@ impl<'a> Place<'a> {
         }
         let has_consoles = !list(&self.document.value["console"]).is_empty();
         let providers = labs::providers(self.certification, lab);
-        let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");
-        if has_consoles && !providers.is_empty() && providers.iter().all(lacks_it) {
+        let mut names = providers.iter();
+        if has_consoles && !providers.is_empty() && names.all(|name| labs::is_partial(name)) {
             diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
+        }
+    }
+
+    /// That the learner can work in some machine. The console of one is a way in too.
+    fn way_in(&self, diagnostics: &mut Diagnostics) {
+        let is_closed =
+            |machine: &Value| machine["empty"] != true && machine["learner-access"] == false;
+        let has_console = !list(&self.document.value["console"]).is_empty();
+        if !self.machines.is_empty()
+            && self.machines.iter().all(is_closed)
+            && self.cloud.is_none()
+            && !has_console
+        {
+            let problem = Code::NoWayIn;
+            diagnostics.push(self.document.diagnostic(problem, "/scenario", &[]));
         }
     }
 
@@ -366,7 +430,8 @@ impl<'a> Place<'a> {
     /// What the learner used is only known in the machines that they left.
     fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Diagnostics) {
         let mut clean = strings(&self.document.value["clean"]);
-        if check["kind"] == "procedure" && clean.any(|id| check["machine"] == id) {
+        let machine = self.machine(check).map(|machine| &machine["id"]);
+        if check["kind"] == "procedure" && clean.any(|id| machine.is_some_and(|own| own == id)) {
             let keys = ["`clean`, `procedure`"];
             diagnostics.push(
                 self.document
@@ -381,18 +446,16 @@ impl<'a> Place<'a> {
         expressions: &mut Expressions,
         diagnostics: &mut Diagnostics,
     ) {
+        texts(
+            values,
+            &self.document.value,
+            &mut |code, pointer, arguments| {
+                diagnostics.push(self.document.diagnostic(code, pointer, arguments));
+            },
+        );
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
             let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
-            questions::blank_answers(values, &objective["accepted"], &mut |position, answer| {
-                let pointer = format!("/objectives/{index}/accepted/{position}");
-                let arguments = [answer, "`useradd`"];
-                diagnostics.push(self.document.diagnostic(
-                    Code::InvalidFormat,
-                    &pointer,
-                    &arguments,
-                ));
-            });
             let mut wrong = BTreeSet::new();
             for (position, check) in checks.iter().enumerate() {
                 let names = expansion::mismatched_parameters(self.certification, check);
@@ -450,6 +513,13 @@ impl<'a> Place<'a> {
             return;
         };
         self.support(structure::check(), check, system, pointer, diagnostics);
+        self.full_path(check, system, pointer, diagnostics);
+        if let Some(kind @ ("service" | "procedure")) = check["kind"].as_str()
+            && self.only_in_containers
+        {
+            let problem = Code::NeedsComputer;
+            diagnostics.push(self.document.diagnostic(problem, pointer, &[kind]));
+        }
         if let Some(from) = check["from"].as_str() {
             let found = self.machines.iter().find(|machine| machine["id"] == from);
             let system = found.and_then(|found| labs::system(self.certification, found));

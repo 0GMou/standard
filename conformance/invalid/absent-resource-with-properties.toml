@@ -1,0 +1,11 @@
+description = 'The properties of a resource that must not exist.'
+
+[[changes]]
+file = "exercises/create-network.toml"
+find = 'name = "example", properties'
+replace = 'name = "example", exists = false, properties'
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/create-network.toml"
+line = 9

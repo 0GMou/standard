@@ -1,0 +1,25 @@
+description = 'A regular expression that is only wrong when one variable has its last value and the other one its first.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '[team]'
+replace = '''
+[from]
+kind = "choice"
+values = ["a", "m"]
+
+[to]
+kind = "choice"
+values = ["g", "z"]
+
+[team]'''
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'arguments = "-u {{var.number}}"'
+replace = 'arguments = "[{{var.from}}-{{var.to}}]"'
+
+[[expected]]
+code = "invalid-regex"
+file = "exercises/create-user.toml"
+line = 36

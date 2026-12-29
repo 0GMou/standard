@@ -1,0 +1,11 @@
+description = 'An option of which nothing can be read in the translation.'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = 'text = "Ninguna"'
+replace = 'text = "-"'
+
+[[expected]]
+code = "nothing-shown"
+file = "translations/es/questions/basics.toml"
+line = 7

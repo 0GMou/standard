@@ -1,0 +1,37 @@
+description = 'Paths that depend on a folder that nobody has chosen, in each system.'
+
+[[changes]]
+file = "exercises/set-permissions.toml"
+find = 'path = "/tmp/notes"'
+replace = 'path = "tmp/notes"'
+
+[[changes]]
+file = "exercises/automate-group.toml"
+find = '''
+[[objectives]]
+id = "group"
+'''
+replace = '''
+[[solve]]
+machine = "desktop"
+file = "files/notes.txt"
+to = "C:notes.txt"
+
+[[solve]]
+machine = "desktop"
+file = "files/notes.txt"
+to = '%ProgramData%\notes.txt'
+
+[[objectives]]
+id = "group"
+'''
+
+[[expected]]
+code = "invalid-format"
+file = "exercises/set-permissions.toml"
+line = 25
+
+[[expected]]
+code = "invalid-format"
+file = "exercises/automate-group.toml"
+line = 19

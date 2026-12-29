@@ -4,15 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::values::Values;
+use super::values::{COMBINATIONS, Reading, Values};
 use crate::certification::{list, strings};
 use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 use crate::text;
 
 pub fn check(values: &Values, document: &Document, diagnostics: &mut Diagnostics) {
-    choices(&document.value, &mut |pointer| {
-        diagnostics.push(document.diagnostic(Code::DuplicateValue, pointer, &[]));
+    texts(values, &document.value, &mut |code, pointer, arguments| {
+        diagnostics.push(document.diagnostic(code, pointer, arguments));
     });
     if let Some(count) = document.value["count"].as_u64() {
         let all = list(&document.value["questions"]).len() as u64;
@@ -34,18 +34,6 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Diagnostics
             diagnostics.push(document.diagnostic(code, &pointer, arguments));
         };
         answers(question, &mut report);
-        let gaps_ = list(&question["gaps"]).iter().enumerate();
-        let of_gaps = gaps_.map(|(position, gap)| (format!("gaps/{position}/accepted"), gap));
-        for (key, owner) in of_gaps.chain([("accepted".to_string(), question)]) {
-            blank_answers(values, &owner["accepted"], &mut |position, answer| {
-                let arguments = [answer, "`useradd`"];
-                report(
-                    Code::InvalidFormat,
-                    &format!("{key}/{position}"),
-                    &arguments,
-                );
-            });
-        }
         match question["kind"].as_str().unwrap_or_default() {
             "number" => {
                 let value = question["value"].as_str();
@@ -60,26 +48,75 @@ pub fn check(values: &Values, document: &Document, diagnostics: &mut Diagnostics
     }
 }
 
-/// Accepted answers that can have nothing written, which would never be right.
-pub fn blank_answers(values: &Values, accepted: &Value, report: &mut dyn FnMut(usize, &str)) {
-    for (position, answer) in strings(accepted).enumerate() {
-        if values.can_be_blank(answer) {
-            report(position, &format!("`{answer}`"));
+pub type Report<'a> = dyn FnMut(Code, &str, &[&str]) + 'a;
+
+/// What the texts of a set must meet in every language, with any value of their variables.
+pub fn texts(values: &Values, set: &Value, report: &mut Report) {
+    choices(values, set, &mut |pointer| {
+        report(Code::DuplicateValue, pointer, &[])
+    });
+    for (index, question) in list(&set["questions"]).iter().enumerate() {
+        let pointer = format!("/questions/{index}");
+        blank_answers(values, question, &pointer, report);
+        for (position, gap) in list(&question["gaps"]).iter().enumerate() {
+            blank_answers(values, gap, &format!("{pointer}/gaps/{position}"), report);
+        }
+        for (key, text) in choice_texts(question) {
+            let text = text::readable(text);
+            // One without anything at all is told with the rest of the texts.
+            if !text.is_empty() && values.can_be_blank(&text) {
+                report(Code::NothingShown, &format!("{pointer}/{key}"), &[]);
+            }
         }
     }
 }
 
-/// Choices that look the same: whoever answers could not tell them apart. It also looks at a set that is
-/// already translated.
-pub fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
+/// Answers that something accepts and can have nothing written, which would never be right.
+pub fn blank_answers(values: &Values, owner: &Value, pointer: &str, report: &mut Report) {
+    for (position, answer) in strings(&owner["accepted"]).enumerate() {
+        if values.can_be_blank(answer) {
+            let pointer = format!("{pointer}/accepted/{position}");
+            let arguments = [&format!("`{answer}`"), "`useradd`"];
+            report(Code::InvalidFormat, &pointer, &arguments);
+        }
+    }
+}
+
+/// The Markdown texts of a question among which someone chooses, with their keys.
+fn choice_texts(question: &Value) -> impl Iterator<Item = (String, &str)> {
+    let of = |list_: &'static str, key: &'static str| {
+        let items = list(&question[list_]).iter().enumerate();
+        items.map(move |(position, item)| {
+            let text = item[key].as_str().unwrap_or_default();
+            (format!("{list_}/{position}/{key}"), text)
+        })
+    };
+    let decoys = strings(&question["decoys"]).enumerate();
+    of("options", "text")
+        .chain(of("pairs", "left"))
+        .chain(of("pairs", "right"))
+        .chain(decoys.map(|(position, text)| (format!("decoys/{position}"), text)))
+}
+
+/// Choices that look the same: whoever answers could not tell them apart.
+fn choices(values: &Values, set: &Value, report: &mut dyn FnMut(&str)) {
     for (index, question) in list(&set["questions"]).iter().enumerate() {
         let pointer = format!("/questions/{index}");
+        // An option is right by its id, so no value can make two of them the same. In the other questions
+        // both would be right.
         let mut seen = BTreeSet::new();
+        let mut readings: Vec<Reading> = Vec::new();
         for (position, option) in list(&question["options"]).iter().enumerate() {
             let text = option["text"].as_str().unwrap_or_default();
-            if !seen.insert(text::visible(text)) {
+            let reading = values.reading(text, &text::visible);
+            let is_same = |other| {
+                let own = reading.as_ref();
+                own.is_some_and(|own| values.can_match(own, other, &text::visible))
+            };
+            if !seen.insert(text::visible(text)) || readings.iter().any(is_same) {
                 report(&format!("{pointer}/options/{position}/text"));
             }
+            readings.extend(reading);
         }
         let mut titles = BTreeSet::new();
         for (position, area) in list(&question["areas"]).iter().enumerate() {
@@ -116,8 +153,6 @@ pub fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
     }
 }
 
-type Report<'a> = dyn FnMut(Code, &str, &[&str]) + 'a;
-
 fn answers(question: &Value, report: &mut Report) {
     let place = match question["kind"] == "hotspot" {
         true => "areas",
@@ -148,12 +183,15 @@ fn answers(question: &Value, report: &mut Report) {
     }
 }
 
-/// Whether a text is a variable that always has a number.
+/// Whether a text is a variable that always has a number. One that does not exist is told with the rest of
+/// the variables.
 fn is_number(values: &Values, text: &str) -> bool {
-    text::single_variable(text).is_some_and(|name| {
-        // One that does not exist is told with the rest of the variables.
-        values.get(name).is_none() || values.numbers(name).is_some()
-    })
+    let is_wrong = |value: &str| {
+        let number = value.parse().ok().filter(|number: &f64| number.is_finite());
+        number.is_none().then_some(())
+    };
+    let wrong = values.find(text, COMBINATIONS, &str::to_string, is_wrong);
+    text::single_variable(text).is_some() && wrong.is_none()
 }
 
 fn gaps(question: &Value, report: &mut Report) {

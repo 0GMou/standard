@@ -1,0 +1,18 @@
+description = 'A resource that names itself, and another one that is made later.'
+
+[[changes]]
+file = "scenarios/cloud.toml"
+find = 'properties = { range = "10.0.0.0/16", tags = ["before"] }'
+replace = 'properties = { range = "{{resource.old}}", tags = ["{{resource.later}}"] }'
+
+[[changes]]
+file = "scenarios/cloud.toml"
+find = 'name = "inside"'
+replace = '''
+id = "later"
+name = "inside"'''
+
+[[expected]]
+code = "misplaced-variable"
+file = "scenarios/cloud.toml"
+line = 8

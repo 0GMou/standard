@@ -204,6 +204,20 @@ tolerance = 0.1
 
 [[questions]]
 answers = [
+  { answer = "-16.1", fraction = 1 },
+  { answer = "16.3", fraction = 1 },
+  { answer = "-16.10001", fraction = 0 },
+]
+
+[questions.question]
+id = "number-wide"
+kind = "number"
+text = "How much?"
+value = 0.1
+tolerance = 16.2
+
+[[questions]]
+answers = [
   { answer = "4294967296", fraction = 1 },
   { answer = "4294967297", fraction = 0 },
   { answer = "4,294,967,296", fraction = 0 },

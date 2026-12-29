@@ -1,0 +1,11 @@
+description = 'A command with the character that ends the texts of the systems, which could not be run.'
+
+[[changes]]
+file = "exercises/create-user.toml"
+find = 'run = "useradd -m'
+replace = 'run = "useradd\u0000 -m'
+
+[[expected]]
+code = "null-character"
+file = "exercises/create-user.toml"
+line = 12

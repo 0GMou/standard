@@ -209,6 +209,31 @@ fn list(values: &[Value]) -> String {
     values.iter().map(shown).collect::<Vec<_>>().join(", ")
 }
 
+/// Where a value has the character with which the systems end a text, also in its keys.
+fn null_characters(pointer: &mut Pointer, value: &Value, action: &mut dyn FnMut(&str)) {
+    match value {
+        Value::String(text) if text.contains('\0') => action(pointer),
+        Value::Object(entries) => {
+            for (key, value) in entries {
+                let before = pointer.enter(key);
+                match key.contains('\0') {
+                    true => action(pointer),
+                    false => null_characters(pointer, value, action),
+                }
+                pointer.leave(before);
+            }
+        }
+        Value::Array(items) => {
+            for (index, value) in items.iter().enumerate() {
+                let before = pointer.enter(&index.to_string());
+                null_characters(pointer, value, action);
+                pointer.leave(before);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn found(node: Node, value: &Value) -> Vec<Problem> {
     let mut problems = Vec::new();
     look(node, value, &mut |code, pointer, arguments| {
@@ -224,6 +249,9 @@ fn found(node: Node, value: &Value) -> Vec<Problem> {
 
 /// Calls a function with each problem of the structure of a value: its code, where it is and its arguments.
 fn look(node: Node, value: &Value, action: &mut dyn FnMut(Code, &str, Vec<String>)) {
+    null_characters(&mut Pointer::default(), value, &mut |pointer| {
+        action(Code::NullCharacter, pointer, Vec::new());
+    });
     node.check(value, &mut |pointer, value, fault| {
         let (code, arguments) = explain(pointer, value, fault);
         action(code, pointer, arguments);

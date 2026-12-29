@@ -1,0 +1,27 @@
+description = 'Two variables of the same range that nothing makes different.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '[server-ip]'
+replace = '''
+[outside]
+kind = "network"
+pool = "10.0.0.0/8"
+prefix = 24
+
+[server-ip]'''
+
+[[changes]]
+file = "labs/office.toml"
+find = 'cidr = "192.168.50.0/24"'
+replace = 'cidr = "{{var.outside}}"'
+
+[[changes]]
+file = "labs/office.toml"
+find = ', address = "192.168.50.10"'
+replace = ''
+
+[[expected]]
+code = "shared-range"
+file = "labs/office.toml"
+line = 12

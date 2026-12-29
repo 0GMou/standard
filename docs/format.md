@@ -10,7 +10,7 @@ This document says what a certification means. The keys of each file are in the 
 - Each thing is defined once and reused by its id.
 - Nothing declares which parts of the application are needed. They follow from the content.
 - The keys that start with `x-` belong to the author and their tools, in any table with known keys. Applications ignore them, whatever they have.
-- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
+- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML. Neither of them can have the character U+0000 (`null-character`).
 
 ## Folder
 
@@ -58,6 +58,7 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | A text or a file, once its variables are replaced | Twice the size that its file can have |
 | The checks, once those of `checks/` are in the place of each `use` | 64 MiB |
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
+| What the validator writes to try the values of the variables | 1 GiB |
 | Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
 | Exercises that a practice or an exam draws | 200 |
 | Exercises that a search tries to find what another one requires | 20,000 |
@@ -91,9 +92,11 @@ Three versions are independent: that of the application, that of the standard an
 Texts are Markdown where the reference says so, and plain text elsewhere.
 
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
+- What Markdown takes to draw something, such as `#`, `-` or `* * * * *`, is written between backticks to be read. A text of a TOML file of which nothing can be read is an error (`nothing-shown`), also a choice of a question that is only blank with some value of its variables.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
 - Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution, an explanation or an `advice`. That of an `advice` is given with the result.
+- The path of a file of the certification is written as it is, without escaping any of its signs: `files/my_file.txt`, and not `files/my\_file.txt` (`invalid-link`). So an application can look for it without reading the Markdown.
 - The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that another heading of the page already has is followed by `-1`, `-2` and so on until it is free, so after `Step` and `Step`, a `Step 1` is `step-1-1`. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
@@ -133,7 +136,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
 - `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
-- `distinct-from` prevents two variables of the group from having the same value. They need enough values for it (`impossible-range`).
+- `distinct-from` prevents two variables of the group from having the same value, whichever of them says it. They need enough values for it (`impossible-range`): two `network` with the same `pool`, for example, need one in which both fit. None can be different from itself.
 
 ### Where they are used
 
@@ -142,7 +145,7 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 | `{{var.name}}` | The value of a variable |
 | `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none. If the environment gives it no card either, `127.0.0.1` |
 | `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e`, or `00:00:00:00:00:00` when it has none |
-| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps that come after it |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -158,6 +161,7 @@ Two groups used together cannot repeat the name of a variable. Lessons, exams, i
 
 - In a command, the value is inserted as it is. Quote it when it can contain spaces.
 - In a regular expression, the value is escaped, so it only matches itself. The expression has to be right with every value that it can have, also when the variable is inside brackets or says how many times something is repeated.
+- Where a whole number goes, as a `port`, a `uid` or a `gid`, every value has to be one inside its limits, written only with digits (`not-a-number`, `out-of-range`). In a `choice` or a `lookup`, without zeros in front. One of random `digits` can have them, and is compared as a number: `0123` is 123.
 - A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
 - In a text with Markdown, the value is plain text: what looks like Markdown in it is shown as it is.
@@ -178,7 +182,11 @@ An application must save the generated values, together with the exact version o
 
 Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. The range of a network has to be one with every value of its variables, have an address for each of its machines (`no-room`), and leave alone those that every computer keeps for itself, such as 127.0.0.0/8 or 169.254.0.0/16 (`reserved-network`). It can be one of the internet, to imitate a provider, but an application must not change with it how the computer of the learner reaches the real one. An `interface` without `address` receives one from the application.
 
+Two cards of a network cannot have the same `address` with any of the values (`duplicate-address`), so two variables with some position in common need `distinct-from`. The ranges of two networks can overlap, as those of two offices that never see each other. As it can also be a mistake, the validator warns of it, and of those that only overlap with some of the values (`shared-range`), unless it is less than once in a million times: `distinct-from` keeps apart two `network` with the same `prefix`. If a machine has a card in both, it needs separate routing tables to know through which one to go (`overlapping-networks`).
+
 A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. It has two ends, as any cable, so a third card in it is an error (`too-many-ends`). With only one card, it is a loose cable. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
+
+With `learner-access = false`, the learner does not have the way into a machine, which is reached from another one. Every exercise needs a way in: that of some machine, the `console` of one, an empty machine or the account of a `cloud`. The validator warns when there is none (`no-way-in`).
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
 
@@ -282,7 +290,7 @@ A lab can run in the environments that all its machines have in common. An appli
 
 An environment can need another processor than the rest, as a cloud that only has Arm machines. Then the source for it declares its own `architecture`, and the exercises have to work with both.
 
-A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
+A container is not a whole computer. It has no services, no extra disks, no `nested-virtualization` and no record of the programs that the learner uses, so an exercise with any of them needs a disk. The validator warns when the lab has no other environment (`needs-computer`), as it does with a `link` that only a container or a cloud could have. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
@@ -376,7 +384,8 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 ```
 
 - `resource` must be in `resources`. The application makes it with `properties` and calls it `name`, and with the same permissions that the learner has in the lab. With `aws`, it adds the tag `Name` if no property has that name.
-- `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
+- `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise. So in the steps of a lab, of one of its scenarios and of all its exercises, the same `id` always has the same `resource` and `name` (`duplicate-id`).
+- A step can name what is made before it: by the lab, by its scenario, by another exercise of the scenario or by an earlier step of its own (`misplaced-variable`).
 - The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
@@ -395,6 +404,8 @@ An image of a provider can have a larger disk than the one that a machine asks f
 ### Steps
 
 `prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+
+The path of a step or of a check is always whole. In Linux it starts with `/`. In Windows, with a drive, as `C:\Windows`, with another computer, as `\\server\folder`, or with a variable of the system, as `%ProgramData%\site`. It can also start with a variable of the certification.
 
 The administrator always writes a `file`, and the folders that are missing in its path. With `as-learner`, the file then belongs to the learner, unless `owner` says someone else.
 
@@ -491,6 +502,7 @@ An objective needs all its checks to pass. A check must not change the machine.
 - `procedure` looks at which programs were used. An objective can combine both.
 - A program ended by a signal has the exit code 128 plus its number, as in a shell: 137 when the signal is 9.
 - In a check `file` of a link, `type` and `target` are those of the link itself, and its owner, its permissions and its content are those of what it leads to.
+- With `exists = false`, a check says where to look and nothing else, because nothing more can be asked of what is absent. Only a link has `target`, and a directory has neither `contains` nor `matches`.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
 
@@ -545,8 +557,8 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 - With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.
-- A right answer has something written, because a blank one is never right.
-- Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too.
+- A right answer has something written, because a blank one is never right. Neither it nor a choice can be left without anything by the values of the variables, in any language.
+- Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too. In `single`, `multiple` and `order`, neither can two options be the same with some of the values: with a `port` that can be 80, `{{var.port}}` cannot go with `80`. Two variables that can share a value need `distinct-from`. This is only looked at in options that are a single variable, or have none.
 
 ## Exams
 
@@ -593,7 +605,7 @@ How an answer is compared:
 - In `text` and `gaps`, the space at both ends does not count, several spaces together are one, and neither do capitals count, unless `case-sensitive` is true. Everything else does. A gap that is chosen from a list is compared in the same way.
 - In `match`, a pair is right when its choice is written as its `right`, so the pairs that share it can exchange theirs.
 - A `number` is written with digits, and can have a sign, decimals after a point or a comma, and an exponent, as `3e-1`. There is no separator of thousands. Anything else is a wrong answer. It is right when it is as far as `tolerance` from `value`, or less.
-- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits 10⁻¹⁵ more than its `tolerance`, or 10⁻¹⁵ × `value` if it is higher than 1, so 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
+- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits a little more than its `tolerance`: 10⁻¹⁵ × the largest of 1, `value`, `tolerance` and the answer, all of them without sign. So 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
 
 The [conformance cases](../conformance/README.md#the-score) have examples of all this.
 

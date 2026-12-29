@@ -1,0 +1,92 @@
+description = 'What a container does not have, in a lab without any other environment. An application says it before beginning.'
+base = "ladder"
+
+[[changes]]
+file = "images/linux.toml"
+content = '''
+title = "Linux"
+os = "linux"
+architecture = "x86-64"
+initialization = "cloud-init"
+
+[[sources]]
+kind = "container"
+reference = "registry.example.com/linux:1.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+size-mib = 50
+'''
+
+[[changes]]
+file = "labs/server.toml"
+content = '''
+title = "Server"
+
+[[networks]]
+id = "cable"
+kind = "link"
+
+[[machines]]
+id = "server"
+image = "linux"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+extra-disks = [{ size-gib = 1 }]
+nested-virtualization = true
+interfaces = [{ network = "cable" }]
+'''
+
+[[changes]]
+file = "exercises/create-user.toml"
+content = '''
+block = "users"
+title = "Create a user"
+scenario = "office"
+statement = "Create a user."
+level = "easy"
+gives = ["user"]
+
+[[tool-limits]]
+program = "useradd"
+max-machines = 1
+
+[[solve]]
+run = "useradd -m {{var.user}}"
+
+[[objectives]]
+id = "done"
+title = "It is done"
+checks = [
+  { kind = "service", name = "users", running = true },
+  { kind = "procedure", used = [{ program = "useradd" }] },
+]
+'''
+
+[[expected]]
+code = "needs-computer"
+file = "labs/server.toml"
+line = 5
+
+[[expected]]
+code = "needs-computer"
+file = "labs/server.toml"
+line = 13
+
+[[expected]]
+code = "needs-computer"
+file = "labs/server.toml"
+line = 14
+
+[[expected]]
+code = "needs-computer"
+file = "exercises/create-user.toml"
+line = 8
+
+[[expected]]
+code = "needs-computer"
+file = "exercises/create-user.toml"
+line = 19
+
+[[expected]]
+code = "needs-computer"
+file = "exercises/create-user.toml"
+line = 20

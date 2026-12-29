@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
+use std::net::IpAddr;
 use std::ops::ControlFlow;
 use std::rc::Rc;
 
@@ -43,6 +44,17 @@ impl Work {
     fn add(&self, bytes: usize) {
         self.0.set(self.0.get().saturating_add(bytes + Self::LEAST));
     }
+}
+
+/// A text that is compared with others.
+pub struct Reading<'t> {
+    text: &'t str,
+    /// Its variable, when it is not only what is written.
+    name: Option<String>,
+    /// All that it can be, if that does not depend on several variables. Of an address, its positions.
+    domain: Option<Domain>,
+    /// Bytes that have to be read to compare it.
+    size: usize,
 }
 
 /// Combinations of values up to which all of them are tried, where looking at each one is slow.
@@ -104,6 +116,137 @@ impl<'a> Values<'a> {
         found.is_some()
     }
 
+    /// Whether two variables can never have the same value.
+    fn are_different(&self, one: &str, other: &str) -> bool {
+        let avoids = |one, other| {
+            let mut own = self.get(one).into_iter();
+            own.any(|own| strings(&own["distinct-from"]).any(|name| name == other))
+        };
+        avoids(one, other) || avoids(other, one)
+    }
+
+    /// Prepares a text to compare it with others. Only what is written and a single variable are compared, so
+    /// there is nothing for the rest. `read` is what counts of a text.
+    pub fn reading<'t>(&self, text: &'t str, read: &dyn Fn(&str) -> String) -> Option<Reading<'t>> {
+        if self.work.problem().is_some() {
+            return None;
+        }
+        let shown = read(text);
+        let Some(name) = text::single_variable(&shown) else {
+            let is_written = text::placeholders(&shown).next().is_none();
+            return is_written.then(|| Reading {
+                text,
+                name: None,
+                size: shown.len(),
+                domain: Some(Domain::List(vec![shown])),
+            });
+        };
+        let variable = self.get(name)?;
+        let domain = match variable["kind"] == "lookup" {
+            false => Domain::of(variable),
+            true => {
+                let keys = Domain::of(self.get(self.source(name))?)?;
+                let values = keys.all().filter_map(|key| variable["values"].get(&key));
+                Some(Domain::List(values.map(plain).collect()))
+            }
+        };
+        let mut size = 0;
+        let domain = domain.map(|domain| match domain {
+            Domain::List(values) => {
+                let read = values.iter().map(|value| {
+                    let value = read(&text::replace(text, |_| Some(value.clone())));
+                    self.work.add(value.len());
+                    size += value.len() + Work::LEAST;
+                    value
+                });
+                Domain::List(read.collect())
+            }
+            // The others have nothing that can be read in another way.
+            other => other,
+        });
+        Some(Reading {
+            text,
+            name: Some(name.to_string()),
+            size,
+            domain,
+        })
+    }
+
+    /// Whether two texts can be the same with some of the values. In doubt, they are not.
+    pub fn can_match(&self, one: &Reading, other: &Reading, read: &dyn Fn(&str) -> String) -> bool {
+        self.work.add(one.size + other.size);
+        if self.work.problem().is_some() {
+            return false;
+        }
+        let names = [one, other].map(|reading| reading.name.as_deref());
+        let network = |name| self.get(name)?["network"].as_str();
+        let networks = names.map(|name| name.and_then(network));
+        let sources = names.map(|name| name.map(|name| self.source(name)));
+        if let [Some(one), Some(other)] = names
+            && self.are_different(one, other)
+        {
+            return false;
+        }
+        // Those that come from the same choice go together, as those of two that are different.
+        let are_apart = match sources {
+            [Some(one), Some(other)] => one != other && !self.are_different(one, other),
+            _ => true,
+        };
+        // In one network, the same address is the same position.
+        let are_comparable = networks[0] == networks[1];
+        if let [Some(one), Some(other)] = [&one.domain, &other.domain]
+            && are_apart
+            && are_comparable
+        {
+            return one.meets(other);
+        }
+        let written = |reading: &Reading| match (&reading.name, &reading.domain) {
+            (None, Some(Domain::List(values))) => values.first().cloned(),
+            _ => None,
+        };
+        if let (Some(address), Some(name), _) | (_, Some(name), Some(address)) =
+            (written(one), names[1].or(names[0]), written(other))
+            && self.get(name).is_some_and(|own| own["kind"] == "address")
+        {
+            return self.has_address(name, &address);
+        }
+        let mut is_same = false;
+        let texts = [one.text, other.text];
+        self.each(&texts, COMBINATIONS, &str::to_string, &mut |texts| {
+            is_same = read(&texts[0]) == read(&texts[1]);
+            match is_same {
+                true => ControlFlow::Break(()),
+                false => ControlFlow::Continue(()),
+            }
+        });
+        is_same
+    }
+
+    /// Whether an address can be the one of a variable, which can be in too many networks to try them.
+    fn has_address(&self, name: &str, address: &str) -> bool {
+        let found = self.get(name).and_then(|variable| {
+            let network = self.get(variable["network"].as_str()?)?;
+            let Domain::Networks(pool, prefix) = Domain::of(network)? else {
+                return None;
+            };
+            let is_plain = address
+                .parse()
+                .is_ok_and(|own: IpAddr| own.to_string() == address);
+            let position = pool.position(prefix, address).filter(|_| is_plain)?;
+            let same = Domain::List(vec![position.to_string()]);
+            Some(Domain::of(variable)?.meets(&same))
+        });
+        found.unwrap_or_default()
+    }
+
+    /// The variable from which the value of another one comes, or itself.
+    fn source<'b>(&'b self, name: &'b str) -> &'b str {
+        let from = self
+            .get(name)
+            .and_then(|variable| variable["from"].as_str());
+        from.unwrap_or(name)
+    }
+
     /// Calls a function with several texts, once for each combination of values that their variables can
     /// have. Returns whether it has been called with all of them. When a variable is not known, there are
     /// none.
@@ -114,10 +257,12 @@ impl<'a> Values<'a> {
         shown: &dyn Fn(&str) -> String,
         action: &mut dyn FnMut(&[String]) -> ControlFlow<()>,
     ) -> bool {
+        if self.work.problem().is_some() {
+            return false;
+        }
         let mut plan = Plan::default();
         let templates = texts.iter().map(|text| plan.template(self, text));
-        let templates: Option<Vec<_>> = templates.collect();
-        let Some(templates) = templates.filter(|_| self.work.problem().is_none()) else {
+        let Some(templates) = templates.collect::<Option<Vec<_>>>() else {
             return false;
         };
         let sizes = texts.iter().map(|text| self.longest(text));
@@ -559,6 +704,77 @@ mod tests {
             );
         }
         assert_eq!(tried(&group, &["{{var.none}}"], 10), (Vec::new(), false));
+    }
+
+    #[test]
+    fn two_texts_match_only_if_some_values_do_it() {
+        let group = json!({
+            "a": { "kind": "choice", "values": ["*x*", 2], "distinct-from": ["b"] },
+            "b": { "kind": "choice", "values": ["x", 2] },
+            "c": { "kind": "choice", "values": [2, 3] },
+            "of-a": { "kind": "lookup", "from": "a", "values": { "*x*": 2, "2": "x" } },
+            "of-b": { "kind": "lookup", "from": "b", "values": { "x": "w", "2": "x" } },
+            "of-c": { "kind": "lookup", "from": "c", "values": { "2": 1, "3": "x", "4": "z" } },
+            "n": { "kind": "integer", "minimum": 1, "maximum": 1_000_000_000 },
+            "s": { "kind": "string", "length": 9, "characters": "digits" },
+            "t": { "kind": "text", "value": "{{var.c}}0" },
+            "office": { "kind": "network", "pool": "10.0.0.0/8", "prefix": 24 },
+            "shop": { "kind": "network", "pool": "10.0.0.0/8", "prefix": 24, "distinct-from": ["office"] },
+            "low": { "kind": "address", "network": "office", "minimum": 5, "maximum": 9 },
+            "mid": { "kind": "address", "network": "office", "minimum": 9, "maximum": 20 },
+            "high": { "kind": "address", "network": "office", "minimum": 10, "maximum": 20 },
+            "away": { "kind": "address", "network": "shop", "minimum": 5, "maximum": 9 },
+        });
+        let group = group.as_object().unwrap().iter();
+        let variables = group.map(|(name, variable)| (name.as_str(), (variable, 40)));
+        let values = Values::new(variables.collect(), Rc::default());
+        let can_match = |texts: [&str; 2]| {
+            let [one, other] = texts.map(|text| values.reading(text, &text::visible));
+            Some(values.can_match(&one?, &other?, &text::visible))
+        };
+        for (one, other, expected) in [
+            // What is read, which is not always what is written.
+            ("{{var.a}}", "**x**", Some(true)),
+            ("`{{var.a}}`", "x", Some(false)),
+            ("{{var.a}}", "{{var.b}}", Some(false)),
+            ("{{var.a}}", "{{var.c}}", Some(true)),
+            ("{{var.a}}", "{{var.of-a}}", Some(false)),
+            ("{{var.of-a}}", "{{var.of-b}}", Some(false)),
+            ("{{var.of-a}}", "{{var.of-c}}", Some(true)),
+            ("{{var.of-c}}", "z", Some(false)),
+            ("{{var.n}}", "5000", Some(true)),
+            ("{{var.n}}", "05000", Some(false)),
+            ("{{var.n}}", "{{var.s}}", Some(true)),
+            ("{{var.t}}", "30", Some(true)),
+            ("{{var.t}}", "{{var.c}}", Some(false)),
+            ("{{var.low}}", "{{var.mid}}", Some(true)),
+            ("{{var.low}}", "{{var.high}}", Some(false)),
+            ("{{var.low}}", "{{var.away}}", Some(false)),
+            ("{{var.low}}", "10.77.3.6", Some(true)),
+            ("10.77.3.10", "{{var.low}}", Some(false)),
+            ("{{var.a}} or {{var.b}}", "x", None),
+            ("{{var.none}}", "x", None),
+        ] {
+            assert_eq!(can_match([one, other]), expected, "{one} {other}");
+            assert_eq!(can_match([other, one]), expected, "{other} {one}");
+        }
+    }
+
+    #[test]
+    fn nothing_is_tried_from_the_limit() {
+        let group = json!({ "a": { "kind": "choice", "values": ["x", "y"] } });
+        let variables = BTreeMap::from([("a", (&group["a"], 1))]);
+        let values = Values::new(variables, Rc::default());
+        let find = || {
+            values.find("{{var.a}}", 10, &str::to_string, |text| {
+                (text == "y").then_some(())
+            })
+        };
+        assert!(find().is_some() && values.reading("{{var.a}}", &str::to_string).is_some());
+        assert_eq!(values.work.problem(), None);
+        values.work.add(Work::LIMIT_MIB << 20);
+        assert!(find().is_none() && values.reading("{{var.a}}", &str::to_string).is_none());
+        assert!(values.work.problem().is_some());
     }
 
     #[test]

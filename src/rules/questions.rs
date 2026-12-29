@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::values::{COMBINATIONS, Values};
+use super::values::{COMBINATIONS, Reading, Values};
 use crate::certification::{list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -52,7 +52,7 @@ pub type Report<'a> = dyn FnMut(Code, &str, &[&str]) + 'a;
 
 /// What the texts of a set must meet in every language, with any value of their variables.
 pub fn texts(values: &Values, set: &Value, report: &mut Report) {
-    choices(set, &mut |pointer| {
+    choices(values, set, &mut |pointer| {
         report(Code::DuplicateValue, pointer, &[])
     });
     for (index, question) in list(&set["questions"]).iter().enumerate() {
@@ -99,15 +99,24 @@ fn choice_texts(question: &Value) -> impl Iterator<Item = (String, &str)> {
 }
 
 /// Choices that look the same: whoever answers could not tell them apart.
-fn choices(set: &Value, report: &mut dyn FnMut(&str)) {
+fn choices(values: &Values, set: &Value, report: &mut dyn FnMut(&str)) {
     for (index, question) in list(&set["questions"]).iter().enumerate() {
         let pointer = format!("/questions/{index}");
+        // An option is right by its id, so no value can make two of them the same. In the other questions
+        // both would be right.
         let mut seen = BTreeSet::new();
+        let mut readings: Vec<Reading> = Vec::new();
         for (position, option) in list(&question["options"]).iter().enumerate() {
             let text = option["text"].as_str().unwrap_or_default();
-            if !seen.insert(text::visible(text)) {
+            let reading = values.reading(text, &text::visible);
+            let is_same = |other| {
+                let own = reading.as_ref();
+                own.is_some_and(|own| values.can_match(own, other, &text::visible))
+            };
+            if !seen.insert(text::visible(text)) || readings.iter().any(is_same) {
                 report(&format!("{pointer}/options/{position}/text"));
             }
+            readings.extend(reading);
         }
         let mut titles = BTreeSet::new();
         for (position, area) in list(&question["areas"]).iter().enumerate() {

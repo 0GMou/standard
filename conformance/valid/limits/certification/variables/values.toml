@@ -49,6 +49,26 @@ kind = "lookup"
 from = "start"
 values = { a = "c", m = "z" }
 
+# Neither these two nor their names can be the same.
+[near]
+kind = "choice"
+values = ["one", "two"]
+distinct-from = ["far"]
+
+[far]
+kind = "choice"
+values = ["one", "two"]
+
+[near-name]
+kind = "lookup"
+from = "near"
+values = { one = "North", two = "South" }
+
+[far-name]
+kind = "lookup"
+from = "far"
+values = { one = "North", two = "South" }
+
 # It never has the last one.
 [amount]
 kind = "lookup"

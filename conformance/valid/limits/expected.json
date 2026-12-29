@@ -397,6 +397,56 @@
           "text": "Write {{var.amount}}.",
           "tolerance": 0,
           "value": "{{var.amount}}"
+        },
+        {
+          "answers": [
+            "start",
+            "end"
+          ],
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "never-the-same",
+          "kind": "multiple",
+          "options": [
+            {
+              "id": "start",
+              "text": "{{var.start}}"
+            },
+            {
+              "id": "end",
+              "text": "{{var.end}}"
+            },
+            {
+              "id": "near",
+              "text": "{{var.near}}"
+            },
+            {
+              "id": "far",
+              "text": "{{var.far}}"
+            },
+            {
+              "id": "near-name",
+              "text": "{{var.near-name}}"
+            },
+            {
+              "id": "far-name",
+              "text": "{{var.far-name}}"
+            },
+            {
+              "id": "digits",
+              "text": "{{var.digits}}"
+            },
+            {
+              "id": "digit",
+              "text": "7"
+            }
+          ],
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "shuffle": true,
+          "text": "Which ones are part of `{{var.start}}{{var.end}}`?"
         }
       ],
       "title": "Values",
@@ -441,6 +491,22 @@
           "m": "z"
         }
       },
+      "far": {
+        "distinct-from": [],
+        "kind": "choice",
+        "values": [
+          "one",
+          "two"
+        ]
+      },
+      "far-name": {
+        "from": "far",
+        "kind": "lookup",
+        "values": {
+          "one": "North",
+          "two": "South"
+        }
+      },
       "first": {
         "distinct-from": [
           "second",
@@ -464,6 +530,24 @@
           "c",
           "d"
         ]
+      },
+      "near": {
+        "distinct-from": [
+          "far"
+        ],
+        "kind": "choice",
+        "values": [
+          "one",
+          "two"
+        ]
+      },
+      "near-name": {
+        "from": "near",
+        "kind": "lookup",
+        "values": {
+          "one": "North",
+          "two": "South"
+        }
       },
       "office": {
         "kind": "text",

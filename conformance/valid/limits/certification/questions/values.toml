@@ -19,3 +19,19 @@ id = "looked-up"
 kind = "number"
 text = "Write {{var.amount}}."
 value = "{{var.amount}}"
+
+[[questions]]
+id = "never-the-same"
+kind = "multiple"
+text = "Which ones are part of `{{var.start}}{{var.end}}`?"
+answers = ["start", "end"]
+options = [
+  { id = "start", text = "{{var.start}}" },
+  { id = "end", text = "{{var.end}}" },
+  { id = "near", text = "{{var.near}}" },
+  { id = "far", text = "{{var.far}}" },
+  { id = "near-name", text = "{{var.near-name}}" },
+  { id = "far-name", text = "{{var.far-name}}" },
+  { id = "digits", text = "{{var.digits}}" },
+  { id = "digit", text = "7" },
+]

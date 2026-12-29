@@ -85,6 +85,58 @@ impl Domain {
         }
     }
 
+    /// Whether some value of one is also of the other.
+    pub fn meets(&self, other: &Domain) -> bool {
+        match (self, other) {
+            (Domain::List(values), Domain::List(own)) => {
+                let own: BTreeSet<_> = own.iter().collect();
+                values.iter().any(|value| own.contains(value))
+            }
+            (Domain::List(values), domain) | (domain, Domain::List(values)) => {
+                values.iter().any(|value| domain.has(value))
+            }
+            (Domain::Integers(first, last), Domain::Integers(start, end)) => {
+                first.max(start) <= last.min(end)
+            }
+            (Domain::Characters(one, length), Domain::Characters(other, size)) => {
+                let is_shared = |c| characters(other).any(|own| own == c);
+                length == size && characters(one).any(is_shared)
+            }
+            (Domain::Networks(pool, prefix), Domain::Networks(other, size)) => {
+                prefix == size && pool.overlaps(*other)
+            }
+            (Domain::Integers(first, last), Domain::Characters(ranges, length))
+            | (Domain::Characters(ranges, length), Domain::Integers(first, last)) => {
+                // Those with as many digits, and without a zero before them.
+                let power = |digits| 10i128.checked_pow(digits).unwrap_or(i128::MAX);
+                let start = if *length == 1 { 0 } else { power(length - 1) };
+                let end = power(*length) - 1;
+                ranges.contains(&('0', '9')) && *first.max(&start) <= *last.min(&end)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether it can have a value, written in the same way.
+    fn has(&self, value: &str) -> bool {
+        match self {
+            Domain::List(values) => values.iter().any(|own| own == value),
+            Domain::Integers(first, last) => {
+                let number = value.parse().ok();
+                let number = number.filter(|number: &i128| number.to_string() == value);
+                number.is_some_and(|number| (*first..=*last).contains(&number))
+            }
+            Domain::Characters(ranges, length) => {
+                let is_own = |c| characters(ranges).any(|own| own == c);
+                value.chars().count() == *length as usize && value.chars().all(is_own)
+            }
+            Domain::Networks(pool, prefix) => Network::parse(value).is_some_and(|network| {
+                let is_plain = network.to_string() == value;
+                is_plain && network.prefix() == *prefix && pool.overlaps(network)
+            }),
+        }
+    }
+
     fn at(&self, mut place: u128) -> String {
         match self {
             Domain::List(values) => values[place as usize].clone(),
@@ -142,5 +194,58 @@ mod tests {
         assert_eq!(two.all().nth(0x3a).unwrap(), "3a");
         assert_eq!(two.ends(), ["00", "99", "aa", "ff"]);
         assert_eq!(string("alphanumeric", 128).size(), u128::MAX);
+    }
+
+    #[test]
+    fn two_variables_can_share_a_value() {
+        let list = |values: &[&str]| Domain::List(values.iter().map(|v| v.to_string()).collect());
+        let network = |pool, prefix| Domain::Networks(Network::parse(pool).unwrap(), prefix);
+        let digits: &[_] = &[('0', '9')];
+        for (one, other, expected) in [
+            (list(&["80", "a"]), Domain::Integers(1, 100_000), true),
+            (list(&["080", "+8"]), Domain::Integers(1, 100_000), false),
+            (
+                Domain::Integers(1, 1 << 40),
+                Domain::Integers(1 << 40, 1 << 50),
+                true,
+            ),
+            (
+                Domain::Integers(1, 1 << 40),
+                Domain::Integers(1 << 41, 1 << 50),
+                false,
+            ),
+            (
+                Domain::Characters(digits, 20),
+                Domain::Characters(&[('a', 'z')], 20),
+                false,
+            ),
+            (
+                Domain::Characters(digits, 20),
+                Domain::Characters(digits, 21),
+                false,
+            ),
+            (
+                Domain::Characters(digits, 6),
+                Domain::Integers(1, 100_000),
+                true,
+            ),
+            (
+                Domain::Characters(digits, 7),
+                Domain::Integers(1, 100_000),
+                false,
+            ),
+            (
+                Domain::Characters(&[('a', 'z')], 6),
+                Domain::Integers(1, 100_000),
+                false,
+            ),
+            (list(&["10.0.5.0/24"]), network("10.0.0.0/8", 24), true),
+            (list(&["10.0.5.0/25"]), network("10.0.0.0/8", 24), false),
+            (network("10.0.0.0/8", 24), network("10.1.0.0/16", 24), true),
+            (network("10.0.0.0/8", 24), network("10.0.0.0/8", 25), false),
+        ] {
+            assert_eq!(one.meets(&other), expected);
+            assert_eq!(other.meets(&one), expected);
+        }
     }
 }

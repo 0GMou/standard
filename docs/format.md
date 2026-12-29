@@ -551,7 +551,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 - With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.
-- A right answer has something written, because a blank one is never right.
+- A right answer has something written, because a blank one is never right. Neither it nor a choice can be left without anything by the values of the variables, in any language.
 - Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too.
 
 ## Exams

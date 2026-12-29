@@ -5,9 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::labs::{EMPTY, MUTE};
+use super::questions::{Report, blank_answers};
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
-use super::{labs, questions, too_long};
+use super::{labs, too_long};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -48,6 +49,13 @@ pub fn check<'a>(
         tool_limits(certification, exercise, [lab], diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
+    }
+}
+
+/// What the texts of an exercise must meet in every language, with any value of their variables.
+pub fn texts(values: &Values, exercise: &Value, report: &mut Report) {
+    for (index, objective) in list(&exercise["objectives"]).iter().enumerate() {
+        blank_answers(values, objective, &format!("/objectives/{index}"), report);
     }
 }
 
@@ -438,18 +446,16 @@ impl<'a> Place<'a> {
         expressions: &mut Expressions,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        texts(
+            values,
+            &self.document.value,
+            &mut |code, pointer, arguments| {
+                diagnostics.push(self.document.diagnostic(code, pointer, arguments));
+            },
+        );
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
             let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
-            questions::blank_answers(values, &objective["accepted"], &mut |position, answer| {
-                let pointer = format!("/objectives/{index}/accepted/{position}");
-                let arguments = [answer, "`useradd`"];
-                diagnostics.push(self.document.diagnostic(
-                    Code::InvalidFormat,
-                    &pointer,
-                    &arguments,
-                ));
-            });
             let mut wrong = BTreeSet::new();
             for (position, check) in checks.iter().enumerate() {
                 let names = expansion::mismatched_parameters(self.certification, check);

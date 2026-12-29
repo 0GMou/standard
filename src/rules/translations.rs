@@ -2,16 +2,22 @@
 
 use std::collections::BTreeSet;
 
+use serde_json::Value;
+
 use crate::certification::Certification;
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
 use crate::folder::{self, Role};
-use crate::rules::{Headings, Place, markdown, questions};
+use crate::rules::questions::Report;
+use crate::rules::values::Values;
+use crate::rules::variables::{self, Lengths};
+use crate::rules::{Headings, Place, markdown, practice, questions};
 use crate::structure;
 use crate::translation;
 
 pub fn check(
     certification: &Certification,
+    lengths: &Lengths,
     headings: &Headings,
     used: &mut BTreeSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
@@ -86,15 +92,21 @@ pub fn check(
                         diagnostics.push(document.diagnostic(problem.code, &pointer, &refs));
                     }
                 }
+                let texts: fn(&Values, &Value, &mut Report) = match name {
+                    "questions" => questions::texts,
+                    "exercise" => practice::texts,
+                    _ => |_, _, _| {},
+                };
+                let values = variables::values(certification, lengths, original);
                 // Those of the original are already known.
                 let mut known = BTreeSet::new();
-                questions::choices(&original.value, &mut |pointer| {
-                    known.insert(pointer.to_string());
+                texts(&values, &original.value, &mut |code, pointer, _| {
+                    known.insert((code, pointer.to_string()));
                 });
-                questions::choices(&value, &mut |pointer| {
-                    if !known.contains(pointer) {
+                texts(&values, &value, &mut |code, pointer, arguments| {
+                    if !known.contains(&(code, pointer.to_string())) {
                         let pointer = translated(pointer);
-                        diagnostics.push(document.diagnostic(Code::DuplicateValue, &pointer, &[]));
+                        diagnostics.push(document.diagnostic(code, &pointer, arguments));
                     }
                 });
             }

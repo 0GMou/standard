@@ -1,18 +1,16 @@
 //! What a certification must meet beyond its structure.
 
 pub use labs::providers;
-#[cfg(test)]
-pub(crate) use questions::choices;
 
 mod domain;
 mod exams;
 mod labs;
 mod order;
 mod practice;
-mod questions;
+pub(crate) mod questions;
 mod resources;
 mod translations;
-mod values;
+pub(crate) mod values;
 mod variables;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,12 +52,12 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         );
     }
     texts(certification, &known.headings, &mut used, &mut diagnostics);
+    let lengths = variables::lengths(certification);
     // The rest follows references, so it needs all of them to lead somewhere.
     if !diagnostics
         .iter()
         .any(|found| found.code == Code::UnknownReference)
     {
-        let lengths = variables::lengths(certification);
         for questions in certification.data[&Kind::Questions].values() {
             let values = variables::values(certification, &lengths, questions);
             questions::check(&values, questions, &mut diagnostics);
@@ -68,16 +66,23 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         resources::check(certification, &mut diagnostics);
         labs::check(certification, &lengths, &mut diagnostics);
         practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
-        if let Some(limit) = lengths.work.problem() {
-            let manifest = &certification.manifest;
-            diagnostics.push(manifest.diagnostic(Code::TooComplex, "", &[&limit]));
-        }
         let ladder = order::ladder(certification);
         let has_order = order::check(certification, &ladder, &mut diagnostics);
         let ladder = has_order.then_some(&ladder);
         exams::check(certification, ladder, &mut diagnostics);
     }
-    translations::check(certification, &known.headings, &mut used, &mut diagnostics);
+    let headings = &known.headings;
+    translations::check(
+        certification,
+        &lengths,
+        headings,
+        &mut used,
+        &mut diagnostics,
+    );
+    if let Some(limit) = lengths.work.problem() {
+        let manifest = &certification.manifest;
+        diagnostics.push(manifest.diagnostic(Code::TooComplex, "", &[&limit]));
+    }
     content(certification, &used, &mut diagnostics);
     syllabus(certification, &mut diagnostics);
     diagnostics

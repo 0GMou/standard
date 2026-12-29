@@ -18,15 +18,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use self::values::{Expressions, Values};
-use crate::certification::{Certification, are_enough, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::certification::{Certification, list, strings};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
 use crate::structure;
 use crate::text::{self, Placeholder, TextProblem};
 
-pub fn check(certification: &Certification) -> Vec<Diagnostic> {
-    let mut diagnostics = Vec::new();
+pub fn check(certification: &Certification, diagnostics: &mut Diagnostics) {
     let mut used = BTreeSet::new();
     let mut expressions = Expressions::default();
     let manifest = &certification.manifest.value;
@@ -38,8 +37,8 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         headings: Headings::new(certification),
     };
     for (name, _, document) in certification.documents() {
-        if are_enough(&diagnostics) {
-            return diagnostics;
+        if diagnostics.are_enough() {
+            return;
         }
         document_rules(
             &known,
@@ -47,32 +46,31 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
             document,
             &mut used,
             &mut expressions,
-            &mut diagnostics,
+            diagnostics,
         );
     }
-    texts(certification, &known.headings, &mut used, &mut diagnostics);
+    texts(certification, &known.headings, &mut used, diagnostics);
+    if diagnostics.are_enough() {
+        return;
+    }
     // The rest follows references, so it needs all of them to lead somewhere.
-    if !diagnostics
-        .iter()
-        .any(|found| found.code == Code::UnknownReference)
-    {
+    if !diagnostics.has(Code::UnknownReference) {
         let lengths = variables::lengths(certification);
         for questions in certification.data[&Kind::Questions].values() {
             let values = variables::values(certification, &lengths, questions);
-            questions::check(&values, questions, &mut diagnostics);
+            questions::check(&values, questions, diagnostics);
         }
-        variables::check(certification, &lengths, &mut expressions, &mut diagnostics);
-        labs::check(certification, &lengths, &mut diagnostics);
-        practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
+        variables::check(certification, &lengths, &mut expressions, diagnostics);
+        labs::check(certification, &lengths, diagnostics);
+        practice::check(certification, &lengths, &mut expressions, diagnostics);
         let ladder = order::ladder(certification);
-        let has_order = order::check(certification, &ladder, &mut diagnostics);
+        let has_order = order::check(certification, &ladder, diagnostics);
         let ladder = has_order.then_some(&ladder);
-        exams::check(certification, ladder, &mut diagnostics);
+        exams::check(certification, ladder, diagnostics);
     }
-    translations::check(certification, &known.headings, &mut used, &mut diagnostics);
-    content(certification, &used, &mut diagnostics);
-    syllabus(certification, &mut diagnostics);
-    diagnostics
+    translations::check(certification, &known.headings, &mut used, diagnostics);
+    content(certification, &used, diagnostics);
+    syllabus(certification, diagnostics);
 }
 
 /// Identifiers of the tables of a list.
@@ -142,7 +140,7 @@ fn document_rules(
     document: &Document,
     used: &mut BTreeSet<String>,
     expressions: &mut Expressions,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let certification = known.certification;
     let place = Place {
@@ -208,13 +206,17 @@ fn document_rules(
                     .expect("known kind of reference");
                 used.insert(text.to_string());
                 let inside = text.starts_with(&format!("{folder}/"));
-                let is_right = target != "asset" || folder::asset(text) == Asset::Image;
-                let found = inside && is_right && certification.has(text);
+                let found = inside && certification.has(text);
                 (found, format!("{folder}/…"))
             };
             if !found {
                 let arguments = [text, expected.as_str()];
                 diagnostics.push(document.diagnostic(Code::UnknownReference, pointer, &arguments));
+            } else if target == "asset" && folder::asset(text) != Asset::Image {
+                // It is there, but it is a video, a sound or some subtitles.
+                let arguments = [text, "assets/card.svg"].map(|path| format!("`{path}`"));
+                let arguments = arguments.each_ref().map(String::as_str);
+                diagnostics.push(document.diagnostic(Code::InvalidFormat, pointer, &arguments));
             }
         },
     );
@@ -224,7 +226,7 @@ fn duplicate_ids(
     document: &Document,
     pointer: &str,
     items: &[Value],
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut seen = BTreeSet::new();
     for (index, item) in items.iter().enumerate() {
@@ -264,10 +266,10 @@ fn texts(
     certification: &Certification,
     headings: &Headings,
     used: &mut BTreeSet<String>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for (path, text) in all_texts(certification) {
-        if are_enough(diagnostics) {
+        if diagnostics.are_enough() {
             return;
         }
         let (language, file) = match folder::role(&path) {
@@ -299,11 +301,7 @@ fn texts(
 }
 
 /// Files that nothing uses and certifications or blocks that offer nothing.
-fn content(
-    certification: &Certification,
-    used: &BTreeSet<String>,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
+fn content(certification: &Certification, used: &BTreeSet<String>, diagnostics: &mut Diagnostics) {
     for path in &certification.files {
         let needs_use = match folder::role(path) {
             Role::Data(kind, _) => !kind.is_content() && kind != Kind::Exam,
@@ -336,7 +334,7 @@ fn content(
 }
 
 /// Points of the syllabus on which nothing works.
-fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+fn syllabus(certification: &Certification, diagnostics: &mut Diagnostics) {
     let mut covered = BTreeSet::new();
     for kind in Kind::ALL.into_iter().filter(|kind| kind.is_content()) {
         for document in certification.data[&kind].values() {
@@ -405,7 +403,7 @@ impl Scope<'_> {
     }
 
     /// Checks every text of a document. The title is shown before the values exist.
-    fn check(&self, name: &str, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
+    fn check(&self, name: &str, document: &Document, diagnostics: &mut Diagnostics) {
         let nothing = Scope::default();
         structure::visit(
             structure::root(name),

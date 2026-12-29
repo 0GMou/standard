@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::{self, Kind, MANIFEST, Role};
 use crate::rules;
@@ -42,33 +42,21 @@ pub struct Report {
 const TEXTS_LIMIT_MIB: usize = 64;
 const VALUES_LIMIT: usize = 1_000_000;
 const LANGUAGES_LIMIT: usize = 100;
-/// Errors after which no more are looked for: whoever has so many cannot read them.
-const ENOUGH_ERRORS: usize = 10_000;
-
-/// Whether there is no use in looking for more errors.
-pub(crate) fn are_enough(diagnostics: &[Diagnostic]) -> bool {
-    diagnostics.len() >= ENOUGH_ERRORS
-        && diagnostics.iter().filter(|found| found.is_error()).count() >= ENOUGH_ERRORS
-}
 
 /// Reads and checks a certification. The meaning is only checked when the structure is right.
 pub fn check(root: &Path) -> Report {
-    let mut diagnostics = Vec::new();
-    let mut certification = read(root, &mut diagnostics);
+    let mut diagnostics = Diagnostics::default();
+    let certification = read(root, &mut diagnostics);
     if let Some(certification) = &certification {
-        diagnostics.extend(rules::check(certification));
+        rules::check(certification, &mut diagnostics);
     }
-    if has_errors(&diagnostics) {
-        certification = None;
-    }
-    sort(&mut diagnostics);
     Report {
-        certification,
-        diagnostics,
+        certification: certification.filter(|_| !diagnostics.have_errors()),
+        diagnostics: diagnostics.sorted(),
     }
 }
 
-fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification> {
+fn read(root: &Path, diagnostics: &mut Diagnostics) -> Option<Certification> {
     // The version goes first: another version may have other files and other rules.
     let manifest = if fs::symlink_metadata(root.join(MANIFEST)).is_ok() {
         match folder::read_text(root, MANIFEST).and_then(|text| Document::parse(MANIFEST, &text)) {
@@ -106,10 +94,14 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
     let mut translations: BTreeMap<String, Translation> = BTreeMap::new();
     let (mut size, mut values) = (0, manifest.as_ref().map_or(0, Document::len));
     for path in &files {
-        if are_enough(diagnostics) {
+        if diagnostics.are_enough() {
             return None;
         }
         let role = folder::role(path);
+        if let Role::Translation(language, _) = &role {
+            // One with only images also counts, and its name can be wrong too.
+            translations.entry(language.clone()).or_default();
+        }
         if folder::is_loose(path) {
             subtitles(root, path, diagnostics);
             continue;
@@ -190,7 +182,7 @@ fn read(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Option<Certification>
 
     let mut manifest = manifest?;
     structure("certification", &mut manifest, standard, diagnostics);
-    if has_errors(diagnostics) {
+    if diagnostics.have_errors() {
         return None;
     }
     structure::apply_defaults(structure::root("certification"), &mut manifest.value);
@@ -220,11 +212,11 @@ fn structure(
     name: &str,
     document: &mut Document,
     standard: Option<&str>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let root = structure::root(name);
     structure::drop_own_keys(root, &mut document.value);
-    diagnostics.extend(structure::validate(name, document));
+    structure::validate(name, document, diagnostics);
     structure::visit(root, &document.value, &mut |pointer, _, nodes| {
         let since = structure::keyword(nodes, "x-since").and_then(Value::as_str);
         if let Some(since) = newer(since, standard) {
@@ -234,7 +226,7 @@ fn structure(
     });
 }
 
-fn subtitles(root: &Path, path: &str, diagnostics: &mut Vec<Diagnostic>) {
+fn subtitles(root: &Path, path: &str, diagnostics: &mut Diagnostics) {
     const START: &str = "WEBVTT";
     if !path.ends_with(".vtt") {
         return;

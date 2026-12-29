@@ -5,20 +5,12 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::diagnostic::Code;
-use crate::document::join;
+use crate::document::Pointer;
 use crate::structure::{self, Node};
 use crate::text;
 
-pub struct Mismatch {
-    pub code: Code,
-    /// Pointer in the translation.
-    pub pointer: String,
-    pub detail: String,
-}
-
 #[derive(Default)]
 pub struct Outcome {
-    pub mismatches: Vec<Mismatch>,
     /// How many texts have been translated.
     pub translated: usize,
     /// Pointer in the translation and content of the translated Markdown.
@@ -26,11 +18,25 @@ pub struct Outcome {
 }
 
 /// A translation has the shape of the original, except that a list of tables becomes a table whose
-/// keys are the ids.
-pub fn apply(root: Node, original: &mut Value, translation: &Value) -> Outcome {
+/// keys are the ids. Calls a function with each thing that does not fit: its pointer in the translation and
+/// what is wrong with it.
+pub fn apply(
+    root: Node,
+    original: &mut Value,
+    translation: &Value,
+    mismatch: &mut dyn FnMut(Code, &str, &str),
+) -> Outcome {
     let mut outcome = Outcome::default();
     let nodes = root.applicable(original);
-    walk(&nodes, original, translation, "", &mut outcome);
+    let mut pointer = Pointer::default();
+    walk(
+        &nodes,
+        original,
+        translation,
+        &mut pointer,
+        mismatch,
+        &mut outcome,
+    );
     outcome
 }
 
@@ -38,17 +44,11 @@ fn walk(
     nodes: &[Node],
     original: &mut Value,
     translation: &Value,
-    pointer: &str,
+    pointer: &mut Pointer,
+    mismatch: &mut dyn FnMut(Code, &str, &str),
     outcome: &mut Outcome,
 ) {
-    let mut mismatch = |code, pointer: &str, detail: String| {
-        outcome.mismatches.push(Mismatch {
-            code,
-            pointer: pointer.to_string(),
-            detail,
-        });
-    };
-    let last = pointer.rsplit('/').next().unwrap_or_default().to_string();
+    let last = pointer.rsplit('/').next().unwrap_or_default();
     if let Some(kind) = structure::keyword(nodes, "x-text") {
         let is_text = match (&*original, translation) {
             (Value::String(_), Value::String(text)) => !text.is_empty(),
@@ -64,9 +64,13 @@ fn walk(
             different.push("{{gap.…}}".into());
         }
         if !different.is_empty() {
-            mismatch(Code::TranslationVariables, pointer, different.join(", "));
+            mismatch(Code::TranslationVariables, pointer, &different.join(", "));
         }
         if kind == "markdown" {
+            // Those that the original also loses are already known.
+            for id in &lost_gaps(translation) - &lost_gaps(original) {
+                mismatch(Code::MisplacedGap, pointer, &format!("{{{{gap.{id}}}}}"));
+            }
             let texts = texts(translation).map(|text| (pointer.to_string(), text.to_string()));
             outcome.markdown.extend(texts);
         }
@@ -83,7 +87,7 @@ fn walk(
         if has_own_keys && key.starts_with("x-") {
             continue;
         }
-        let pointer = join(pointer, key);
+        let before = pointer.enter(key);
         let target = match &mut *original {
             Value::Object(original) => original.get_mut(key).map(|value| {
                 let nodes = structure::entry(nodes, key, value);
@@ -96,13 +100,10 @@ fn walk(
             _ => None,
         };
         match target {
-            Some((nodes, value)) => walk(&nodes, value, translation, &pointer, outcome),
-            None => outcome.mismatches.push(Mismatch {
-                code: Code::TranslationMismatch,
-                pointer,
-                detail: key.clone(),
-            }),
+            Some((nodes, value)) => walk(&nodes, value, translation, pointer, mismatch, outcome),
+            None => mismatch(Code::TranslationMismatch, pointer, key),
         }
+        pointer.leave(before);
     }
 }
 
@@ -133,6 +134,10 @@ fn gaps(value: &Value) -> Vec<&str> {
     let mut gaps: Vec<_> = texts(value).flat_map(text::gaps).collect();
     gaps.sort_unstable();
     gaps
+}
+
+fn lost_gaps(value: &Value) -> BTreeSet<&str> {
+    texts(value).flat_map(text::lost_gaps).collect()
 }
 
 /// How many texts of a document have to be translated.

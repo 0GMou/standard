@@ -35,9 +35,10 @@ This document says what a certification means. The keys of each file are in the 
 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
-- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter.
+- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter, and up to 64 characters.
 - Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed, nor two names that only differ in their capitals. A path has up to 200 characters.
 - Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
+- The TOML and Markdown files can end their lines as Windows does. An application reads each `\r\n` as `\n`, and does the same with a `sh` of `scripts/` before running it, because in Linux it would be part of the commands. A `\r` written as an escape stays, and the files of `files/` are copied as they are.
 - Paths inside the files start at the root of the certification: `assets/network.svg`.
 - Changing an id loses the learner's progress in that item.
 
@@ -59,6 +60,9 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
 | Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
 | Exercises that a practice or an exam draws | 200 |
+| Exercises that a search tries to find what another one requires | 20,000 |
+| Exercises that a search tries to find those of a practice or an exam | 2,000 |
+| States that all those searches look at, together | 2,000,000,000 |
 
 An application that reads a certification without the validator must have limits too.
 
@@ -90,7 +94,7 @@ Texts are Markdown where the reference says so, and plain text elsewhere.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
 - Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution, an explanation or an `advice`. That of an `advice` is given with the result.
-- The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that is repeated is followed by `-1`, `-2` and so on. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
+- The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that another heading of the page already has is followed by `-1`, `-2` and so on until it is free, so after `Step` and `Step`, a `Step 1` is `step-1-1`. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 
@@ -447,7 +451,7 @@ The exercises of a scenario are linked by states, which are names that the autho
 - `requires`: what must be there when it begins. For each state that the learner has not reached in this scenario, the application runs the `prepare` and the `solve` of an exercise that gives it. That is why whoever gives a required state must have `solve` (`missing-solve`).
 - `undoes`: what it destroys. It goes after the exercises that give it and after every one that requires it.
 
-There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`).
+There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`). With many alternatives, a way can exist and take too long to find. The validator gives up at the [limits](#limits) and says `too-complex`, because an application would not find it either. A lower `order` in the exercises that must be chosen makes it sooner.
 
 Two exercises are **alternatives** when they give the same state, or when both require and undo the same one: they are two ways of taking the same step. An application never draws two together, and never solves one when the other is done. If the learner has already done one and wants the other, or wants one that needs something already undone, the application recreates the scenario with the same values.
 
@@ -537,7 +541,7 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
 - In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
 - An `order` has three options or more. With two, whoever sees that the one shown is wrong already knows the answer.
-- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
+- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. It has to be in what is read: in an address, in the description of an image or in the name of a code block nobody could complete it (`misplaced-gap`). With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 - With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.
@@ -629,6 +633,7 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions, and their texts in each language to which they are translated. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
 
 - Its `standard` is only that of `catalog.toml`. What an application can read is decided by the one of each certification, so a catalog can have some for a new version without hiding the others.
+- Without `certifications/` it offers nothing, which is right only in a new one (`empty-catalog`). If its index has certifications, or the folder cannot be read, the validator does not write another index.
 - A later version can add keys to it. An application ignores those that it does not know, and those that start with `x-`.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.

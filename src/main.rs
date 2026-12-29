@@ -1,4 +1,5 @@
 use std::env;
+use std::ffi::{OsStr, OsString};
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
@@ -34,7 +35,7 @@ Exit code: 0 without errors, 1 with errors, 2 when the command cannot run.
 ";
 
 fn main() -> ExitCode {
-    let arguments: Vec<String> = env::args().skip(1).collect();
+    let arguments: Vec<OsString> = env::args_os().skip(1).collect();
     match run(&arguments) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
@@ -65,11 +66,16 @@ impl From<io::Error> for Failure {
 }
 
 /// Runs a command. Returns whether there are no errors.
-fn run(arguments: &[String]) -> Result<bool, Failure> {
+fn run(arguments: &[OsString]) -> Result<bool, Failure> {
     let (positional, options) = split(arguments)?;
     let mut output = io::stdout().lock();
-    match positional.as_slice() {
-        ["check", folder] => {
+    // The rest are folders, whose names can be something else than text.
+    let (command, folders) = match positional.split_first() {
+        Some((command, folders)) => (command.to_str().unwrap_or_default(), folders),
+        None => ("help", &[][..]),
+    };
+    match (command, folders) {
+        ("check", [folder]) => {
             let language = options.known_language()?;
             let folder = existing(folder)?;
             let diagnostics = if folder.join(catalog::CATALOG).is_file() {
@@ -80,25 +86,25 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
             report(&mut output, &diagnostics, language, options.json)?;
             Ok(!has_errors(&diagnostics))
         }
-        ["new", folder] => {
+        ("new", [folder]) => {
             let files = match options.example {
                 true => template::EXAMPLE,
                 false => template::EMPTY,
             };
             template::create(Path::new(folder), files)?;
-            writeln!(output, "{folder}")?;
+            writeln!(output, "{}", folder.display())?;
             Ok(true)
         }
-        ["catalog", folder] => {
+        ("catalog", [folder]) => {
             template::create_catalog(Path::new(folder))?;
-            writeln!(output, "{folder}")?;
+            writeln!(output, "{}", folder.display())?;
             Ok(true)
         }
-        ["guide"] => {
+        ("guide", []) => {
             write!(output, "{}", guide::write(options.known_language()?))?;
             Ok(true)
         }
-        ["index", folder] => {
+        ("index", [folder]) => {
             let language = options.known_language()?;
             let folder = existing(folder)?;
             let catalog::Report { index, diagnostics } = catalog::read(folder);
@@ -108,7 +114,7 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
             }
             Ok(index.is_some())
         }
-        ["resolve", folder] => {
+        ("resolve", [folder]) => {
             let report_ = certification::check(existing(folder)?);
             match report_.certification {
                 Some(certification) => {
@@ -124,21 +130,21 @@ fn run(arguments: &[String]) -> Result<bool, Failure> {
                 }
             }
         }
-        ["export-conformance", folder, target] => {
+        ("export-conformance", [folder, target]) => {
             conformance::export(existing(folder)?, Path::new(target))?;
             Ok(true)
         }
-        ["reference"] => {
+        ("reference", []) => {
             write!(output, "{}", reference::write())?;
             Ok(true)
         }
-        ["version"] => {
+        ("version", []) => {
             let version = env!("CARGO_PKG_VERSION");
             let standard = standard::SUPPORTED_STANDARD;
             writeln!(output, "validator {version}, standard {standard}")?;
             Ok(true)
         }
-        [] | ["help"] => {
+        ("help", []) => {
             write!(output, "{HELP}")?;
             Ok(true)
         }
@@ -164,37 +170,39 @@ impl Options<'_> {
     }
 }
 
-fn split(arguments: &[String]) -> Result<(Vec<&str>, Options<'_>), Failure> {
+fn split(arguments: &[OsString]) -> Result<(Vec<&OsStr>, Options<'_>), Failure> {
     let mut positional = Vec::new();
     let mut options = Options::default();
-    let mut arguments = arguments.iter().map(String::as_str);
+    let mut arguments = arguments.iter().map(OsString::as_os_str);
     while let Some(argument) = arguments.next() {
-        match argument {
+        match argument.to_str().unwrap_or_default() {
             "--json" => options.json = true,
             "--example" => options.example = true,
             "--language" => {
-                let value = arguments.next();
+                let value = arguments.next().and_then(OsStr::to_str);
                 options.language =
                     Some(value.ok_or_else(|| Failure::Usage("--language needs a value.".into()))?);
             }
-            "--help" | "-h" => positional.push("help"),
-            "--version" => positional.push("version"),
+            "--help" | "-h" => positional.push(OsStr::new("help")),
+            "--version" => positional.push(OsStr::new("version")),
             option if option.starts_with('-') => {
                 return Err(Failure::Usage(format!("Unknown option: {option}")));
             }
-            other => positional.push(other),
+            _ => positional.push(argument),
         }
     }
     Ok((positional, options))
 }
 
-fn existing(folder: &str) -> Result<&Path, Failure> {
+fn existing(folder: &OsStr) -> Result<&Path, Failure> {
     let path = Path::new(folder);
     match path.is_dir() {
         true => Ok(path),
-        false => Err(Failure::Usage(format!(
-            "The folder does not exist: {folder}"
-        ))),
+        false => {
+            let folder = folder.display();
+            let message = format!("The folder does not exist: {folder}");
+            Err(Failure::Usage(message))
+        }
     }
 }
 

@@ -1,0 +1,47 @@
+description = 'Gaps where the learner cannot write: in an address, in the description of an image and in the name of a code block.'
+
+[[changes]]
+file = "questions/case.toml"
+find = '''
+    firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}
+'''
+replace = '''
+Look at [the page](https://example.com/{{gap.action}}) and at ![the card of {{gap.protocol}}](assets/card.svg).
+
+```{{gap.port}}
+{{gap.rule}}
+```
+'''
+
+[[changes]]
+file = "questions/case.toml"
+find = '''decoys = ["icmp", "arp"] },
+'''
+replace = '''decoys = ["icmp", "arp"] },
+  { id = "port", accepted = ["80"] },
+  { id = "rule", accepted = ["allow"] },
+'''
+
+[[changes]]
+file = "translations/es/questions/case.toml"
+find = '''
+[questions.rule]
+text = "Completa la orden: `firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}`"
+gaps.protocol.decoys = ["icmp", "igmp"]
+'''
+replace = ''
+
+[[expected]]
+code = "misplaced-gap"
+file = "questions/case.toml"
+line = 36
+
+[[expected]]
+code = "misplaced-gap"
+file = "questions/case.toml"
+line = 37
+
+[[expected]]
+code = "misplaced-gap"
+file = "questions/case.toml"
+line = 38

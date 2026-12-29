@@ -3,11 +3,11 @@
 
 use std::sync::LazyLock;
 
-use schema::{Fault, Schemas, join};
+use schema::{Fault, Pointer, Schemas};
 pub use schema::{entry, item, keyword};
 use serde_json::Value;
 
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 
 macro_rules! schemas {
@@ -51,7 +51,7 @@ pub fn check() -> Node {
 pub fn visit(root: Node, value: &Value, action: &mut dyn FnMut(&str, &Value, &[Node])) {
     fn walk(
         nodes: &[Node],
-        pointer: &str,
+        pointer: &mut Pointer,
         value: &Value,
         action: &mut dyn FnMut(&str, &Value, &[Node]),
     ) {
@@ -59,24 +59,23 @@ pub fn visit(root: Node, value: &Value, action: &mut dyn FnMut(&str, &Value, &[N
         match value {
             Value::Object(entries) => {
                 for (key, value) in entries {
-                    walk(
-                        &entry(nodes, key, value),
-                        &join(pointer, key),
-                        value,
-                        action,
-                    );
+                    let before = pointer.enter(key);
+                    walk(&entry(nodes, key, value), pointer, value, action);
+                    pointer.leave(before);
                 }
             }
             Value::Array(items) => {
                 for (index, value) in items.iter().enumerate() {
-                    let pointer = join(pointer, &index.to_string());
-                    walk(&item(nodes, value), &pointer, value, action);
+                    let before = pointer.enter(&index.to_string());
+                    walk(&item(nodes, value), pointer, value, action);
+                    pointer.leave(before);
                 }
             }
             _ => {}
         }
     }
-    walk(&root.applicable(value), "", value, action);
+    let mut pointer = Pointer::default();
+    walk(&root.applicable(value), &mut pointer, value, action);
 }
 
 /// Whether a table has only the keys that the standard says, and not names that the author chooses.
@@ -142,11 +141,17 @@ pub fn apply_defaults(root: Node, value: &mut Value) {
 }
 
 /// Checks the structure of a file.
-pub fn validate(name: &str, document: &Document) -> Vec<Diagnostic> {
-    problems(name, &document.value)
-        .into_iter()
-        .map(|problem| document.diagnostic(problem.code, &problem.pointer, &problem.refs()))
-        .collect()
+pub fn validate(name: &str, document: &Document, diagnostics: &mut Diagnostics) {
+    look(
+        root(name),
+        &document.value,
+        &mut |code, pointer, arguments| {
+            if !diagnostics.are_enough() {
+                let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+                diagnostics.push(document.diagnostic(code, pointer, &arguments));
+            }
+        },
+    );
 }
 
 /// The problems of the structure of a value.
@@ -206,15 +211,23 @@ fn list(values: &[Value]) -> String {
 
 fn found(node: Node, value: &Value) -> Vec<Problem> {
     let mut problems = Vec::new();
-    node.check(value, &mut |pointer, value, fault| {
-        let (code, arguments) = explain(pointer, value, fault);
+    look(node, value, &mut |code, pointer, arguments| {
+        let pointer = pointer.to_string();
         problems.push(Problem {
             code,
-            pointer: pointer.to_string(),
+            pointer,
             arguments,
         });
     });
     problems
+}
+
+/// Calls a function with each problem of the structure of a value: its code, where it is and its arguments.
+fn look(node: Node, value: &Value, action: &mut dyn FnMut(Code, &str, Vec<String>)) {
+    node.check(value, &mut |pointer, value, fault| {
+        let (code, arguments) = explain(pointer, value, fault);
+        action(code, pointer, arguments);
+    });
 }
 
 /// What an author is told of each fault.
@@ -228,7 +241,7 @@ fn explain(pointer: &str, value: &Value, fault: Fault) -> (Code, Vec<String>) {
         Fault::Type(single) => (Code::WrongType, vec![shown(single)]),
         Fault::Value(options) => (Code::InvalidValue, vec![shown(value), list(options)]),
         Fault::Missing(name) => (Code::MissingKey, vec![name.to_string()]),
-        Fault::Pattern(schema) => (
+        Fault::Pattern(schema) | Fault::LeftOut(schema) => (
             Code::InvalidFormat,
             vec![shown(value), shown(&schema["x-example"])],
         ),

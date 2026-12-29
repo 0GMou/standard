@@ -1,0 +1,11 @@
+description = 'A machine with the name that every one gives to itself.'
+
+[[changes]]
+file = "labs/bridge.toml"
+find = 'id = "server"'
+replace = 'id = "localhost"'
+
+[[expected]]
+code = "invalid-format"
+file = "labs/bridge.toml"
+line = 9

@@ -328,7 +328,7 @@ providers = ["hyper-v"]
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
 format = "iso"
 instructions = "Elige la ISO en tu idioma, rellena el formulario y descárgala."
-installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (experiencia de escritorio)"], language = "es-ES", disk-gib = 64 }
 
 [license]
 name = "Windows Server"
@@ -338,7 +338,7 @@ online-activation = true
 ```
 
 - **No hay archivo de respuestas.** `editions` tiene aquellas con las que funcionan tus ejercicios, escritas como las tiene la ISO. Se instala la primera que tenga la ISO del alumno. No hace falta la palabra `Evaluation`: para los ejercicios, la completa y la de evaluación son la misma. Para ver las que tiene, abre la ISO en Windows y ejecuta `Get-WindowsImage -ImagePath D:\sources\install.wim`, con su letra.
-- **`language` es el de la ISO**, porque hay una por idioma.
+- **`language` es el de la ISO**, porque hay una por idioma. Cada una llama a sus ediciones a su manera: la inglesa dice `(Desktop Experience)`.
 - **La licencia es cosa de cada alumno.** La aplicación no pide clave ni activa nada. Enlaza solo a la página oficial, y no subas la ISO a ningún sitio.
 - **Varias ediciones son varias imágenes**, con la misma ISO: una con escritorio, otra sin él, otra con el cliente.
 

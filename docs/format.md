@@ -273,10 +273,10 @@ installation = { kickstart = "files/system.ks", disk-gib = 20 }
 In Windows there is no file to write, because only the edition changes. The application writes the rest. It installs the first edition of the list that the installer has, and never judges its license:
 
 ```toml
-installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "en-US", disk-gib = 64 }
 ```
 
-The name of an edition is written with letters without accents, digits, spaces and `( ) . , -`.
+The name of an edition is that of the installer, which has its own in each `language`: in the one in Spanish, `Windows Server 2025 Standard (experiencia de escritorio)`. It is written with letters without accents, digits, spaces and `( ) . , -`.
 
 The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
 

@@ -338,7 +338,7 @@ online-activation = true
 ```
 
 - **There is no file with answers.** `editions` has those with which your exercises work, written as the ISO has them. The first one that the ISO of the learner has is installed. The word `Evaluation` is not needed: the complete one and the one to evaluate it are the same for the exercises. To see those that it has, open the ISO in Windows and run `Get-WindowsImage -ImagePath D:\sources\install.wim`, with its letter.
-- **`language` is the one of the ISO**, because each language has its own.
+- **`language` is the one of the ISO**, because each language has its own. Each one names its editions in its own way: the Spanish one says `(experiencia de escritorio)`.
 - **The license is up to each learner.** The application asks for no key and does not activate anything. Link only to the official page, and do not upload the ISO anywhere.
 - **Several editions are several images**, with the same ISO: one with desktop, another without it, another with the client.
 

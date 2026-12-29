@@ -5,7 +5,8 @@ use std::net::IpAddr;
 
 use serde_json::Value;
 
-use super::values::{MANY_COMBINATIONS, Values};
+use super::networks;
+use super::values::{Reading, Values};
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
 use crate::cloud;
@@ -26,7 +27,7 @@ pub fn check<'a>(
     }
     for (id, lab) in &certification.data[&Kind::Lab] {
         let values = variables::values(certification, lengths, lab);
-        ranges(lab, &values, diagnostics);
+        networks::check(lab, &values, diagnostics);
         lab_rules(certification, id, lab, &values, diagnostics);
     }
 }
@@ -159,41 +160,6 @@ fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut 
     }
 }
 
-/// That every network is one with any value of its variables, and has room for its machines.
-fn ranges(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>) {
-    let machines = list(&lab.value["machines"]).iter();
-    let cards: Vec<_> = machines
-        .flat_map(|machine| list(&machine["interfaces"]))
-        .filter_map(|interface| interface["network"].as_str())
-        .collect();
-    for (index, network) in list(&lab.value["networks"]).iter().enumerate() {
-        if network["kind"] == "link" {
-            continue;
-        }
-        let cidr = network["cidr"].as_str().unwrap_or_default();
-        let connected = cards.iter().filter(|name| network["id"] == **name).count();
-        let problem = values.find(cidr, MANY_COMBINATIONS, &str::to_string, |cidr| {
-            let written = cidr.to_string();
-            let Some(range) = Network::parse(cidr) else {
-                return Some((Code::InvalidNetwork, vec![written]));
-            };
-            if range.is_reserved() {
-                return Some((Code::ReservedNetwork, vec![written]));
-            }
-            let room = range.last_host();
-            (room < connected.max(1) as u128).then(|| {
-                let arguments = vec![written, room.to_string(), connected.to_string()];
-                (Code::NoRoom, arguments)
-            })
-        });
-        if let Some((code, arguments)) = problem {
-            let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
-            let pointer = format!("/networks/{index}/cidr");
-            diagnostics.push(lab.diagnostic(code, &pointer, &arguments));
-        }
-    }
-}
-
 fn lab_rules(
     certification: &Certification,
     id: &str,
@@ -202,7 +168,12 @@ fn lab_rules(
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let networks = list(&lab.value["networks"]);
-    let mut addresses = BTreeSet::new();
+    // One of IPv6 can be written in several ways.
+    let read = |address: &str| {
+        let known = address.parse::<IpAddr>();
+        known.map_or_else(|_| address.to_string(), |known| known.to_string())
+    };
+    let mut addresses: BTreeMap<&str, Vec<Reading>> = BTreeMap::new();
     let mut ends: BTreeMap<&str, usize> = BTreeMap::new();
     for (index, machine) in list(&lab.value["machines"]).iter().enumerate() {
         for amount in ["cpus", "memory-mib"] {
@@ -262,10 +233,15 @@ fn lab_rules(
                 let arguments = [address, cidr];
                 diagnostics.push(lab.diagnostic(Code::InvalidAddress, &pointer, &arguments));
             }
-            // One of IPv6 can be written in several ways.
-            let written: Result<IpAddr, &str> = address.parse().map_err(|_| address);
-            if !addresses.insert((name, written)) {
-                diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+            let others = addresses.entry(name).or_default();
+            if let Some(own) = values.reading(address, &read) {
+                if others
+                    .iter()
+                    .any(|other| values.can_match(&own, other, &read))
+                {
+                    diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+                }
+                others.push(own);
             }
         }
     }

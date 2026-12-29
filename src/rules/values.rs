@@ -117,7 +117,7 @@ impl<'a> Values<'a> {
     }
 
     /// Whether two variables can never have the same value.
-    fn are_different(&self, one: &str, other: &str) -> bool {
+    pub fn are_different(&self, one: &str, other: &str) -> bool {
         let avoids = |one, other| {
             let mut own = self.get(one).into_iter();
             own.any(|own| strings(&own["distinct-from"]).any(|name| name == other))
@@ -174,11 +174,15 @@ impl<'a> Values<'a> {
 
     /// Whether two texts can be the same with some of the values. In doubt, they are not.
     pub fn can_match(&self, one: &Reading, other: &Reading, read: &dyn Fn(&str) -> String) -> bool {
+        let written = |reading: &Reading| match (&reading.name, &reading.domain) {
+            (None, Some(Domain::List(values))) => values.first().cloned(),
+            _ => None,
+        };
+        let names = [one, other].map(|reading| reading.name.as_deref());
         self.work.add(one.size + other.size);
         if self.work.problem().is_some() {
             return false;
         }
-        let names = [one, other].map(|reading| reading.name.as_deref());
         let network = |name| self.get(name)?["network"].as_str();
         let networks = names.map(|name| name.and_then(network));
         let sources = names.map(|name| name.map(|name| self.source(name)));
@@ -200,10 +204,6 @@ impl<'a> Values<'a> {
         {
             return one.meets(other);
         }
-        let written = |reading: &Reading| match (&reading.name, &reading.domain) {
-            (None, Some(Domain::List(values))) => values.first().cloned(),
-            _ => None,
-        };
         if let (Some(address), Some(name), _) | (_, Some(name), Some(address)) =
             (written(one), names[1].or(names[0]), written(other))
             && self.get(name).is_some_and(|own| own["kind"] == "address")
@@ -222,13 +222,18 @@ impl<'a> Values<'a> {
         is_same
     }
 
+    /// What the networks of a variable are part of, and the prefix that they have.
+    pub fn networks(&self, name: &str) -> Option<(Network, u32)> {
+        match Domain::of(self.get(name)?)? {
+            Domain::Networks(pool, prefix) => Some((pool, prefix)),
+            _ => None,
+        }
+    }
+
     /// Whether an address can be the one of a variable, which can be in too many networks to try them.
     fn has_address(&self, name: &str, address: &str) -> bool {
         let found = self.get(name).and_then(|variable| {
-            let network = self.get(variable["network"].as_str()?)?;
-            let Domain::Networks(pool, prefix) = Domain::of(network)? else {
-                return None;
-            };
+            let (pool, prefix) = self.networks(variable["network"].as_str()?)?;
             let is_plain = address
                 .parse()
                 .is_ok_and(|own: IpAddr| own.to_string() == address);

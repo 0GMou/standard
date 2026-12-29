@@ -798,7 +798,8 @@ A local user account.
 | `reserved-network` | … has addresses that every computer keeps for itself, such as those of 127.0.0.0/8. Use a private network, such as 10.20.30.0/24. |
 | `no-room` | … has … addresses for machines, and … are connected to it. |
 | `invalid-address` | … is not an address of the network …. |
-| `duplicate-address` | Another machine already has the address …. |
+| `duplicate-address` | Another card already has the address …, or can have it with some of the values. |
+| `overlapping-networks` | The range of … overlaps with the one of …, and … is in both: it would not know through which one to go. |
 | `too-many-ends` | The cable … already joins two cards, and it has no more ends. Put a network device in the middle, or use a network with `kind = "ip"`. |
 | `parameter-mismatch` | The parameters do not match those of the reused check: …. |
 | `ideal-below-minimum` | The ideal amount is lower than the minimum. |
@@ -835,6 +836,7 @@ A local user account.
 | `not-installable` | An `iso` is only used in a `learner` source with `installation`. |
 | `offline-installation` | … needs a network, and the system is installed without any. |
 | `needs-computer` | … does not work in any environment of the lab: a container is not a whole computer, and neither it nor a cloud has cables. |
+| `shared-range` | The range of … overlaps with the one of …, or can do it with some of the values. |
 | `no-way-in` | The learner cannot enter any machine of the lab: all of them have `learner-access = false`, and this exercise does not give the `console` of any. |
 | `refused-resource` | Every application refuses …: with it, a certification could give itself permission for anything in the account. |
 | `unused-file` | Nothing uses this file. |

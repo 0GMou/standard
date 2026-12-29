@@ -1,0 +1,11 @@
+description = 'Two addresses of a network that can be the same, because their positions overlap.'
+
+[[changes]]
+file = "variables/net.toml"
+find = 'minimum = 100'
+replace = 'minimum = 99'
+
+[[expected]]
+code = "duplicate-address"
+file = "labs/office.toml"
+line = 44

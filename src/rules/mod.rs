@@ -5,6 +5,7 @@ pub use labs::providers;
 mod domain;
 mod exams;
 mod labs;
+mod networks;
 mod order;
 mod practice;
 pub(crate) mod questions;

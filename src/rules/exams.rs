@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::labs::providers;
-use super::order::Place;
+use super::order::{Draw, Place, not_enough, too_many};
 use super::practice::tool_limits;
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostics};
@@ -24,7 +24,7 @@ pub fn check(
         internet(certification, exam, diagnostics);
         let labs = labs(certification, exam);
         tool_limits(certification, exam, labs, diagnostics);
-        let Some(ladder) = ladder else {
+        let Some(ladder) = ladder.filter(|ladder| ladder.has_patience()) else {
             continue;
         };
         let before = diagnostics.count();
@@ -103,7 +103,7 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Di
                     let keys = ["quotas, together"];
                     diagnostics.push(exam.diagnostic(Code::ConflictingKeys, &pointer, &keys));
                 } else if let Some(quota) = quota.filter(|quota| *quota > all) {
-                    not_enough(exam, &pointer, quota, all, diagnostics);
+                    diagnostics.push(not_enough(exam, &pointer, quota, all));
                 }
             }
         }
@@ -152,21 +152,9 @@ fn sections(certification: &Certification, exam: &Document, diagnostics: &mut Di
         }
         if let Some(count) = count.filter(|count| *count > amount) {
             let pointer = format!("{pointer}/count");
-            not_enough(exam, &pointer, count, amount, diagnostics);
+            diagnostics.push(not_enough(exam, &pointer, count, amount));
         }
     }
-}
-
-fn not_enough(
-    exam: &Document,
-    pointer: &str,
-    asked: u64,
-    amount: u64,
-    diagnostics: &mut Diagnostics,
-) {
-    let arguments = [asked.to_string(), amount.to_string()];
-    let arguments = [arguments[0].as_str(), &arguments[1]];
-    diagnostics.push(exam.diagnostic(Code::NotEnoughItems, pointer, &arguments));
 }
 
 /// The exercises of the sections that take all of theirs, with where each one is.
@@ -193,32 +181,22 @@ fn sharing(
 ) {
     let exercises = fixed(ladder, exam);
     let all: Vec<usize> = exercises.iter().map(|(.., position)| *position).collect();
-    for (pointer, id, one) in &exercises {
-        let exercise = certification.get(Kind::Exercise, id);
-        let is_prepared =
-            exercise.is_some_and(|exercise| !list(&exercise.value["prepare"]).is_empty());
-        // What it requires and is not in the exam is solved before the exam begins.
-        let placed: Vec<usize> = all.iter().copied().filter(|other| other != one).collect();
-        let rank = ladder.plain_rank();
-        let solved = ladder.missing(&placed, &[*one], &rank);
-        let is_possible = solved.is_some();
-        let solved = match solved {
-            Some(solved) => solved,
-            None => ladder.missing(&[], &[*one], &rank).unwrap_or_default(),
-        };
-        for (_, name, other) in &exercises {
-            let is_wrong = one != other
-                && (ladder.undoes(*one, *other)
-                    || ladder.are_alternatives(*one, *other)
-                    || (is_prepared && ladder.requires(*one, *other))
-                    || solved.iter().any(|before| {
-                        ladder.requires(*before, *other)
-                            || ladder.undoes(*before, *other)
-                            || (!is_possible && ladder.are_alternatives(*before, *other))
-                    }));
-            if is_wrong {
-                diagnostics.push(exam.diagnostic(Code::NotShareable, pointer, &[id, name]));
+    let is_prepared = |position: usize| {
+        let exercise = certification.get(Kind::Exercise, ladder.id(position));
+        exercise.is_some_and(|exercise| !list(&exercise.value["prepare"]).is_empty())
+    };
+    let clashes = ladder.clashes(&all, &is_prepared);
+    for ((pointer, id, _), others) in exercises.iter().zip(clashes) {
+        match others {
+            Ok(others) => {
+                for (_, name, _) in others.into_iter().map(|other| &exercises[other]) {
+                    diagnostics.push(exam.diagnostic(Code::NotShareable, pointer, &[id, name]));
+                }
             }
+            Err(limit) => diagnostics.push(too_many(exam, pointer, limit)),
+        }
+        if !ladder.has_patience() || diagnostics.are_enough() {
+            return;
         }
     }
 }
@@ -231,8 +209,7 @@ fn draws(
     exam: &Document,
     diagnostics: &mut Diagnostics,
 ) {
-    let mut slots = Vec::new();
-    let mut pointers = Vec::new();
+    let mut all = Draw::default();
     for (index, section) in list(&exam.value["sections"]).iter().enumerate() {
         let own: Vec<&str> = strings(&section["exercises"]).collect();
         let pointer = format!("/sections/{index}");
@@ -240,7 +217,6 @@ fn draws(
             document: exam,
             pointer: pointer.clone(),
         };
-        let mut found = Vec::new();
         if let Some(draw) = section["draw"].as_object() {
             for (position, id) in own.iter().enumerate() {
                 let exercise = certification.get(Kind::Exercise, id);
@@ -250,11 +226,11 @@ fn draws(
                     diagnostics.push(exam.diagnostic(Code::NeverDrawn, &pointer, &[id]));
                 }
             }
-            let Some(own) = place.slots(certification, ladder, &own, diagnostics) else {
+            let Some(own) = place.draw(certification, ladder, &own, diagnostics) else {
                 return;
             };
-            pointers.extend(draw.keys().map(|block| format!("{pointer}/draw/{block}")));
-            found = own;
+            all.slots.extend(own.slots);
+            all.pointers.extend(own.pointers);
         } else if let Some(count) = section["count"].as_u64() {
             // The questions can take the place of the exercises that are missing.
             let questions = questions(certification, section);
@@ -262,11 +238,13 @@ fn draws(
             let among: Vec<usize> = own.iter().filter_map(|id| ladder.position(id)).collect();
             // That there are too few is already known.
             if amount > 0 && amount <= among.len() {
-                found.push(Slot { among, amount });
-                pointers.push(format!("{pointer}/count"));
+                all.slots.push(Slot { among, amount });
+                all.pointers.push(format!("{pointer}/count"));
             }
         }
-        slots.append(&mut found);
+    }
+    if all.slots.is_empty() {
+        return;
     }
     let way = match exam.value["shared-machines"] == true {
         true => Way::Shared,
@@ -274,23 +252,7 @@ fn draws(
     };
     let fixed = fixed(ladder, exam);
     let fixed: Vec<usize> = fixed.into_iter().map(|(.., position)| position).collect();
-    let is_possible = |slots: &[Slot]| {
-        let drawn = ladder.draw(&fixed, slots, way, &ladder.plain_rank());
-        drawn.is_some()
-    };
-    if slots.is_empty() || is_possible(&slots) {
-        return;
-    }
-    let place = Place {
-        document: exam,
-        pointer: String::new(),
-    };
-    let most = ladder.most(&fixed, &slots, way).into_iter();
-    for ((pointer, slot), most) in pointers.iter().zip(&slots).zip(most) {
-        if most < slot.amount {
-            place.not_enough(pointer, slot.amount, most, diagnostics);
-        }
-    }
+    all.check(ladder, exam, &fixed, way, diagnostics);
 }
 
 /// The labs of the exercises that can come out in an exam.

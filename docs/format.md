@@ -60,6 +60,9 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
 | Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
 | Exercises that a practice or an exam draws | 200 |
+| Exercises that a search tries to find what another one requires | 20,000 |
+| Exercises that a search tries to find those of a practice or an exam | 2,000 |
+| States that all those searches look at, together | 2,000,000,000 |
 
 An application that reads a certification without the validator must have limits too.
 
@@ -448,7 +451,7 @@ The exercises of a scenario are linked by states, which are names that the autho
 - `requires`: what must be there when it begins. For each state that the learner has not reached in this scenario, the application runs the `prepare` and the `solve` of an exercise that gives it. That is why whoever gives a required state must have `solve` (`missing-solve`).
 - `undoes`: what it destroys. It goes after the exercises that give it and after every one that requires it.
 
-There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`).
+There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`). With many alternatives, a way can exist and take too long to find. The validator gives up at the [limits](#limits) and says `too-complex`, because an application would not find it either. A lower `order` in the exercises that must be chosen makes it sooner.
 
 Two exercises are **alternatives** when they give the same state, or when both require and undo the same one: they are two ways of taking the same step. An application never draws two together, and never solves one when the other is done. If the learner has already done one and wants the other, or wants one that needs something already undone, the application recreates the scenario with the same values.
 

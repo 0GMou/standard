@@ -333,6 +333,21 @@ fn nothing_is_read_or_written_through_a_link() {
     assert_eq!(fs::read(folder.join(catalog::INDEX)).unwrap(), b"{}");
 }
 
+/// A short exercise with some keys of its own.
+fn write_exercise(folder: &Path, id: &str, keys: &str) {
+    let text = format!(
+        "block = \"accounts\"\ntitle = \"One\"\nscenario = \"office\"\nminutes = 5\n\
+         statement = \"One.\"\nsolution = \"One.\"\n{keys}\n\n\
+         [[objectives]]\nid = \"one\"\ntitle = \"One\"\n\
+         checks = [{{ kind = \"file\", path = \"/one\" }}]\n"
+    );
+    fs::write(folder.join(format!("exercises/{id}.toml")), text).unwrap();
+}
+
+fn quoted(names: impl Iterator<Item = String>) -> String {
+    names.map(|name| format!("\"{name}\",")).collect()
+}
+
 /// Each of these took minutes, or all the memory, when nothing had a limit.
 #[test]
 fn what_is_too_much_is_rejected_soon() {
@@ -418,6 +433,44 @@ fn what_is_too_much_is_rejected_soon() {
     ];
     add(images.join("lessons/accounts.md"), &nested.concat());
     assert!(check(&images).certification.is_some());
+
+    // Nobody can give the first state, and each of the last ones only sees it after trying all the others.
+    let ways = new("ways");
+    let solve = "solve = [{ run = \"true\" }]";
+    let states = quoted((0..60).map(|n| format!("s{n}")));
+    for n in 0..60 {
+        let own = quoted((0..90).map(|other| format!("s{n}-{other}")));
+        let requires = if n == 0 { "requires = [\"p\"]\n" } else { "" };
+        for way in ["a", "b"] {
+            let keys = format!("{requires}gives = [\"s{n}\", {own}]\n{solve}");
+            write_exercise(&ways, &format!("{way}{n}"), &keys);
+        }
+    }
+    write_exercise(&ways, "p", &format!("gives = [\"t\"]\n{solve}"));
+    for n in 0..20 {
+        let keys = format!("requires = [{states}]\ngives = [\"t\"]");
+        write_exercise(&ways, &format!("x{n}"), &keys);
+    }
+    let problems = check(&ways).diagnostics;
+    let late = problems.iter().filter(|one| one.code == Code::TooComplex);
+    assert_eq!(late.count(), 20);
+    assert!(problems.iter().all(|one| one.code != Code::NoPath));
+
+    let shared = new("shared");
+    for n in 0..300 {
+        let own = quoted((0..95).map(|other| format!("s{n}-{other}")));
+        write_exercise(&shared, &format!("e{n}"), &format!("gives = [{own}]"));
+    }
+    let all = quoted((0..300).map(|n| format!("e{n}")));
+    for exam in 0..5 {
+        let text = format!(
+            "title = \"One\"\nduration-minutes = 60\nshared-machines = true\n\
+             pass = {{ score = 70, official = false }}\n\n\
+             [[sections]]\nid = \"one\"\ntitle = \"One\"\nexercises = [{all}]\n"
+        );
+        fs::write(shared.join(format!("exams/exam-{exam}.toml")), text).unwrap();
+    }
+    assert!(!check(&shared).diagnostics.iter().any(Diagnostic::is_error));
 }
 
 /// Nobody reads millions of problems, and an application would keep all of them in its memory.
@@ -440,17 +493,10 @@ fn a_problem_is_told_where_it_is_and_not_wherever_it_is_seen() {
 
     let states = folder.join("states");
     template::create(&states, template::EXAMPLE).unwrap();
-    let names: Vec<_> = (0..30).map(|n| format!("\"state-{n}\"")).collect();
-    let names = names.join(", ");
+    let names = quoted((0..30).map(|n| format!("state-{n}")));
     for n in 0..30 {
         for (id, key) in [("give", "gives"), ("take", "requires")] {
-            let text = format!(
-                "block = \"accounts\"\ntitle = \"One\"\nscenario = \"office\"\nminutes = 5\n\
-                 statement = \"One.\"\nsolution = \"One.\"\n{key} = [{names}]\n\n\
-                 [[objectives]]\nid = \"one\"\ntitle = \"One\"\n\
-                 checks = [{{ kind = \"file\", path = \"/one\" }}]\n"
-            );
-            fs::write(states.join(format!("exercises/{id}-{n}.toml")), text).unwrap();
+            write_exercise(&states, &format!("{id}-{n}"), &format!("{key} = [{names}]"));
         }
     }
     let found = check(&states).diagnostics;

@@ -1,0 +1,11 @@
+description = 'Two options that look the same when the variable has one of its values.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '{ id = "one", text = "1" }'
+replace = '{ id = "one", text = "2500" }, { id = "other", text = "`{{var.number}}`" }'
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 17

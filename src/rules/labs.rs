@@ -5,10 +5,11 @@ use std::net::IpAddr;
 
 use serde_json::Value;
 
-use super::values::Values;
+use super::networks;
+use super::values::{Reading, Values};
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::Kind;
 use crate::network::Network;
@@ -17,7 +18,7 @@ use crate::text;
 pub fn check<'a>(
     certification: &'a Certification,
     lengths: &Lengths<'a>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for image in certification.data[&Kind::Image].values() {
         image_rules(image, diagnostics);
@@ -25,12 +26,12 @@ pub fn check<'a>(
     }
     for (id, lab) in &certification.data[&Kind::Lab] {
         let values = variables::values(certification, lengths, lab);
-        ranges(lab, &values, diagnostics);
+        networks::check(lab, &values, diagnostics);
         lab_rules(certification, id, lab, &values, diagnostics);
     }
 }
 
-fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
+fn image_rules(image: &Document, diagnostics: &mut Diagnostics) {
     let value = &image.value;
     if value["architecture"] != "x86-64" && value.get("cpu-level").is_some() {
         let keys = ["`architecture`, `cpu-level`"];
@@ -73,7 +74,7 @@ fn image_rules(image: &Document, diagnostics: &mut Vec<Diagnostic>) {
 fn installation_rules(
     certification: &Certification,
     image: &Document,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let value = &image.value;
     for (index, source) in list(&value["sources"]).iter().enumerate() {
@@ -111,7 +112,7 @@ fn installation_rules(
 }
 
 /// What would only be noticed in the middle of an installation.
-fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut Vec<Diagnostic>) {
+fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut Diagnostics) {
     const SECTIONS: [&str; 8] = [
         "%pre",
         "%pre-install",
@@ -158,49 +159,20 @@ fn kickstart_rules(certification: &Certification, file: &str, diagnostics: &mut 
     }
 }
 
-/// That every network is one with any value of its variables, and has room for its machines.
-fn ranges(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>) {
-    let machines = list(&lab.value["machines"]).iter();
-    let cards: Vec<_> = machines
-        .flat_map(|machine| list(&machine["interfaces"]))
-        .filter_map(|interface| interface["network"].as_str())
-        .collect();
-    for (index, network) in list(&lab.value["networks"]).iter().enumerate() {
-        if network["kind"] == "link" {
-            continue;
-        }
-        let cidr = network["cidr"].as_str().unwrap_or_default();
-        let connected = cards.iter().filter(|name| network["id"] == **name).count();
-        let problem = values.of(cidr, str::to_string).iter().find_map(|cidr| {
-            let Some(range) = Network::parse(cidr) else {
-                return Some((Code::InvalidNetwork, vec![cidr.clone()]));
-            };
-            if range.is_reserved() {
-                return Some((Code::ReservedNetwork, vec![cidr.clone()]));
-            }
-            let room = range.last_host();
-            (room < connected.max(1) as u128).then(|| {
-                let arguments = vec![cidr.clone(), room.to_string(), connected.to_string()];
-                (Code::NoRoom, arguments)
-            })
-        });
-        if let Some((code, arguments)) = problem {
-            let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
-            let pointer = format!("/networks/{index}/cidr");
-            diagnostics.push(lab.diagnostic(code, &pointer, &arguments));
-        }
-    }
-}
-
 fn lab_rules(
     certification: &Certification,
     id: &str,
     lab: &Document,
     values: &Values,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let networks = list(&lab.value["networks"]);
-    let mut addresses = BTreeSet::new();
+    // One of IPv6 can be written in several ways.
+    let read = |address: &str| {
+        let known = address.parse::<IpAddr>();
+        known.map_or_else(|_| address.to_string(), |known| known.to_string())
+    };
+    let mut addresses: BTreeMap<&str, Vec<Reading>> = BTreeMap::new();
     let mut ends: BTreeMap<&str, usize> = BTreeMap::new();
     for (index, machine) in list(&lab.value["machines"]).iter().enumerate() {
         for amount in ["cpus", "memory-mib"] {
@@ -209,6 +181,13 @@ fn lab_rules(
                 let pointer = format!("/machines/{index}/{amount}");
                 diagnostics.push(lab.diagnostic(Code::IdealBelowMinimum, &pointer, &[]));
             }
+        }
+        if let Some(size) = installed_size(certification, machine)
+            && machine["disk-gib"].as_u64() < Some(size)
+        {
+            let pointer = format!("/machines/{index}/disk-gib");
+            let limit = format!("disk-gib >= {size}");
+            diagnostics.push(lab.diagnostic(Code::OutOfRange, &pointer, &[&limit]));
         }
         if machine["learner-access"] == false && !list(&machine["pages"]).is_empty() {
             let pointer = format!("/machines/{index}/pages");
@@ -253,10 +232,15 @@ fn lab_rules(
                 let arguments = [address, cidr];
                 diagnostics.push(lab.diagnostic(Code::InvalidAddress, &pointer, &arguments));
             }
-            // One of IPv6 can be written in several ways.
-            let written: Result<IpAddr, &str> = address.parse().map_err(|_| address);
-            if !addresses.insert((name, written)) {
-                diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+            let others = addresses.entry(name).or_default();
+            if let Some(own) = values.reading(address, &read) {
+                if others
+                    .iter()
+                    .any(|other| values.can_match(&own, other, &read))
+                {
+                    diagnostics.push(lab.diagnostic(Code::DuplicateAddress, &pointer, &[address]));
+                }
+                others.push(own);
             }
         }
     }
@@ -278,9 +262,48 @@ fn lab_rules(
             }
         }
     }
-    if providers(certification, id).is_empty() {
+    let providers = providers(certification, id);
+    if providers.is_empty() {
         diagnostics.push(lab.diagnostic(Code::NoCommonProvider, "", &[]));
+    } else if providers.iter().all(|name| is_partial(name)) {
+        let only_containers = providers.iter().all(|name| name == CONTAINER);
+        whole_computers(lab, only_containers, diagnostics);
     }
+}
+
+/// What a lab asks for and its environments do not have, when all of them are containers or clouds.
+fn whole_computers(lab: &Document, only_containers: bool, diagnostics: &mut Diagnostics) {
+    let mut report = |pointer: String, what: &str| {
+        diagnostics.push(lab.diagnostic(Code::NeedsComputer, &pointer, &[what]));
+    };
+    for (index, network) in list(&lab.value["networks"]).iter().enumerate() {
+        if network["kind"] == "link" {
+            report(format!("/networks/{index}/kind"), "link");
+        }
+    }
+    let machines = list(&lab.value["machines"]).iter().enumerate();
+    for (index, machine) in machines.filter(|_| only_containers) {
+        for (key, is_asked) in [
+            ("extra-disks", !list(&machine["extra-disks"]).is_empty()),
+            (
+                "nested-virtualization",
+                machine["nested-virtualization"] == true,
+            ),
+        ] {
+            if is_asked {
+                report(format!("/machines/{index}/{key}"), key);
+            }
+        }
+    }
+}
+
+/// Size of the largest disk in which the application installs the image of a machine. No system can go
+/// into a smaller one afterwards.
+fn installed_size(certification: &Certification, machine: &Value) -> Option<u64> {
+    let image = certification.get(Kind::Image, machine["image"].as_str()?)?;
+    let sources = list(&image.value["sources"]).iter();
+    let sizes = sources.filter_map(|source| source["installation"]["disk-gib"].as_u64());
+    sizes.max()
 }
 
 fn has_variables(text: &str) -> bool {
@@ -355,9 +378,23 @@ pub fn providers(certification: &Certification, lab: &str) -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
+/// The environment that shares the system of the computer, and only has its files.
+pub const CONTAINER: &str = "container";
+
+/// Whether an environment does not give whole computers: it has no consoles and no cables.
+pub fn is_partial(provider: &str) -> bool {
+    provider == CONTAINER || provider.starts_with("cloud:")
+}
+
+/// Whether a lab can only run in containers, which have no services and no record of the programs.
+pub fn only_in_containers(certification: &Certification, lab: &str) -> bool {
+    let providers = providers(certification, lab);
+    !providers.is_empty() && providers.iter().all(|name| name == CONTAINER)
+}
+
 pub fn source_providers(source: &Value) -> Vec<String> {
     match source["kind"].as_str().unwrap_or_default() {
-        "container" => vec!["container".to_string()],
+        "container" => vec![CONTAINER.to_string()],
         "cloud" => vec![format!(
             "cloud:{}",
             source["service"].as_str().unwrap_or_default()

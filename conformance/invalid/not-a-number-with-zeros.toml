@@ -1,0 +1,16 @@
+description = 'The number of a user with a zero before it, which no system writes.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '''
+kind = "integer"
+minimum = 2000
+maximum = 2999'''
+replace = '''
+kind = "choice"
+values = [2000, "02001"]'''
+
+[[expected]]
+code = "not-a-number"
+file = "exercises/create-user.toml"
+line = 23

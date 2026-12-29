@@ -1,0 +1,11 @@
+description = 'A variable that must be different from itself.'
+
+[[changes]]
+file = "variables/people.toml"
+find = 'distinct-from = ["team"]'
+replace = 'distinct-from = ["team", "other-team"]'
+
+[[expected]]
+code = "impossible-range"
+file = "variables/people.toml"
+line = 26

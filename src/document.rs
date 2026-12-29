@@ -1,8 +1,8 @@
 //! A TOML file turned into JSON values that remember their position in the source.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
-pub use schema::join;
+pub use schema::{Pointer, join};
 use serde_json::{Map, Value};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
@@ -14,8 +14,47 @@ pub struct Document {
     /// Path inside the certification, always with `/`.
     pub file: String,
     pub value: Value,
-    /// Line and column of each value, by JSON pointer.
-    positions: HashMap<String, (usize, usize)>,
+    /// Where it was read, which does not change with the value.
+    source: Place,
+}
+
+/// Where a value is, and those that it has inside. A map by JSON pointer would repeat in each one the
+/// keys of all those that contain it, which can be very long.
+#[derive(Clone, Debug)]
+struct Place {
+    /// Line and column.
+    position: (usize, usize),
+    items: Vec<Place>,
+    entries: BTreeMap<String, Place>,
+}
+
+impl Place {
+    fn new(position: (usize, usize)) -> Self {
+        Place {
+            position,
+            items: Vec::new(),
+            entries: BTreeMap::new(),
+        }
+    }
+
+    fn len(&self) -> usize {
+        let inside = self.items.iter().chain(self.entries.values());
+        1 + inside.map(Place::len).sum::<usize>()
+    }
+
+    /// The place to which a pointer leads, or the closest one that contains it.
+    fn find(&self, pointer: &str) -> &Self {
+        let mut place = self;
+        for part in pointer.split('/').skip(1) {
+            let key = part.replace("~1", "/").replace("~0", "~");
+            let item = || place.items.get(key.parse::<usize>().ok()?);
+            match place.entries.get(&key).or_else(item) {
+                Some(inside) => place = inside,
+                None => break,
+            }
+        }
+        place
+    }
 }
 
 impl Document {
@@ -25,42 +64,28 @@ impl Document {
             let (line, column) = lines.position(error.span().map_or(0, |span| span.start));
             let detail = error.message().lines().collect::<Vec<_>>().join(", ");
             Diagnostic {
-                code: Code::TomlSyntax,
-                file: file.to_string(),
                 line,
                 column,
-                arguments: vec![detail],
+                ..Diagnostic::of_file(Code::TomlSyntax, file, &[&detail])
             }
         })?;
-        let mut positions = HashMap::new();
-        positions.insert(String::new(), (1, 1));
-        let value = table(root.get_ref(), "", &lines, &mut positions);
+        let mut place = Place::new((1, 1));
+        let value = table(root.get_ref(), &lines, &mut place);
         Ok(Document {
             file: file.to_string(),
             value,
-            positions,
+            source: place,
         })
     }
 
     /// How many values it has.
     pub fn len(&self) -> usize {
-        self.positions.len()
-    }
-
-    /// Whether something is written there.
-    pub fn has(&self, pointer: &str) -> bool {
-        self.positions.contains_key(pointer)
+        self.source.len()
     }
 
     /// Position of a value, or of the closest one that contains it.
     pub fn position(&self, pointer: &str) -> (usize, usize) {
-        let mut pointer = pointer;
-        loop {
-            if let Some(position) = self.positions.get(pointer) {
-                return *position;
-            }
-            pointer = &pointer[..pointer.rfind('/').unwrap_or(0)];
-        }
+        self.source.find(pointer).position
     }
 
     pub fn diagnostic(&self, code: Code, pointer: &str, arguments: &[&str]) -> Diagnostic {
@@ -73,27 +98,18 @@ impl Document {
     }
 }
 
-type Positions = HashMap<String, (usize, usize)>;
-
-fn table(source: &DeTable, pointer: &str, lines: &Lines, positions: &mut Positions) -> Value {
+fn table(source: &DeTable, lines: &Lines, place: &mut Place) -> Value {
     let mut result = Map::new();
     for (key, value) in source {
-        let pointer = join(pointer, key.get_ref());
-        positions.insert(pointer.clone(), lines.position(key.span().start));
-        result.insert(
-            key.get_ref().to_string(),
-            convert(value, &pointer, lines, positions),
-        );
+        let name = key.get_ref().to_string();
+        let mut inside = Place::new(lines.position(key.span().start));
+        result.insert(name.clone(), convert(value, lines, &mut inside));
+        place.entries.insert(name, inside);
     }
     Value::Object(result)
 }
 
-fn convert(
-    source: &Spanned<DeValue>,
-    pointer: &str,
-    lines: &Lines,
-    positions: &mut Positions,
-) -> Value {
+fn convert(source: &Spanned<DeValue>, lines: &Lines, place: &mut Place) -> Value {
     match source.get_ref() {
         DeValue::String(text) => Value::String(text.to_string()),
         DeValue::Integer(number) => {
@@ -104,14 +120,14 @@ fn convert(
         DeValue::Datetime(value) => Value::String(value.to_string()),
         DeValue::Array(items) => items
             .iter()
-            .enumerate()
-            .map(|(index, item)| {
-                let pointer = join(pointer, &index.to_string());
-                positions.insert(pointer.clone(), lines.position(item.span().start));
-                convert(item, &pointer, lines, positions)
+            .map(|item| {
+                let mut inside = Place::new(lines.position(item.span().start));
+                let value = convert(item, lines, &mut inside);
+                place.items.push(inside);
+                value
             })
             .collect(),
-        DeValue::Table(entries) => table(entries, pointer, lines, positions),
+        DeValue::Table(entries) => table(entries, lines, place),
     }
 }
 
@@ -182,6 +198,33 @@ fn characters(bytes: &[u8]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_value_has_its_position_or_that_of_what_contains_it() {
+        let source = "a = 1\n[b]\n\"c/~1\" = [2, { d = 3 }]\n[[e]]\n0 = 4\n";
+        let document = Document::parse("one.toml", source).unwrap();
+        assert_eq!(document.len(), 10);
+        for (pointer, position) in [
+            ("", (1, 1)),
+            ("/a", (1, 1)),
+            ("/b", (2, 2)),
+            ("/b/c~1~01/0", (3, 11)),
+            ("/b/c~1~01/1/d", (3, 16)),
+            ("/e/0/0", (5, 1)),
+        ] {
+            assert!(document.value.pointer(pointer).is_some(), "{pointer}");
+            assert_eq!(document.position(pointer), position, "{pointer}");
+        }
+        for (pointer, position) in [
+            ("/other/a", (1, 1)),
+            ("/b/c/0", (2, 2)),
+            ("/b/c~1~01/2", (3, 1)),
+            ("/b/c~1~01/1/e/f", (3, 14)),
+        ] {
+            assert!(document.value.pointer(pointer).is_none(), "{pointer}");
+            assert_eq!(document.position(pointer), position, "{pointer}");
+        }
+    }
 
     #[test]
     fn positions_count_characters_in_lines_of_any_length() {

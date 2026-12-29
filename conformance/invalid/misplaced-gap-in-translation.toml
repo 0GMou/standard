@@ -1,0 +1,11 @@
+description = 'A gap that the translation leaves where the learner cannot write.'
+
+[[changes]]
+file = "translations/es/questions/case.toml"
+find = 'Completa la orden: `firewall --{{gap.action}} {{var.service-port}}/{{gap.protocol}}`'
+replace = 'Completa [la orden](https://example.com/{{gap.action}}): `firewall {{var.service-port}}/{{gap.protocol}}`'
+
+[[expected]]
+code = "misplaced-gap"
+file = "translations/es/questions/case.toml"
+line = 7

@@ -1,0 +1,25 @@
+description = 'Two different networks from a range where only one fits.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '''
+[lan]
+kind = "network"
+pool = "10.0.0.0/8"
+prefix = 24'''
+replace = '''
+[other]
+kind = "network"
+pool = "10.0.0.0/24"
+prefix = 24
+distinct-from = ["lan"]
+
+[lan]
+kind = "network"
+pool = "10.0.0.0/24"
+prefix = 24'''
+
+[[expected]]
+code = "impossible-range"
+file = "variables/net.toml"
+line = 5

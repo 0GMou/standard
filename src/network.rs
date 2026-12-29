@@ -16,7 +16,9 @@ impl Network {
     pub fn parse(text: &str) -> Option<Self> {
         let (address, prefix) = text.split_once('/')?;
         let (address, width) = bits(address)?;
-        let prefix = prefix.parse().ok().filter(|prefix| *prefix <= width)?;
+        // It reaches the machines as it is written, and not all of them would read `+24` or `024`.
+        let is_plain = |size: &u32| *size <= width && size.to_string() == prefix;
+        let prefix = prefix.parse().ok().filter(is_plain)?;
         let network = Network {
             address,
             prefix,
@@ -49,7 +51,8 @@ impl Network {
         known.into_iter().any(|known| self.overlaps(known))
     }
 
-    fn overlaps(self, other: Network) -> bool {
+    /// Whether two networks have some address in common.
+    pub fn overlaps(self, other: Network) -> bool {
         let prefix = self.prefix.min(other.prefix);
         let start = |network: Network| Network { prefix, ..network }.first();
         self.width == other.width && start(self) == start(other)
@@ -64,6 +67,17 @@ impl Network {
         })
     }
 
+    /// Position of an address in the network that has it, among those with this prefix that fit inside.
+    pub fn position(self, prefix: u32, address: &str) -> Option<u128> {
+        let (address, width) = bits(address)?;
+        let network = Network {
+            address,
+            prefix,
+            width,
+        };
+        self.overlaps(network).then(|| address - network.first())
+    }
+
     /// Position of the last address that a machine can use.
     pub fn last_host(self) -> u128 {
         last_host(self.width, self.prefix)
@@ -76,6 +90,10 @@ impl Network {
 
     pub fn width(self) -> u32 {
         self.width
+    }
+
+    pub fn prefix(self) -> u32 {
+        self.prefix
     }
 
     /// How many networks with this prefix fit inside.
@@ -136,6 +154,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_address_has_its_position_in_a_part() {
+        let pool = Network::parse("10.0.0.0/8").unwrap();
+        for (prefix, address, position) in [
+            (24, "10.3.2.7", Some(7)),
+            (16, "10.3.2.7", Some(519)),
+            (24, "11.3.2.7", None),
+            (24, "fd00::7", None),
+            (24, "seven", None),
+        ] {
+            assert_eq!(pool.position(prefix, address), position, "{address}");
+        }
+    }
+
+    #[test]
     fn what_a_lab_cannot_have_is_known() {
         for (text, reserved) in [
             ("10.20.30.0/24", false),
@@ -153,6 +185,15 @@ mod tests {
         ] {
             let network = Network::parse(text).unwrap();
             assert_eq!(network.is_reserved(), reserved, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_size_of_a_network_is_written_in_one_way() {
+        assert!(Network::parse("10.5.0.0/24").is_some());
+        for size in ["+24", "024", "24 ", "33", "-1", ""] {
+            let text = format!("10.5.0.0/{size}");
+            assert!(Network::parse(&text).is_none(), "{text}");
         }
     }
 

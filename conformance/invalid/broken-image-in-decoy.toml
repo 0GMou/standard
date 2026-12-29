@@ -1,0 +1,11 @@
+description = 'A wrong choice of a question that shows an image that does not exist.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'decoys = ["Logs"]'
+replace = 'decoys = ["![Logs](assets/logs.svg)"]'
+
+[[expected]]
+code = "invalid-link"
+file = "questions/basics.toml"
+line = 50

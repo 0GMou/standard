@@ -1,0 +1,11 @@
+description = 'A machine with a smaller disk than the one in which its system is installed.'
+
+[[changes]]
+file = "labs/office.toml"
+find = 'disk-gib = 64'
+replace = 'disk-gib = 32'
+
+[[expected]]
+code = "out-of-range"
+file = "labs/office.toml"
+line = 43

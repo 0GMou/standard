@@ -1,0 +1,21 @@
+description = 'What was used in the only machine with a system, which is checked as it was at the beginning.'
+
+[[changes]]
+file = "exercises/install-by-network.toml"
+find = '''
+scenario = "rollout"
+'''
+replace = '''
+scenario = "rollout"
+clean = ["server"]
+'''
+
+[[changes]]
+file = "exercises/install-by-network.toml"
+find = '{ kind = "command", run = "grep -c {{machine.blank.mac}} /etc/ethers" }'
+replace = '{ kind = "procedure", used = [{ program = "grep" }] }'
+
+[[expected]]
+code = "conflicting-keys"
+file = "exercises/install-by-network.toml"
+line = 15

@@ -1,4 +1,4 @@
-description = 'One of the exercises that give a required state cannot be solved by the application.'
+description = 'One of the exercises that give a state that others require cannot be solved by the application. It is told in the first of them.'
 base = "ladder"
 
 [[changes]]
@@ -12,8 +12,3 @@ replace = ''''''
 code = "missing-solve"
 file = "exercises/forbid.toml"
 line = 5
-
-[[expected]]
-code = "missing-solve"
-file = "exercises/forbid-and-delete.toml"
-line = 6

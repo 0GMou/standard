@@ -155,6 +155,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::rules::{questions, values::Values};
 
     /// Everything that can change a grade has a case, and all of them can be written in a certification.
     #[test]
@@ -166,7 +167,9 @@ mod tests {
             let set = json!({ "block": "a", "title": "A", "questions": [question] });
             let problems = structure::problems("questions", &set);
             assert!(problems.is_empty(), "{}", question["id"]);
-            crate::rules::choices(&set, &mut |pointer| panic!("{}: {pointer}", question["id"]));
+            questions::texts(&Values::default(), &set, &mut |code, pointer, _| {
+                panic!("{}: {code:?} {pointer}", question["id"]);
+            });
             for answer in list(&case["answers"]) {
                 let is_blank = answer["blank"] == true;
                 assert!(is_blank != answer["fraction"].is_number(), "{answer}");

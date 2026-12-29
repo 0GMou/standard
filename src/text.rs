@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, TextMergeStream};
 use regex::{Captures, Regex};
 
 use crate::diagnostic::Code;
@@ -48,6 +48,35 @@ pub fn has_words(text: &str) -> bool {
 pub fn gaps(text: &str) -> impl Iterator<Item = &str> {
     GAP.captures_iter(text)
         .map(|found| found.get(1).unwrap().as_str())
+}
+
+/// The gaps of a Markdown text that nobody can complete, because they are not in what is read: those in an
+/// address, in the description of an image or in the name of a code block.
+pub fn lost_gaps(text: &str) -> BTreeSet<&str> {
+    let mut lost: BTreeMap<&str, usize> = BTreeMap::new();
+    for id in gaps(text) {
+        *lost.entry(id).or_default() += 1;
+    }
+    if lost.is_empty() {
+        return BTreeSet::new();
+    }
+    let mut images = 0;
+    for event in TextMergeStream::new(Parser::new_ext(text, OPTIONS)) {
+        match event {
+            Event::Start(Tag::Image { .. }) => images += 1,
+            Event::End(TagEnd::Image) => images -= 1,
+            Event::Text(read) | Event::Code(read) if images == 0 => {
+                for id in gaps(&read) {
+                    if let Some(times) = lost.get_mut(id) {
+                        *times = times.saturating_sub(1);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    lost.retain(|_, times| *times > 0);
+    lost.into_keys().collect()
 }
 
 fn classify<'a>(found: &Captures<'a>) -> Placeholder<'a> {
@@ -97,6 +126,15 @@ pub fn normal(text: &str, is_exact: bool) -> String {
 
 /// What the learner reads of a Markdown text, to know whether two of them look the same.
 pub fn visible(text: &str) -> String {
+    drawn(text, "---")
+}
+
+/// The same without the lines that Markdown draws, which do not say anything.
+pub fn readable(text: &str) -> String {
+    drawn(text, "")
+}
+
+fn drawn(text: &str, rule: &str) -> String {
     let mut visible = String::new();
     for event in Parser::new_ext(text, OPTIONS) {
         match event {
@@ -111,7 +149,7 @@ pub fn visible(text: &str) -> String {
             ) => {}
             Event::End(_) => visible.push(' '),
             // What Markdown takes from the text to draw it.
-            Event::Rule => visible.push_str("---"),
+            Event::Rule => visible.push_str(rule),
             Event::Start(Tag::List(Some(first))) => visible.push_str(&format!("{first}. ")),
             // Two images without the same file are different.
             Event::Start(Tag::Image { dest_url, .. }) => {
@@ -124,15 +162,18 @@ pub fn visible(text: &str) -> String {
 }
 
 /// The names of the headings of a page, to which a link with `#` leads. Each one comes from its text:
-/// in lower case, only with its letters, digits, `-` and `_`, and with `-` for each space. One that is
-/// repeated is followed by `-1`, `-2`…
+/// in lower case, only with its letters, digits, `-` and `_`, and with `-` for each space. One that another
+/// heading already has is followed by `-1`, `-2`… until it is free.
 #[derive(Default)]
-pub struct Headings(BTreeMap<String, usize>);
+pub struct Headings {
+    /// The names already given, with the last number that has followed each one.
+    given: BTreeMap<String, usize>,
+}
 
 impl Headings {
     /// The name of the next heading, by its text without format.
     pub fn name(&mut self, text: &str) -> String {
-        let name: String = text
+        let own: String = text
             .to_lowercase()
             .chars()
             .filter_map(|c| match c {
@@ -141,12 +182,14 @@ impl Headings {
                 c => c.is_alphanumeric().then_some(c),
             })
             .collect();
-        let times = self.0.entry(name.clone()).or_default();
-        *times += 1;
-        match *times {
-            1 => name,
-            times => format!("{name}-{}", times - 1),
+        let mut name = own.clone();
+        while self.given.contains_key(&name) {
+            let last = self.given.entry(own.clone()).or_default();
+            *last += 1;
+            name = format!("{own}-{last}");
         }
+        self.given.insert(name.clone(), 0);
+        name
     }
 }
 
@@ -200,9 +243,16 @@ pub fn check_markdown(
             report(Code::HtmlNotAllowed, range.start, line);
         }
     }
+    let mut is_disguised = false;
     for mention in mentions(text) {
         let target = mention.target.as_str();
-        if let Some(wrong) = mention.wrong_path(&exists) {
+        let mut wrong = mention.wrong_path(&exists);
+        if wrong.is_none() && !is_disguised {
+            // Only the first one is told: looking for many, one inside another, would take too long.
+            wrong = mention.disguised_path(text);
+            is_disguised = wrong.is_some();
+        }
+        if let Some(wrong) = wrong {
             report(Code::InvalidLink, mention.range.start, wrong);
         } else if mention.is_shown && !mention.is_described {
             report(Code::MissingDescription, mention.range.start, target);
@@ -243,7 +293,7 @@ impl Mention {
     /// Files of the certification that it needs, apart from the ones that are content by themselves.
     pub fn files(&self) -> impl Iterator<Item = &str> {
         let is_file = self.is_shown || self.target.starts_with("files/");
-        let target = is_file.then_some(self.target.as_str());
+        let target = is_file.then(|| without_part(&self.target));
         target.into_iter().chain(self.subtitles())
     }
 
@@ -272,12 +322,35 @@ impl Mention {
         let is_wrong = |path: &&str| !(is_asset(path) && folder::asset(path) == Asset::Subtitles);
         self.subtitles().filter(is_wrong)
     }
+
+    /// The path of the certification that is written in another way, as `my\_file.txt`. Whoever looks for
+    /// the files of a text without reading its Markdown would not find it.
+    fn disguised_path(&self, text: &str) -> Option<&str> {
+        let is_external = !self.is_shown && is_external(&self.target);
+        if is_external {
+            return None;
+        }
+        let path = without_part(&self.target);
+        let written = &text[self.written.clone()];
+        // It can also be in the description. In a quote, the next line starts with its sign.
+        let is_target = |at: &usize| {
+            let before =
+                written[..*at].trim_end_matches(|c: char| c.is_whitespace() || "<>".contains(c));
+            before.ends_with("](") || before.ends_with("]:")
+        };
+        let mut places = written.rmatch_indices(path).map(|(at, _)| at);
+        let Some(at) = places.find(is_target) else {
+            return Some(path);
+        };
+        let after = &written[at + path.len()..];
+        self.subtitles().filter(|title| !after.contains(title))
+    }
 }
 
 /// Everything that a Markdown text shows, or to which it leads.
 pub fn mentions(text: &str) -> Vec<Mention> {
     let mut found: Vec<Mention> = Vec::new();
-    // Images that are open: what is inside them is their description.
+    // Images that are open and have no description yet, which is what is inside them.
     let mut open = Vec::new();
     let mut events = Parser::new_ext(text, OPTIONS).into_offset_iter();
     while let Some((event, range)) = events.next() {
@@ -299,8 +372,9 @@ pub fn mentions(text: &str) -> Vec<Mention> {
                 continue;
             }
             Event::Text(text) | Event::Code(text) if !text.trim().is_empty() => {
-                for index in &open {
-                    let image: &mut Mention = &mut found[*index];
+                // Each one only needs it once, and there can be many, one inside another.
+                for index in open.drain(..) {
+                    let image: &mut Mention = &mut found[index];
                     image.is_described = true;
                 }
                 continue;
@@ -331,15 +405,16 @@ pub fn move_files(text: &str, moved: impl Fn(&str) -> Option<String>) -> String 
         let Range { start, mut end } = mention.written;
         // The title is the last thing, and the description could have the same path as the target.
         let has_file = |path| mention.files().any(|file| std::ptr::eq(file, path));
-        for path in [mention.title.as_str(), mention.target.as_str()] {
-            let found = match path.is_empty() {
+        for target in [mention.title.as_str(), mention.target.as_str()] {
+            let found = match target.is_empty() {
                 true => None,
-                false => text[start..end].rfind(path),
+                false => text[start..end].rfind(target),
             };
             let Some(at) = found.map(|at| start + at) else {
                 continue;
             };
             end = at;
+            let path = without_part(target);
             if let Some(new) = moved(path).filter(|_| has_file(path)) {
                 changes.insert(at, (at + path.len(), new));
             }
@@ -352,18 +427,26 @@ pub fn move_files(text: &str, moved: impl Fn(&str) -> Option<String>) -> String 
     result
 }
 
+/// The path of a link, without the part of it to which it leads, as in `files/manual.pdf#page=4`.
+fn without_part(url: &str) -> &str {
+    url.split('#').next().unwrap_or_default()
+}
+
+/// Whether a link leads out of the page, or to another part of it, and not to a file.
+fn is_external(url: &str) -> bool {
+    let mut starts = ["https://", "http://", "#"].iter();
+    starts.any(|start| url.starts_with(start))
+}
+
 fn is_allowed_link(url: &str, exists: &impl Fn(&str) -> bool) -> bool {
-    let external = ["https://", "http://", "#"]
-        .iter()
-        .any(|start| url.starts_with(start));
-    let path = url.split('#').next().unwrap_or_default();
+    let path = without_part(url);
     let leads = match path.split_once('/') {
         Some(("lessons", rest)) => rest.ends_with(".md"),
         Some(("questions" | "exercises" | "exams", rest)) => rest.ends_with(".toml"),
         Some(("files", _)) => true,
         _ => false,
     };
-    external || (leads && exists(path))
+    is_external(url) || (leads && exists(path))
 }
 
 /// Escapes a value that goes inside a regular expression, except the variables it still contains.
@@ -393,6 +476,28 @@ mod tests {
     }
 
     #[test]
+    fn a_gap_is_lost_where_nobody_writes() {
+        for (text, expected) in [
+            (
+                "{{gap.a_b}}, `{{gap.a}}`, **{{gap.b}}** and [{{gap.c}}](https://a.b)",
+                vec![],
+            ),
+            (
+                "    a {{gap.a}}\n\n```sh\n{{gap.b}}\n```\n\n| {{gap.c}} |\n|---|\n",
+                vec![],
+            ),
+            ("[a](https://a.b/{{gap.a}}) ![{{gap.b}}](c)", vec!["a", "b"]),
+            (
+                "```{{gap.a}}\n```\n\n[b]: https://a.b/{{gap.b}}",
+                vec!["a", "b"],
+            ),
+            ("{{gap.a}} [b](https://a.b/{{gap.a}})", vec!["a"]),
+        ] {
+            assert_eq!(lost_gaps(text), expected.into_iter().collect(), "{text}");
+        }
+    }
+
+    #[test]
     fn what_looks_the_same_is_the_same() {
         assert_eq!(visible("**A** `b`\nc"), visible("A b c"));
         // What changes in a file can be only its spaces.
@@ -408,6 +513,45 @@ mod tests {
     }
 
     #[test]
+    fn what_markdown_takes_from_a_text_cannot_be_read() {
+        for text in ["#", "-", ">", "---", "* * * * *", " ", "[](https://a.b)"] {
+            assert_eq!(readable(text), "", "{text}");
+        }
+        for text in ["`#`", "`---`", "\\#", "/", "a", "![](assets/a.png)"] {
+            assert_ne!(readable(text), "", "{text}");
+        }
+    }
+
+    #[test]
+    fn a_path_is_written_as_it_is() {
+        let wrong = |text: &str| {
+            let problems = check_markdown(text, |_| true, |_, _| true);
+            problems.iter().any(|found| found.code == Code::InvalidLink)
+        };
+        for text in [
+            "[a](files/my_file.txt)",
+            "[files/my_file.txt](<files/my_file.txt> \"a\")",
+            "> [a](\n> files/my_file.txt)",
+            "[a](lessons/my_lesson.md#a\\_b)",
+            "[a](https://a.b/c\\_d)",
+            "![a](assets/a_b.webm 'assets/a_b.vtt')",
+            "[![a](assets/a_b.png)](files/my_file.txt \"a \\\" b\")",
+            "[a][b]\n\n[b]:\n  files/my_file.txt",
+        ] {
+            assert!(!wrong(text), "{text}");
+        }
+        for text in [
+            "[a](files/my\\_file.txt)",
+            "[files/my_file.txt](files/my&#95;file.txt)",
+            "![a](assets/a\\_b.png)",
+            "![assets/a_b.vtt](assets/a_b.webm \"assets/a\\_b.vtt\")",
+            "[a][b]\n\n[b]: files\\/my_file.txt",
+        ] {
+            assert!(wrong(text), "{text}");
+        }
+    }
+
+    #[test]
     fn a_heading_has_the_name_that_its_text_gives() {
         let text =
             "# Users & groups\n\n## The `/etc/passwd` file\n\n## Año_1\n\n## Año_1\n\n    # no\n";
@@ -415,21 +559,56 @@ mod tests {
         assert_eq!(headings(text), expected.map(String::from).into());
     }
 
+    /// A link would lead to the wrong one.
+    #[test]
+    fn two_headings_never_have_the_same_name() {
+        for (texts, expected) in [
+            (["Step", "Step", "Step 1"], ["step", "step-1", "step-1-1"]),
+            (["Step 1", "Step", "Step"], ["step-1", "step", "step-2"]),
+            (["Step 1", "Step 1", "Step"], ["step-1", "step-1-1", "step"]),
+        ] {
+            let mut headings = Headings::default();
+            assert_eq!(texts.map(|text| headings.name(text)), expected);
+        }
+    }
+
+    #[test]
+    fn what_is_inside_an_image_describes_it() {
+        for (text, expected) in [
+            ("![](a)", vec![false]),
+            ("![![b](b)](a)", vec![true, true]),
+            ("![a ![](b)](a)", vec![true, false]),
+            (
+                "![![](b) a ![](c)](a) ![](d)",
+                vec![true, false, false, false],
+            ),
+        ] {
+            let found = mentions(text).into_iter();
+            let described: Vec<_> = found.map(|image| image.is_described).collect();
+            assert_eq!(described, expected, "{text}");
+        }
+    }
+
     #[test]
     fn only_the_files_that_are_mentioned_are_moved() {
         let text = "See assets/a.png and `assets/a.png`.\n\n\
                     [![assets/a.png](assets/a.png \"assets/a.png\")](files/a.txt)\n\n\
                     ![Video](assets/a.webm \"assets/a.vtt\") ![b](assets/b.png)\n\n\
-                    ![c][c]\n\n[c]: assets/a.png\n";
-        let moved = move_files(text, |file| {
-            (file != "assets/b.png").then(|| format!("es/{file}"))
-        });
+                    ![c][c] [d](files/a.txt#files/a.txt)\n\n[c]: assets/a.png\n";
+        let translated = [
+            "assets/a.png",
+            "assets/a.webm",
+            "assets/a.vtt",
+            "files/a.txt",
+        ];
+        let new = |file: &str| translated.contains(&file).then(|| format!("es/{file}"));
+        let moved = move_files(text, new);
         assert_eq!(
             moved,
             "See assets/a.png and `assets/a.png`.\n\n\
              [![assets/a.png](es/assets/a.png \"assets/a.png\")](es/files/a.txt)\n\n\
              ![Video](es/assets/a.webm \"es/assets/a.vtt\") ![b](assets/b.png)\n\n\
-             ![c][c]\n\n[c]: es/assets/a.png\n"
+             ![c][c] [d](es/files/a.txt#files/a.txt)\n\n[c]: es/assets/a.png\n"
         );
     }
 }

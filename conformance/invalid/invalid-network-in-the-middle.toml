@@ -1,0 +1,23 @@
+description = 'A range that is right with the first and the last value of its variable, and with few of the others.'
+base = "limits"
+
+[[changes]]
+file = "variables/values.toml"
+find = '[letter]'
+replace = '''
+[place]
+kind = "integer"
+minimum = 0
+maximum = 240
+
+[letter]'''
+
+[[changes]]
+file = "labs/two.toml"
+find = 'cidr = "{{var.office}}"'
+replace = 'cidr = "10.0.0.{{var.place}}/28"'
+
+[[expected]]
+code = "invalid-network"
+file = "labs/two.toml"
+line = 6

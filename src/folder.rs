@@ -5,7 +5,8 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
+use crate::structure;
 
 pub const MANIFEST: &str = "certification.toml";
 const MIB: u64 = 1024 * 1024;
@@ -195,18 +196,14 @@ pub fn admits(path: &str) -> bool {
     }) && role(path) != Role::Unknown
 }
 
-fn is_id(text: &str) -> bool {
-    text.starts_with(|first: char| first.is_ascii_lowercase())
-        && text.split('-').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-        })
+/// Whether the name of a data file is an id, which is how the others refer to it.
+fn is_id(name: &str) -> bool {
+    let id = structure::root("common").resolve("#/$defs/id");
+    id.admits(&name.into())
 }
 
 /// Lists the files of a certification, rejecting what could leave the folder or fail in some system.
-pub fn list(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> BTreeSet<String> {
+pub fn list(root: &Path, diagnostics: &mut Diagnostics) -> BTreeSet<String> {
     let mut files = BTreeSet::new();
     let mut seen = 0;
     walk(root, "", &mut files, &mut seen, diagnostics);
@@ -225,16 +222,18 @@ fn walk(
     prefix: &str,
     files: &mut BTreeSet<String>,
     seen: &mut usize,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
-    let entries = match fs::read_dir(folder) {
-        Ok(entries) => entries,
-        Err(_) => {
-            diagnostics.push(Diagnostic::of_file(Code::MissingFile, prefix, &[prefix]));
-            return;
-        }
+    let unreadable = |path: &str| Diagnostic::of_file(Code::MissingFile, path, &[path]);
+    let Ok(entries) = fs::read_dir(folder) else {
+        diagnostics.push(unreadable(prefix));
+        return;
     };
-    for entry in entries.flatten() {
+    for entry in entries {
+        let Ok(entry) = entry else {
+            diagnostics.push(unreadable(prefix));
+            return;
+        };
         *seen += 1;
         if *seen > FILES_LIMIT {
             let limit = format!("files <= {FILES_LIMIT}");
@@ -246,11 +245,12 @@ fn walk(
         let mut report = |code, arguments: &[&str]| {
             diagnostics.push(Diagnostic::of_file(code, path.clone(), arguments));
         };
-        // `file_type` does not follow links.
-        let Ok(kind) = entry.file_type() else {
-            report(Code::UnsafePath, &[]);
+        // It is that of the entry, and not that of what a link leads to.
+        let Ok(data) = entry.metadata() else {
+            report(Code::MissingFile, &[&path]);
             continue;
         };
+        let kind = data.file_type();
         if !is_portable(&path, &name) || !(kind.is_file() || kind.is_dir()) {
             report(Code::UnsafePath, &[]);
         } else if kind.is_dir() {
@@ -260,7 +260,7 @@ fn walk(
             report(Code::UnexpectedFile, &[]);
         } else {
             let limit = limit(&path);
-            if entry.metadata().map_or(0, |data| data.len()) > limit * MIB {
+            if data.len() > limit * MIB {
                 report(Code::FileTooLarge, &[&limit.to_string()]);
             } else {
                 files.insert(path);
@@ -284,12 +284,11 @@ pub fn largest(path: &str) -> usize {
 }
 
 /// Names that mean the same in Windows, Linux and macOS.
-fn is_portable(path: &str, name: &str) -> bool {
-    const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+pub fn is_portable(path: &str, name: &str) -> bool {
+    // Windows does not look at the extension.
     let stem = name.split('.').next().unwrap_or_default();
-    let device = stem.trim_end_matches(|c: char| c.is_ascii_digit());
-    let numbered = matches!(device, "com" | "lpt") && stem.len() == device.len() + 1;
-    let reserved = RESERVED.contains(&stem) || numbered;
+    let device = structure::root("common").resolve("#/$defs/device");
+    let reserved = device.admits(&stem.to_ascii_lowercase().into());
     // Language tags and the presentation files are the only names with capitals.
     let capitals = path.starts_with("translations/") || role(path) == Role::About;
     let allowed = |c: char| {
@@ -306,7 +305,7 @@ fn is_portable(path: &str, name: &str) -> bool {
         && name.chars().all(allowed)
 }
 
-/// Reads a text without following links, nor reading more than what it can have.
+/// Reads a text without following links, nor reading more than what it can have. Its lines end with `\n`.
 pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
     let missing = |_| Diagnostic::of_file(Code::MissingFile, path, &[path]);
     let full = root.join(path);
@@ -323,7 +322,10 @@ pub fn read_text(root: &Path, path: &str) -> Result<String, Diagnostic> {
         let limit = limit.to_string();
         return Err(Diagnostic::of_file(Code::FileTooLarge, path, &[&limit]));
     }
-    String::from_utf8(bytes).map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))
+    let text = String::from_utf8(bytes)
+        .map_err(|_| Diagnostic::of_file(Code::UnreadableText, path, &[]))?;
+    // The same text cannot depend on the system in which it was written.
+    Ok(text.replace("\r\n", "\n"))
 }
 
 #[cfg(test)]
@@ -335,6 +337,9 @@ mod tests {
     fn names_reserved_by_windows_are_not_portable() {
         for name in ["con.txt", "nul", "aux.tar.gz", "com1.txt", "lpt9"] {
             assert!(!is_portable(&format!("files/{name}"), name), "{name}");
+        }
+        for language in ["CON", "Aux", "COM1"] {
+            assert!(!admits(&format!("translations/{language}/lessons/one.md")));
         }
         for name in ["console.txt", "com.txt", "com10.txt", "null", "notes.txt"] {
             assert!(is_portable(&format!("files/{name}"), name), "{name}");
@@ -349,6 +354,7 @@ mod tests {
             "translations/pt-BR/lessons/one.md",
             "translations/pt-BR/assets/one.webm",
             "files/etc/app/settings.conf",
+            &format!("labs/{}.toml", "a".repeat(64)),
         ] {
             assert!(admits(path), "{path}");
         }
@@ -366,6 +372,7 @@ mod tests {
             "c:/files/one",
             "other/file.toml",
             "translations/pt-BR/scripts/one.sh",
+            &format!("labs/{}.toml", "a".repeat(65)),
         ] {
             assert!(!admits(path), "{path}");
         }

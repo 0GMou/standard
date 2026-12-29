@@ -65,8 +65,8 @@ macro_rules! codes {
 codes! {
     // First phase: files and structure.
     Error MissingFile "missing-file"
-        "The file {} is missing."
-        "Falta el archivo {}."
+        "The file {} is missing or cannot be read."
+        "Falta el archivo {} o no se puede leer."
     Error UnexpectedFile "unexpected-file"
         "This file has no place in a certification. Check its folder, name and extension."
         "Este archivo no tiene sitio en una certificación. Revisa su carpeta, nombre y extensión."
@@ -79,6 +79,9 @@ codes! {
     Error UnreadableText "unreadable-text"
         "The file is not text in UTF-8."
         "El archivo no es texto en UTF-8."
+    Error NullCharacter "null-character"
+        "The character U+0000 cannot be in a text: no system admits it in a command or in a path."
+        "El carácter U+0000 no puede estar en un texto: ningún sistema lo admite en una orden ni en una ruta."
     Error UnsupportedStandard "unsupported-standard"
         "It is written for version {} of the standard, and this validator understands {}."
         "Está escrita para la versión {} del estándar, y este validador entiende la {}."
@@ -121,8 +124,8 @@ codes! {
 
     // Second phase: meaning.
     Error DuplicateId "duplicate-id"
-        "The id `{}` is already used in this list."
-        "El id `{}` ya se usa en esta lista."
+        "The id `{}` is already used."
+        "El id `{}` ya se usa."
     Error UnknownReference "unknown-reference"
         "`{}` does not exist. Expected: {}."
         "`{}` no existe. Se esperaba: {}."
@@ -132,9 +135,12 @@ codes! {
     Error HtmlNotAllowed "html-not-allowed"
         "HTML is not allowed in texts. To show {} literally, write it between backticks."
         "No se admite HTML en los textos. Para mostrar {} tal cual, escríbelo entre acentos graves."
+    Error NothingShown "nothing-shown"
+        "Nothing of this text can be read. What Markdown takes to draw something, such as # or -, is written between backticks: `#`."
+        "No se puede leer nada de este texto. Lo que Markdown toma para dibujar algo, como # o -, se escribe entre acentos graves: `#`."
     Error InvalidLink "invalid-link"
-        "`{}` cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification."
-        "`{}` no se puede mostrar ni enlazar. Lo que se muestra va en assets/, con sus subtítulos en vtt, y los enlaces llevan a https://, http://, # o a una lección, conjunto de preguntas, ejercicio, simulacro o archivo de la certificación."
+        "`{}` cannot be shown or linked. What is shown goes in assets/, with its subtitles in vtt, and links lead to https://, http://, # or a lesson, question set, exercise, exam or file of the certification. Its path is written as it is, without `\\` before any sign."
+        "`{}` no se puede mostrar ni enlazar. Lo que se muestra va en assets/, con sus subtítulos en vtt, y los enlaces llevan a https://, http://, # o a una lección, conjunto de preguntas, ejercicio, simulacro o archivo de la certificación. Su ruta se escribe tal cual, sin `\\` delante de ningún signo."
     Error MalformedVariable "malformed-variable"
         "`{}` is not well written. Use {{var.name}}, {{param.name}} or {{machine.id.address}}, without spaces."
         "`{}` está mal escrito. Usa {{var.nombre}}, {{param.nombre}} o {{machine.id.address}}, sin espacios."
@@ -157,8 +163,8 @@ codes! {
         "`{}` is not always a number."
         "`{}` no siempre es un número."
     Error MisplacedGap "misplaced-gap"
-        "`{}` must be exactly once in the text of the question."
-        "`{}` debe estar una sola vez en el texto de la pregunta."
+        "`{}` must be exactly once in what is read of the question, which leaves out addresses, descriptions of images and names of code blocks."
+        "`{}` debe estar una sola vez en lo que se lee de la pregunta, que deja fuera las direcciones, las descripciones de imágenes y los nombres de los bloques de código."
     Error MisplacedCredit "misplaced-credit"
         "The right option already gives all the points."
         "La opción correcta ya da todos los puntos."
@@ -175,8 +181,8 @@ codes! {
         "`{}` is not an address of the network {}."
         "`{}` no es una dirección de la red {}."
     Error DuplicateAddress "duplicate-address"
-        "Another machine already has the address `{}`."
-        "Otra máquina ya tiene la dirección `{}`."
+        "Another card already has the address `{}`, or can have it with some of the values."
+        "Otra tarjeta ya tiene la dirección `{}`, o puede tenerla con algunos de los valores."
     Error TooManyEnds "too-many-ends"
         "The cable `{}` already joins two cards, and it has no more ends. Put a network device in the middle, or use a network with `kind = \"ip\"`."
         "El cable `{}` ya une dos tarjetas, y no tiene más extremos. Pon un equipo de red en medio, o usa una red con `kind = \"ip\"`."
@@ -261,12 +267,27 @@ codes! {
     Error OutdatedIndex "outdated-index"
         "The index does not match the certifications. Generate it again with `validator index`."
         "El índice no corresponde a las certificaciones. Vuelve a generarlo con `validator index`."
+    Warning EmptyCatalog "empty-catalog"
+        "The folder `{}` does not exist, so the catalog offers nothing."
+        "La carpeta `{}` no existe, así que el catálogo no ofrece nada."
     Warning NotInstallable "not-installable"
         "An `iso` is only used in a `learner` source with `installation`."
         "Una `iso` solo se usa en una fuente `learner` con `installation`."
     Warning OfflineInstallation "offline-installation"
         "`{}` needs a network, and the system is installed without any."
         "`{}` necesita una red, y el sistema se instala sin ninguna."
+    Warning NeedsComputer "needs-computer"
+        "`{}` does not work in any environment of the lab: a container is not a whole computer, and neither it nor a cloud has cables."
+        "`{}` no funciona en ningún entorno del laboratorio: un contenedor no es un ordenador completo, y ni él ni una nube tienen cables."
+    Warning OverlappingNetworks "overlapping-networks"
+        "The range of `{}` overlaps with the one of `{}`, and `{}` is in both: without separate routing tables, it does not know through which one to go."
+        "El rango de `{}` se solapa con el de `{}`, y `{}` está en las dos: sin tablas de rutas separadas, no sabe por cuál ir."
+    Warning SharedRange "shared-range"
+        "The range of `{}` overlaps with the one of `{}`, or can do it with some of the values."
+        "El rango de `{}` se solapa con el de `{}`, o puede hacerlo con algunos de los valores."
+    Warning NoWayIn "no-way-in"
+        "The learner cannot enter any machine of the lab: all of them have `learner-access = false`, and this exercise does not give the `console` of any."
+        "Quien aprende no puede entrar en ninguna máquina del laboratorio: todas tienen `learner-access = false`, y este ejercicio no da la `console` de ninguna."
     Warning UnusedFile "unused-file"
         "Nothing uses this file."
         "Nada usa este archivo."
@@ -312,7 +333,7 @@ impl Diagnostic {
             file: file.into(),
             line: 1,
             column: 1,
-            arguments: arguments.iter().map(|text| text.to_string()).collect(),
+            arguments: arguments.iter().copied().map(shortened).collect(),
         }
     }
 
@@ -358,20 +379,111 @@ impl Diagnostic {
     }
 }
 
-/// Order by file and position, without repetitions.
-pub fn sort(diagnostics: &mut Vec<Diagnostic>) {
-    diagnostics.sort_by(|a, b| {
-        (&a.file, a.line, a.column, a.code, &a.arguments).cmp(&(
-            &b.file,
-            b.line,
-            b.column,
-            b.code,
-            &b.arguments,
-        ))
-    });
-    diagnostics.dedup();
+/// Characters of each end of an argument that a message shows.
+const SHOWN: usize = 200;
+
+/// An argument without what is in the middle, if it is very long. It can be a whole text of the
+/// certification, and it is repeated in every problem that names it.
+fn shortened(text: &str) -> String {
+    let start = text.char_indices().nth(SHOWN);
+    let end = text.char_indices().nth_back(SHOWN - 1);
+    match (start, end) {
+        (Some((start, _)), Some((end, _))) if start < end => {
+            format!("{}…{}", &text[..start], &text[end..])
+        }
+        _ => text.to_string(),
+    }
+}
+
+/// The errors, and apart from them the warnings, that are kept. Whoever has so many cannot read them.
+const ENOUGH: usize = 10_000;
+
+/// What is found while something is checked.
+#[derive(Default)]
+pub struct Diagnostics {
+    kept: Vec<Diagnostic>,
+    /// How many there are, also those that are not kept. Many warnings cannot hide an error.
+    errors: usize,
+    warnings: usize,
+}
+
+impl Diagnostics {
+    pub fn push(&mut self, found: Diagnostic) {
+        let count = match found.is_error() {
+            true => &mut self.errors,
+            false => &mut self.warnings,
+        };
+        *count += 1;
+        if *count <= ENOUGH {
+            self.kept.push(found);
+        }
+    }
+
+    /// How many have been found, to know whether there are more than before.
+    pub fn count(&self) -> usize {
+        self.errors + self.warnings
+    }
+
+    pub fn have_errors(&self) -> bool {
+        self.errors > 0
+    }
+
+    /// Whether there is no use in looking for more errors, because they are no longer kept.
+    pub fn are_enough(&self) -> bool {
+        self.errors >= ENOUGH
+    }
+
+    pub fn has(&self, code: Code) -> bool {
+        self.kept.iter().any(|found| found.code == code)
+    }
+
+    /// By file and position, without repetitions.
+    pub fn sorted(mut self) -> Vec<Diagnostic> {
+        self.kept.sort_by(|a, b| {
+            (&a.file, a.line, a.column, a.code, &a.arguments).cmp(&(
+                &b.file,
+                b.line,
+                b.column,
+                b.code,
+                &b.arguments,
+            ))
+        });
+        self.kept.dedup();
+        self.kept
+    }
 }
 
 pub fn has_errors(diagnostics: &[Diagnostic]) -> bool {
     diagnostics.iter().any(Diagnostic::is_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_warnings_do_not_hide_an_error() {
+        let mut diagnostics = Diagnostics::default();
+        for line in 0..=ENOUGH {
+            let warning = Diagnostic::of_file(Code::UnusedFile, "files/one", &[]);
+            diagnostics.push(Diagnostic { line, ..warning });
+        }
+        assert!(!diagnostics.have_errors() && !diagnostics.are_enough());
+        diagnostics.push(Diagnostic::of_file(Code::EmptyCertification, "two", &[]));
+        assert!(diagnostics.have_errors());
+        assert_eq!(diagnostics.count(), ENOUGH + 2);
+        let kept = diagnostics.sorted();
+        assert_eq!(kept.len(), ENOUGH + 1);
+        assert_eq!(kept.last().unwrap().code, Code::EmptyCertification);
+    }
+
+    #[test]
+    fn a_long_argument_only_shows_its_ends() {
+        let whole = "ñ".repeat(2 * SHOWN);
+        assert_eq!(shortened(&whole), whole);
+        let long = format!("`{}`", "ñ".repeat(100_000));
+        let short = shortened(&long);
+        assert_eq!(short.chars().count(), 2 * SHOWN + 1);
+        assert!(short.starts_with("`ñ") && short.contains("ñ…ñ") && short.ends_with("ñ`"));
+    }
 }

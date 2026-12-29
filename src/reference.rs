@@ -167,6 +167,12 @@ fn limits(nodes: &[Node]) -> Option<String> {
             None => format!("Up to {most}."),
         });
     }
+    // The limit of a reference is that of the name of what it leads to.
+    if let Some(most) = get("maxLength")
+        && get("x-ref").is_none()
+    {
+        return Some(format!("Up to {most} characters."));
+    }
     let most = get("maxItems").or_else(|| get("maxProperties"))?;
     Some(format!("Up to {most} items."))
 }
@@ -179,6 +185,9 @@ fn value(nodes: &[Node]) -> String {
             .map(|option| format!("`{}`", plain(option)))
             .collect::<Vec<_>>()
             .join(", ");
+    }
+    if let Some(only) = get("const") {
+        return format!("`{}`", plain(only));
     }
     if let Some(kind) = get("x-text") {
         let list = get("type").is_some_and(|kind| kind == "array");
@@ -203,7 +212,8 @@ fn value(nodes: &[Node]) -> String {
             other => other.to_string(),
         },
         Some(kinds) => strings(kinds).collect::<Vec<_>>().join(" or "),
-        None => "integer or variable".to_string(),
+        None if get("x-range").is_some() => "integer or variable".to_string(),
+        None => unreachable!("every key says what it admits"),
     }
 }
 

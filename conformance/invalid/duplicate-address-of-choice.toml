@@ -1,0 +1,22 @@
+description = 'An address that is also one of the values of another one.'
+base = "limits"
+
+[[changes]]
+file = "variables/values.toml"
+find = '[letter]'
+replace = '''
+[place]
+kind = "choice"
+values = ["203.0.113.1", "203.0.113.2"]
+
+[letter]'''
+
+[[changes]]
+file = "labs/two.toml"
+find = 'address = "203.0.113.2"'
+replace = 'address = "{{var.place}}"'
+
+[[expected]]
+code = "duplicate-address"
+file = "labs/two.toml"
+line = 27

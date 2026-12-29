@@ -21,7 +21,7 @@
       "type": "object",
       "required": ["id", "folder", "standard", "version", "language", "title", "description", "image", "license", "translations", "modules", "labs", "images", "files"],
       "properties": {
-        "id": { "description": "The one of its certification.toml, as the six that follow `folder`.", "$ref": "common.schema.json#/$defs/id" },
+        "id": { "description": "The one of its certification.toml, as the six that follow `folder`.", "$ref": "certification.schema.json#/properties/id" },
         "folder": { "description": "Where it is, from the folder of the index.", "type": "string" },
         "standard": { "description": "Version of the standard for which it is written. An application looks at it before anything else.", "$ref": "certification.schema.json#/properties/standard" },
         "version": { "description": "Version of its content.", "$ref": "certification.schema.json#/properties/version" },

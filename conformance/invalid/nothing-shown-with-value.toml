@@ -1,0 +1,21 @@
+description = 'An option that is only a variable, which can have nothing but a space.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '[team]'
+replace = '''
+[separator]
+kind = "choice"
+values = [",", " "]
+
+[team]'''
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'text = "Test the access"'
+replace = 'text = "**{{var.separator}}**"'
+
+[[expected]]
+code = "nothing-shown"
+file = "questions/basics.toml"
+line = 43

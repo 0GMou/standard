@@ -1,7 +1,7 @@
 //! Which exercises can be done together, from the states that each one requires, gives and undoes. The
 //! application and the validator look for them in the same way, so what one accepts the other can do.
 
-use std::cell::Cell;
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
@@ -9,14 +9,29 @@ use serde_json::Value;
 use crate::certification::strings;
 use crate::graph;
 
+mod patience;
 mod practices;
+mod set;
 
+pub use patience::Limit;
+use patience::{Patience, Steps};
 pub use practices::Practices;
+use set::Set;
 
-/// Steps that a search of what an exercise requires can take before giving up.
-const PATIENCE: usize = 20_000;
-/// The same for each way of filling the slots.
-const DRAW_PATIENCE: usize = 2_000;
+/// The limit of each search of what an exercise requires.
+const PATIENCE: Limit = Limit {
+    what: "steps to find how to do an exercise",
+    most: 20_000,
+};
+/// The limit of each way of filling the slots.
+const DRAW_PATIENCE: Limit = Limit {
+    what: "steps to find so many exercises that can go together",
+    most: 2_000,
+};
+const NO_LIMIT: Limit = Limit {
+    what: "",
+    most: usize::MAX,
+};
 
 /// The exercises of a certification, by their position: first those with the lowest `order`.
 pub struct Ladder<'a> {
@@ -25,6 +40,10 @@ pub struct Ladder<'a> {
     exercises: Vec<Exercise>,
     /// Who gives each state.
     givers: Vec<Vec<usize>>,
+    /// For each exercise, something that at most one of those that will be done together has.
+    groups: Vec<Claim>,
+    /// The states that all the searches can look at.
+    patience: Patience,
 }
 
 /// With its states by their position.
@@ -41,6 +60,42 @@ enum Claim {
     Gives(usize),
     /// It requires it and undoes it.
     Spends(usize),
+}
+
+impl Claim {
+    /// Its position among the two of every state.
+    fn place(self) -> usize {
+        match self {
+            Claim::Gives(state) => 2 * state,
+            Claim::Spends(state) => 2 * state + 1,
+        }
+    }
+}
+
+/// What some exercises claim when they are done together.
+#[derive(Clone)]
+struct Together(Set);
+
+impl Together {
+    fn gives(&self, state: usize) -> bool {
+        self.0.has(Claim::Gives(state).place())
+    }
+
+    /// Whether one more can be done with them. One of them cannot be done again.
+    fn admits(&self, exercise: &Exercise) -> bool {
+        let mut claims = exercise.claims.iter();
+        !claims.any(|claim| self.0.has(claim.place()))
+    }
+
+    fn add(&mut self, exercise: &Exercise) {
+        let claims = exercise.claims.iter();
+        claims.for_each(|claim| self.0.put(claim.place()));
+    }
+
+    fn remove(&mut self, exercise: &Exercise) {
+        let claims = exercise.claims.iter();
+        claims.for_each(|claim| self.0.remove(claim.place()));
+    }
 }
 
 /// Some exercises from which as many as `amount` are taken.
@@ -74,12 +129,12 @@ struct Found {
 struct Search<'s> {
     slots: &'s [Slot],
     /// The slot of each exercise.
-    place: BTreeMap<usize, usize>,
+    place: Vec<Option<usize>>,
     way: Way,
     /// Whether what each one requires comes with it when there is room.
     brings: bool,
     rank: &'s [u64],
-    steps: Cell<usize>,
+    steps: Steps<'s>,
 }
 
 impl<'a> Ladder<'a> {
@@ -106,7 +161,9 @@ impl<'a> Ladder<'a> {
             let undoes = positions(&mut strings(&exercise["undoes"]));
             // Each one also gives a state with its own name.
             let gives = positions(&mut strings(&exercise["gives"]).chain([*id]));
-            let spent = requires.iter().filter(|state| undoes.contains(state));
+            let spent = requires
+                .iter()
+                .filter(|state| undoes.binary_search(state).is_ok());
             let claims = gives.iter().map(|state| Claim::Gives(*state));
             let claims = claims.chain(spent.map(|state| Claim::Spends(*state)));
             exercises.push(Exercise {
@@ -122,13 +179,41 @@ impl<'a> Ladder<'a> {
                 givers[*state].push(position);
             }
         }
+        let is_common = |claim: &&Claim| match claim {
+            Claim::Gives(state) => givers[*state].len() > 1,
+            Claim::Spends(_) => true,
+        };
+        let group = |exercise: &Exercise| {
+            let common = exercise.claims.iter().find(is_common);
+            *common.unwrap_or(&exercise.claims[0])
+        };
         let ids: Vec<&str> = all.into_iter().map(|(id, _)| id).collect();
         Ladder {
             at: ids.iter().copied().zip(0..).collect(),
             ids,
+            groups: exercises.iter().map(group).collect(),
             exercises,
             givers,
+            patience: Patience::new(NO_LIMIT),
         }
+    }
+
+    /// The same, with a limit for the states that all its searches look at. An application does not need
+    /// it, because it only does one each time.
+    pub fn with_limit(self, limit: Limit) -> Self {
+        Ladder {
+            patience: Patience::new(limit),
+            ..self
+        }
+    }
+
+    /// Whether its searches are still within that limit.
+    pub fn has_patience(&self) -> bool {
+        self.patience.check().is_ok()
+    }
+
+    fn steps(&self) -> Steps<'_> {
+        Steps::new(PATIENCE, &self.patience)
     }
 
     pub fn id(&self, position: usize) -> &'a str {
@@ -147,9 +232,7 @@ impl<'a> Ladder<'a> {
     /// Whether two exercises are different ways of going on: they leave the same, or use up the same. Only
     /// one of them can be done.
     pub fn are_alternatives(&self, one: usize, other: usize) -> bool {
-        let others = &self.exercises[other].claims;
-        let mut claims = self.exercises[one].claims.iter();
-        one != other && claims.any(|claim| others.contains(claim))
+        one != other && share(&self.exercises[one].claims, &self.exercises[other].claims)
     }
 
     /// Whether some exercise has an alternative. Without any, there is never anything to choose.
@@ -160,50 +243,63 @@ impl<'a> Ladder<'a> {
     }
 
     pub fn undoes(&self, one: usize, other: usize) -> bool {
-        let undone = &self.exercises[one].undoes;
-        undone
-            .iter()
-            .any(|state| self.exercises[other].gives.contains(state))
+        share(&self.exercises[one].undoes, &self.exercises[other].gives)
     }
 
     /// Whether an exercise asks for something that another one gives.
     pub fn requires(&self, one: usize, other: usize) -> bool {
-        let required = &self.exercises[one].requires;
-        required
-            .iter()
-            .any(|state| self.exercises[other].gives.contains(state))
+        share(&self.exercises[one].requires, &self.exercises[other].gives)
     }
 
     /// The exercises that have to be done for `targets` to have all that they require, directly or not,
     /// when those of `placed` are already done. None if there is no way. Those with the lowest `rank` are
     /// preferred.
     pub fn missing(&self, placed: &[usize], targets: &[usize], rank: &[u64]) -> Option<Vec<usize>> {
-        let steps = Cell::new(PATIENCE);
-        self.look_for(placed, targets, rank, &steps, &|_, _| true, &mut |_| true)
+        let missing = self.missing_soon(placed, targets, rank, &self.steps());
+        missing.ok().flatten()
     }
 
-    /// The same. `fits` says whether one more can go with those already chosen, and `is_enough` whether a
-    /// way is good or another one has to be looked for.
-    fn look_for(
+    /// The same. It fails if it gives up, because then it is not known whether there is a way.
+    fn missing_soon(
         &self,
         placed: &[usize],
         targets: &[usize],
         rank: &[u64],
-        steps: &Cell<usize>,
+        steps: &Steps,
+    ) -> Result<Option<Vec<usize>>, Limit> {
+        let done = self.together(placed.iter().chain(targets), steps);
+        self.look_for(done, targets, rank, steps, &|_, _| true, &mut |_| true)
+    }
+
+    fn together<'p>(&self, all: impl IntoIterator<Item = &'p usize>, steps: &Steps) -> Together {
+        let mut together = Together(Set::new(2 * self.givers.len()));
+        steps.look_at(together.0.size());
+        for position in all {
+            let exercise = &self.exercises[*position];
+            steps.look_at(exercise.claims.len());
+            together.add(exercise);
+        }
+        together
+    }
+
+    /// Looks for what `targets` require. `done` has them and all that is already done. `fits` says whether
+    /// one more can go with those already chosen, and `is_enough` whether a way is good or another one has
+    /// to be looked for.
+    fn look_for(
+        &self,
+        mut done: Together,
+        targets: &[usize],
+        rank: &[u64],
+        steps: &Steps,
         fits: &dyn Fn(&[usize], usize) -> bool,
         is_enough: &mut dyn FnMut(&[usize]) -> bool,
-    ) -> Option<Vec<usize>> {
-        let all = placed.iter().chain(targets);
-        let mut claims: BTreeSet<Claim> = all
-            .flat_map(|position| self.exercises[*position].claims.iter().copied())
-            .collect();
-        let given = placed.iter().chain(targets);
-        let given = given.flat_map(|position| self.exercises[*position].gives.iter().copied());
-        let mut given: BTreeSet<usize> = given.collect();
+    ) -> Result<Option<Vec<usize>>, Limit> {
         let required = |position: &usize| self.exercises[*position].requires.iter().copied();
         let mut agenda: Vec<usize> = targets.iter().flat_map(required).collect();
+        steps.look_at(agenda.len());
         let sorted = |state: usize| {
             let mut givers = self.givers[state].clone();
+            steps.look_at(givers.len());
             givers.sort_by_key(|position| (rank[*position], *position));
             givers
         };
@@ -214,39 +310,34 @@ impl<'a> Ladder<'a> {
         let mut next = 0;
         loop {
             // What does not need any choice.
-            while agenda.get(next).is_some_and(|state| given.contains(state)) {
+            while agenda.get(next).is_some_and(|state| done.gives(*state)) {
                 next += 1;
             }
             let givers = match agenda.get(next) {
                 Some(state) => sorted(*state),
-                None if is_enough(&chosen) => return Some(chosen),
+                None if is_enough(&chosen) => return Ok(Some(chosen)),
                 None => Vec::new(),
             };
             choices.push((next, agenda.len(), givers, 0));
             // The next one that can be, going back while there is none.
             loop {
-                let (place, length, givers, tried) = choices.last_mut()?;
+                let Some((place, length, givers, tried)) = choices.last_mut() else {
+                    return Ok(None);
+                };
                 let Some(giver) = givers.get(*tried).copied() else {
                     choices.pop();
-                    let last = chosen.pop()?;
-                    let exercise = &self.exercises[last];
-                    exercise.claims.iter().for_each(|claim| {
-                        claims.remove(claim);
-                    });
-                    exercise.gives.iter().for_each(|state| {
-                        given.remove(state);
-                    });
+                    if let Some(last) = chosen.pop() {
+                        done.remove(&self.exercises[last]);
+                    }
                     continue;
                 };
                 *tried += 1;
-                steps.set(steps.get().checked_sub(1)?);
                 let exercise = &self.exercises[giver];
-                let is_free = !exercise.claims.iter().any(|claim| claims.contains(claim));
-                if is_free && fits(&chosen, giver) {
+                steps.take(exercise.claims.len() + exercise.requires.len())?;
+                if done.admits(exercise) && fits(&chosen, giver) {
                     agenda.truncate(*length);
                     next = *place + 1;
-                    claims.extend(&exercise.claims);
-                    given.extend(&exercise.gives);
+                    done.add(exercise);
                     agenda.extend(&exercise.requires);
                     chosen.push(giver);
                     break;
@@ -256,43 +347,68 @@ impl<'a> Ladder<'a> {
     }
 
     /// The states that an exercise needs, directly or not, when only some exercises are done.
-    fn needs(&self, position: usize, among: &BTreeSet<usize>) -> BTreeSet<usize> {
-        let mut needed = BTreeSet::new();
+    fn needs(&self, position: usize, among: &Set, steps: &Steps) -> Set {
+        let mut needed = Set::new(self.givers.len());
+        steps.look_at(needed.size());
         let mut pending = self.exercises[position].requires.clone();
         while let Some(state) = pending.pop() {
-            if needed.insert(state) {
-                let givers = self.givers[state]
-                    .iter()
-                    .filter(|giver| among.contains(giver));
+            steps.look_at(1);
+            if !needed.has(state) {
+                needed.put(state);
+                steps.look_at(self.givers[state].len());
+                let givers = self.givers[state].iter();
+                let givers = givers.filter(|giver| among.has(**giver));
                 pending.extend(givers.flat_map(|giver| &self.exercises[*giver].requires));
             }
         }
         needed
     }
 
+    fn set<'p>(&self, exercises: impl IntoIterator<Item = &'p usize>) -> Set {
+        let mut set = Set::new(self.ids.len());
+        exercises.into_iter().for_each(|one| set.put(*one));
+        set
+    }
+
     /// The exercises that one needs, directly or not, among some of them.
     pub fn needed(&self, position: usize, among: &[usize]) -> BTreeSet<usize> {
-        let among: BTreeSet<usize> = among.iter().copied().collect();
-        let states = self.needs(position, &among).into_iter();
-        let givers = states.flat_map(|state| self.givers[state].iter().copied());
-        givers.filter(|giver| among.contains(giver)).collect()
+        let needs = self.needs(position, &self.set(among), &self.steps());
+        let is_needed = |one: &usize| {
+            let mut gives = self.exercises[*one].gives.iter();
+            gives.any(|state| needs.has(*state))
+        };
+        among.iter().copied().filter(is_needed).collect()
     }
 
     /// An order in which each exercise finds what it requires, once those of `placed` are done. It changes
     /// that of `left` as little as possible. None if there is no order.
     pub fn order(&self, placed: &[usize], left: &[usize]) -> Option<Vec<usize>> {
-        let all: BTreeSet<usize> = placed.iter().chain(left).copied().collect();
-        let given = placed
-            .iter()
-            .flat_map(|position| self.exercises[*position].gives.iter().copied());
-        let mut state: BTreeSet<usize> = given.collect();
+        let sorted = self.order_soon(placed, left, &self.steps());
+        sorted.ok().flatten()
+    }
+
+    /// The same. It fails if it gives up.
+    fn order_soon(
+        &self,
+        placed: &[usize],
+        left: &[usize],
+        steps: &Steps,
+    ) -> Result<Option<Vec<usize>>, Limit> {
+        let all = self.set(placed.iter().chain(left));
+        let mut given = Set::new(self.givers.len());
+        steps.look_at(all.size() + given.size());
+        for position in placed {
+            let exercise = &self.exercises[*position];
+            steps.look_at(exercise.gives.len());
+            exercise.gives.iter().for_each(|one| given.put(*one));
+        }
         let has_undone = left
             .iter()
             .any(|position| !self.exercises[*position].undoes.is_empty());
-        let needs: BTreeMap<usize, BTreeSet<usize>> = match has_undone {
+        let needs: BTreeMap<usize, Set> = match has_undone {
             true => left
                 .iter()
-                .map(|position| (*position, self.needs(*position, &all)))
+                .map(|position| (*position, self.needs(*position, &all, steps)))
                 .collect(),
             false => BTreeMap::new(),
         };
@@ -304,25 +420,30 @@ impl<'a> Ladder<'a> {
                 // What it destroys is no longer needed, except by what comes after it.
                 let is_needed = |other: &usize| {
                     let needs = &needs[other];
+                    steps.look_at(exercise.undoes.len() + exercise.gives.len());
                     other != position
-                        && exercise.undoes.iter().any(|state| needs.contains(state))
-                        && !exercise.gives.iter().any(|state| needs.contains(state))
+                        && exercise.undoes.iter().any(|state| needs.has(*state))
+                        && !exercise.gives.iter().any(|state| needs.has(*state))
                 };
+                steps.look_at(exercise.requires.len());
                 exercise
                     .requires
                     .iter()
-                    .all(|required| state.contains(required))
+                    .all(|required| given.has(*required))
                     && (exercise.undoes.is_empty() || !left.iter().any(is_needed))
             };
-            let next = left.iter().position(is_next)?;
+            let next = left.iter().position(is_next);
+            steps.check()?;
+            let Some(next) = next else {
+                return Ok(None);
+            };
             let next = left.remove(next);
-            for undone in &self.exercises[next].undoes {
-                state.remove(undone);
-            }
-            state.extend(&self.exercises[next].gives);
+            let exercise = &self.exercises[next];
+            exercise.undoes.iter().for_each(|one| given.remove(*one));
+            exercise.gives.iter().for_each(|one| given.put(*one));
             sorted.push(next);
         }
-        Some(sorted)
+        Ok(Some(sorted))
     }
 
     /// Whether some exercises, one after another, find what each one requires once those of `done` have
@@ -380,11 +501,58 @@ impl<'a> Ladder<'a> {
     }
 
     /// Whether an exercise can be done from the beginning, with what the application solves before it.
-    pub fn is_reachable(&self, position: usize) -> bool {
-        let missing = self.missing(&[], &[position], &self.plain_rank());
-        missing.is_some_and(|mut all| {
-            all.push(position);
-            self.order(&[], &all).is_some()
+    pub fn is_reachable(&self, position: usize) -> Result<bool, Limit> {
+        let steps = self.steps();
+        let before = self.solved_before(&[position], &self.plain_rank(), &steps);
+        before.map(|before| before.is_some())
+    }
+
+    /// For each of some exercises that are done in the same machines, those that it cannot be with, by
+    /// their place in `all`. All of them are prepared before beginning and the learner does them in any
+    /// order. So none can destroy what another one gives, nor be prepared over it: `is_prepared` says which
+    /// ones have something to prepare.
+    pub fn clashes<'c>(
+        &'c self,
+        all: &'c [usize],
+        is_prepared: &'c dyn Fn(usize) -> bool,
+    ) -> impl Iterator<Item = Result<BTreeSet<usize>, Limit>> + 'c {
+        let rank = self.plain_rank();
+        let done = self.together(all, &self.steps());
+        let mut holders: BTreeMap<Claim, Vec<usize>> = BTreeMap::new();
+        for (place, one) in all.iter().enumerate() {
+            for claim in &self.exercises[*one].claims {
+                holders.entry(*claim).or_default().push(place);
+            }
+        }
+        all.iter().map(move |one| {
+            let (together, steps) = (done.clone(), self.steps());
+            steps.look_at(together.0.size());
+            // What it requires and none of them gives is solved before they begin.
+            let any = |_: &[usize], _: usize| true;
+            let mut solved =
+                self.look_for(together, &[*one], &rank, &steps, &any, &mut |_| true)?;
+            let is_possible = solved.is_some();
+            if !is_possible {
+                solved = self.missing_soon(&[], &[*one], &rank, &self.steps())?;
+            }
+            let solved = solved.unwrap_or_default();
+            // What nobody else can give, or use up.
+            let own = |who: usize, are_required: bool, are_claimed: bool| {
+                let exercise = &self.exercises[who];
+                let required = exercise.requires.iter().filter(move |_| are_required);
+                let given = required.chain(&exercise.undoes);
+                let given = given.map(|state| Claim::Gives(*state));
+                let claims = exercise.claims.iter().filter(move |_| are_claimed);
+                given.chain(claims.copied()).map(move |claim| (who, claim))
+            };
+            let before = solved.iter().flat_map(|one| own(*one, true, !is_possible));
+            let mut others = BTreeSet::new();
+            for (who, claim) in own(*one, is_prepared(*one), true).chain(before) {
+                let holders = holders.get(&claim).into_iter().flatten().copied();
+                let holders = holders.inspect(|_| steps.look_at(1));
+                others.extend(holders.filter(|place| ![*one, who].contains(&all[*place])));
+            }
+            self.patience.check().map(|()| others)
         })
     }
 
@@ -398,10 +566,22 @@ impl<'a> Ladder<'a> {
         way: Way,
         rank: &[u64],
     ) -> Option<Vec<usize>> {
+        self.draw_soon(fixed, slots, way, rank).ok().flatten()
+    }
+
+    /// The same. It fails if it gives up.
+    fn draw_soon(
+        &self,
+        fixed: &[usize],
+        slots: &[Slot],
+        way: Way,
+        rank: &[u64],
+    ) -> Result<Option<Vec<usize>>, Limit> {
         let solved = match way {
-            Way::Shared => self.missing(&[], fixed, rank).unwrap_or_default(),
-            _ => Vec::new(),
+            Way::Shared => self.missing_soon(&[], fixed, rank, &self.steps())?,
+            _ => None,
         };
+        let solved = solved.unwrap_or_default();
         let wanted: usize = slots.iter().map(|slot| slot.amount).sum();
         // Bringing what is required can leave without room another way of filling the slots.
         let passes: &[bool] = match way {
@@ -409,70 +589,73 @@ impl<'a> Ladder<'a> {
             Way::Whole => &[true],
             Way::Apart | Way::Shared => &[false],
         };
+        let mut have_ended = Ok(());
         for brings in passes {
             let search = Search {
                 slots,
-                place: places(slots),
+                place: self.places(slots),
                 way,
                 brings: *brings,
                 rank,
-                steps: Cell::new(DRAW_PATIENCE),
+                steps: Steps::new(DRAW_PATIENCE, &self.patience),
             };
             let mut found = Found {
                 taken: fixed.to_vec(),
                 solved: solved.clone(),
             };
-            let mut closed = BTreeSet::new();
+            let mut closed = Set::new(self.ids.len());
             if self.fill(&search, &mut found, fixed.len() + wanted, &mut closed) {
-                return Some(found.taken.split_off(fixed.len()));
+                return Ok(Some(found.taken.split_off(fixed.len())));
             }
+            have_ended = have_ended.and(search.steps.check());
         }
-        None
+        have_ended.map(|()| None)
     }
 
-    /// The most that can be taken from each slot when `draw` finds nothing, from the first to the last.
-    pub fn most(&self, fixed: &[usize], slots: &[Slot], way: Way) -> Vec<usize> {
+    /// How many `draw` can take from each slot, at most as many as it asks for. If there are not enough,
+    /// the first ones go before the last ones.
+    pub fn most(&self, fixed: &[usize], slots: &[Slot], way: Way) -> Result<Vec<usize>, Limit> {
         let rank = self.plain_rank();
+        let is_possible = |slots: &[Slot]| {
+            let drawn = self.draw_soon(fixed, slots, way, &rank)?;
+            Ok(drawn.is_some())
+        };
         let mut tried = slots.to_vec();
-        tried.iter_mut().for_each(|slot| slot.amount = 0);
-        for index in 0..slots.len() {
-            while tried[index].amount < slots[index].amount {
-                tried[index].amount += 1;
-                if self.draw(fixed, &tried, way, &rank).is_none() {
-                    tried[index].amount -= 1;
-                    break;
+        if !is_possible(slots)? {
+            tried.iter_mut().for_each(|slot| slot.amount = 0);
+            for index in 0..slots.len() {
+                while tried[index].amount < slots[index].amount {
+                    tried[index].amount += 1;
+                    if !is_possible(&tried)? {
+                        tried[index].amount -= 1;
+                        break;
+                    }
                 }
             }
         }
-        tried.into_iter().map(|slot| slot.amount).collect()
+        let most = tried.into_iter().map(|slot| slot.amount).collect();
+        self.patience.check().map(|()| most)
     }
 
-    fn fill(
-        &self,
-        search: &Search,
-        found: &mut Found,
-        wanted: usize,
-        closed: &mut BTreeSet<usize>,
-    ) -> bool {
+    fn fill(&self, search: &Search, found: &mut Found, wanted: usize, closed: &mut Set) -> bool {
         if found.taken.len() == wanted {
             return true;
         }
-        let claims = found.taken.iter();
-        let claims = claims.flat_map(|position| &self.exercises[*position].claims);
-        let claims: BTreeSet<Claim> = claims.copied().collect();
+        let done = self.together(&found.taken, &search.steps);
         let is_free = |position: &usize| {
-            let own = &self.exercises[*position].claims;
-            !own.iter().any(|claim| claims.contains(claim))
+            let exercise = &self.exercises[*position];
+            search.steps.look_at(exercise.claims.len());
+            done.admits(exercise)
         };
         let mut candidates = Vec::new();
         for (index, slot) in search.slots.iter().enumerate() {
             let taken = found.taken.iter();
-            let taken = taken.filter(|one| search.place.get(one) == Some(&index));
+            let taken = taken.filter(|one| search.place[**one] == Some(index));
             let left = slot.amount - taken.count();
             if left > 0 {
                 let own = slot.among.iter().copied();
                 let own: Vec<usize> = own
-                    .filter(|one| !closed.contains(one) && is_free(one))
+                    .filter(|one| !closed.has(*one) && is_free(one))
                     .collect();
                 candidates.push((left, own));
             }
@@ -493,20 +676,17 @@ impl<'a> Ladder<'a> {
         let mut is_done = false;
         'turns: for brings in turns {
             for one in &all {
-                if closed.contains(one) {
+                if closed.has(*one) {
                     continue;
                 }
                 let has_enough = |(left, own): &(usize, Vec<usize>)| {
                     // At most one of those that claim the same.
-                    let open = own.iter().filter(|one| !closed.contains(one));
-                    let groups: BTreeSet<_> = open.map(|one| self.group(*one)).collect();
-                    groups.len() >= *left
+                    let mut open = own.iter().filter(|one| !closed.has(**one));
+                    let mut groups = BTreeSet::new();
+                    open.any(|one| groups.insert(self.groups[*one]) && groups.len() >= *left)
                 };
-                let Some(steps) = search.steps.get().checked_sub(1) else {
-                    break 'turns;
-                };
-                search.steps.set(steps);
-                if !candidates.iter().all(has_enough) {
+                let must_stop = search.steps.take(all.len()).is_err();
+                if must_stop || !candidates.iter().all(has_enough) {
                     break 'turns;
                 }
                 let before = (found.taken.len(), found.solved.len());
@@ -522,26 +702,15 @@ impl<'a> Ladder<'a> {
                 found.taken.truncate(before.0);
                 found.solved.truncate(before.1);
                 if is_alone {
-                    closed.insert(*one);
+                    closed.put(*one);
                     newly_closed.push(*one);
                 }
             }
         }
         for one in newly_closed {
-            closed.remove(&one);
+            closed.remove(one);
         }
         is_done
-    }
-
-    /// Something that at most one exercise of those that will be done together has.
-    fn group(&self, position: usize) -> Claim {
-        let exercise = &self.exercises[position];
-        let is_common = |claim: &&Claim| match claim {
-            Claim::Gives(state) => self.givers[*state].len() > 1,
-            Claim::Spends(_) => true,
-        };
-        let common = exercise.claims.iter().find(is_common);
-        *common.unwrap_or(&exercise.claims[0])
     }
 
     /// Adds an exercise, with what it brings, if it can be done with those already taken.
@@ -551,7 +720,7 @@ impl<'a> Ladder<'a> {
         found: &mut Found,
         one: usize,
         brings: bool,
-        closed: &BTreeSet<usize>,
+        closed: &Set,
     ) -> bool {
         match search.way {
             Way::Apart => {}
@@ -560,17 +729,18 @@ impl<'a> Ladder<'a> {
                 let taken = &found.taken;
                 let fits = |chosen: &[usize], next: usize| {
                     let mut all = taken.iter().chain(chosen).chain([&one]);
-                    !closed.contains(&next) && has_room(search.slots, &search.place, &mut all, next)
+                    !closed.has(next) && has_room(search, &mut all, next)
                 };
-                let steps = &search.steps;
-                let more = self.look_for(taken, &[one], search.rank, steps, &fits, &mut |_| true);
-                let Some(more) = more else {
+                let (rank, steps) = (search.rank, &search.steps);
+                let done = self.together(taken.iter().chain([&one]), steps);
+                let more = self.look_for(done, &[one], rank, steps, &fits, &mut |_| true);
+                let Ok(Some(more)) = more else {
                     return false;
                 };
                 let mut all = found.taken.clone();
                 all.extend(more.into_iter().rev().chain([one]));
                 // Something taken before can still need the application.
-                let Some(before) = self.solved_before(search, &all) else {
+                let Ok(Some(before)) = self.solved_before(&all, rank, steps) else {
                     return false;
                 };
                 if search.way == Way::Whole && !before.is_empty() {
@@ -582,7 +752,8 @@ impl<'a> Ladder<'a> {
             Way::Practice | Way::Whole => {
                 let mut all = found.taken.clone();
                 all.push(one);
-                if self.solved_before(search, &all).is_none() {
+                let before = self.solved_before(&all, search.rank, &search.steps);
+                if !matches!(before, Ok(Some(_))) {
                     return false;
                 }
             }
@@ -592,75 +763,89 @@ impl<'a> Ladder<'a> {
     }
 
     /// What has to be solved for some exercises to be a practice, if they can be.
-    fn solved_before(&self, search: &Search, all: &[usize]) -> Option<Vec<usize>> {
-        let steps = &search.steps;
-        let missing = self.look_for(&[], all, search.rank, steps, &|_, _| true, &mut |_| true)?;
+    fn solved_before(
+        &self,
+        all: &[usize],
+        rank: &[u64],
+        steps: &Steps,
+    ) -> Result<Option<Vec<usize>>, Limit> {
+        let Some(missing) = self.missing_soon(&[], all, rank, steps)? else {
+            return Ok(None);
+        };
         let both: Vec<usize> = missing.iter().chain(all).copied().collect();
-        self.order(&[], &both).map(|_| missing)
+        let sorted = self.order_soon(&[], &both, steps)?;
+        Ok(sorted.map(|_| missing))
     }
 
     /// In the same machines, what an exercise requires is solved before all of them begin, and never by
     /// another one of them.
     fn take_shared(&self, search: &Search, found: &mut Found, one: usize) -> bool {
-        let (taken, solved) = (&found.taken, &found.solved);
-        let is_solved = |one: usize| {
-            solved.contains(&one) || solved.iter().any(|it| self.are_alternatives(one, *it))
-        };
-        if is_solved(one) {
+        let (rank, steps) = (search.rank, &search.steps);
+        let mut done = self.together(&found.solved, steps);
+        if !done.admits(&self.exercises[one]) {
             return false;
         }
+        done.add(&self.exercises[one]);
         // What is taken gives nothing yet, but no alternative of it can be done.
-        let fits = |_: &[usize], next: usize| {
-            let mut taken = taken.iter();
-            !taken.any(|other| next == *other || self.are_alternatives(next, *other))
-        };
-        let steps = &search.steps;
-        let more = self.look_for(solved, &[one], search.rank, steps, &fits, &mut |_| true);
-        let Some(more) = more else {
+        let taken = self.together(&found.taken, steps);
+        let fits = |_: &[usize], next: usize| taken.admits(&self.exercises[next]);
+        let more = self.look_for(done, &[one], rank, steps, &fits, &mut |_| true);
+        let Ok(Some(more)) = more else {
             return false;
         };
         // What one already taken gives cannot be what this one requires.
-        let mut before = solved.clone();
+        let mut before = found.solved.clone();
         before.extend(more);
-        let among: BTreeSet<usize> = before.iter().copied().collect();
-        let is_alone = |one: usize, other: usize| {
-            let needs = self.needs(one, &among);
-            let undone = &self.exercises[other].undoes;
-            !undone.iter().any(|state| needs.contains(state))
+        let among = self.set(&before);
+        let own = self.needs(one, &among, steps);
+        let destroys = |one: usize, needs: &Set| {
+            let mut undone = self.exercises[one].undoes.iter();
+            undone.any(|state| needs.has(*state))
         };
-        let mut others = taken.iter();
-        if !others.all(|other| is_alone(one, *other) && is_alone(*other, one)) {
+        let is_wrong = |other: &usize| {
+            destroys(*other, &own) || destroys(one, &self.needs(*other, &among, steps))
+        };
+        if found.taken.iter().any(is_wrong) {
             return false;
         }
-        if self.order(&[], &before).is_none() {
+        if !matches!(self.order_soon(&[], &before, steps), Ok(Some(_))) {
             return false;
         }
         found.solved = before;
         found.taken.push(one);
         true
     }
-}
 
-/// The slot of each exercise.
-fn places(slots: &[Slot]) -> BTreeMap<usize, usize> {
-    let slots = slots.iter().enumerate();
-    slots
-        .flat_map(|(index, slot)| slot.among.iter().map(move |one| (*one, index)))
-        .collect()
+    /// The slot of each exercise that is in one.
+    fn places(&self, slots: &[Slot]) -> Vec<Option<usize>> {
+        let mut places = vec![None; self.ids.len()];
+        for (index, slot) in slots.iter().enumerate() {
+            slot.among.iter().for_each(|one| places[*one] = Some(index));
+        }
+        places
+    }
 }
 
 /// Whether the slot of an exercise has room for it with others that are already in.
-fn has_room(
-    slots: &[Slot],
-    place: &BTreeMap<usize, usize>,
-    others: &mut dyn Iterator<Item = &usize>,
-    one: usize,
-) -> bool {
-    let Some(slot) = place.get(&one) else {
+fn has_room(search: &Search, others: &mut dyn Iterator<Item = &usize>, one: usize) -> bool {
+    let Some(slot) = search.place[one] else {
         return false;
     };
-    let same = others.filter(|other| place.get(other) == Some(slot));
-    same.count() < slots[*slot].amount
+    let same = others.filter(|other| search.place[**other] == Some(slot));
+    same.count() < search.slots[slot].amount
+}
+
+/// Whether two sorted lists have something in common.
+fn share<T: Ord>(one: &[T], other: &[T]) -> bool {
+    let (mut one, mut other) = (one.iter().peekable(), other.iter().peekable());
+    while let (Some(first), Some(second)) = (one.peek(), other.peek()) {
+        match first.cmp(second) {
+            Ordering::Less => drop(one.next()),
+            Ordering::Greater => drop(other.next()),
+            Ordering::Equal => return true,
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -772,10 +957,10 @@ mod tests {
             ladder.draw(&[], &slots, Way::Practice, &ladder.plain_rank()),
             None
         );
-        assert_eq!(ladder.most(&[], &slots, Way::Practice), [4]);
+        assert_eq!(ladder.most(&[], &slots, Way::Practice), Ok(vec![4]));
         // In the same machines none depends on another, so only one of each ladder.
-        assert_eq!(ladder.most(&[], &slots, Way::Shared), [2]);
-        assert_eq!(ladder.most(&[], &slots, Way::Apart), [4]);
+        assert_eq!(ladder.most(&[], &slots, Way::Shared), Ok(vec![2]));
+        assert_eq!(ladder.most(&[], &slots, Way::Apart), Ok(vec![4]));
     }
 
     #[test]
@@ -817,12 +1002,120 @@ mod tests {
         let mut exercises = json!({ "a": one(&[]), "b": one(&["a"]), "c": one(&["b"]) });
         let is_same = |exercises: &Value| {
             let ladder = ladder(exercises);
-            let practices = ladder.practices(&[slot(&ladder, 2)]);
+            let practices = ladder.practices(&[slot(&ladder, 2)]).unwrap();
             practices.are_always_the_same()
         };
         assert!(is_same(&exercises));
         exercises["other"] = one(&["a"]);
         assert!(!is_same(&exercises));
+    }
+
+    #[test]
+    fn what_is_not_found_in_time_can_still_exist() {
+        let one =
+            |requires: &[&str], gives: &[&str]| json!({ "requires": requires, "gives": gives });
+        let states: Vec<String> = (1..=14).map(|n| format!("s{n}")).collect();
+        let states: Vec<&str> = states.iter().map(String::as_str).collect();
+        let mut exercises = json!({ "end": one(&states, &["t"]), "p": one(&[], &["p", "t"]) });
+        for state in &states {
+            exercises[format!("a-{state}")] = one(&[], &[state]);
+            exercises[format!("b-{state}")] = one(&[], &[state]);
+        }
+        // What gives this one cannot go with the end, which is only seen after all the others.
+        exercises["a-s1"] = one(&["p"], &["s1"]);
+        let is_reachable = |exercises: &Value| {
+            let ladder = ladder(exercises);
+            ladder.is_reachable(ladder.position("end").unwrap())
+        };
+        assert_eq!(is_reachable(&exercises), Err(PATIENCE));
+        exercises["b-s1"]["order"] = json!(-1);
+        assert_eq!(is_reachable(&exercises), Ok(true));
+        exercises["p"]["gives"] = json!(["t"]);
+        exercises["b-s1"]["requires"] = json!(["t"]);
+        assert_eq!(is_reachable(&exercises), Ok(false));
+    }
+
+    #[test]
+    fn what_cannot_be_drawn_in_time_could_still_be() {
+        let mut exercises = json!({});
+        for state in 0..10 {
+            for way in 0..10 {
+                let gives = [format!("s{state}"), format!("s{}", state + 1)];
+                exercises[format!("e{state}-{way}")] = json!({ "gives": gives });
+            }
+        }
+        let ladder = ladder(&exercises);
+        let most = |amount| ladder.most(&[], &[slot(&ladder, amount)], Way::Practice);
+        assert_eq!(most(5), Ok(vec![5]));
+        assert_eq!(most(6), Err(DRAW_PATIENCE));
+    }
+
+    #[test]
+    fn all_the_searches_have_one_limit() {
+        let exercises = users();
+        let limit = Limit {
+            what: "states",
+            most: 100,
+        };
+        let ladder = ladder(&exercises).with_limit(limit);
+        let one = ladder.position("allow").unwrap();
+        let mut found = (0..100).map(|_| ladder.is_reachable(one));
+        assert_eq!(found.next(), Some(Ok(true)));
+        assert_eq!(found.last(), Some(Err(limit)));
+        assert!(!ladder.has_patience());
+        let slots = [slot(&ladder, 1)];
+        assert_eq!(ladder.most(&[], &slots, Way::Practice), Err(limit));
+        assert!(ladder.practices(&slots).is_err());
+        assert_eq!(ladder.clashes(&[one], &|_| true).next(), Some(Err(limit)));
+    }
+
+    /// Once it is exceeded nothing else is looked for, so whoever asks has to know it.
+    #[test]
+    fn the_limit_of_all_is_never_exceeded_in_silence() {
+        let exercises = users();
+        for most in 0..300 {
+            let what = "states";
+            let new = || ladder(&exercises).with_limit(Limit { what, most });
+            for one in 0..new().ids.len() {
+                let (among, amount) = (vec![one], 1);
+                let slots = [Slot { among, amount }];
+                for way in [Way::Practice, Way::Whole, Way::Apart, Way::Shared] {
+                    let ladder = new();
+                    let has_told = ladder.most(&[], &slots, way).is_err();
+                    assert_eq!(has_told, !ladder.has_patience(), "{way:?} {one} {most}");
+                }
+                let ladder = new();
+                let has_told = ladder.practices(&slots).is_err();
+                assert_eq!(has_told, !ladder.has_patience(), "{one} {most}");
+                let ladder = new();
+                let has_told = ladder.clashes(&[one], &|_| true).any(|one| one.is_err());
+                assert_eq!(has_told, !ladder.has_patience(), "{one} {most}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_in_the_same_machines_is_told_of_both() {
+        let exercises = users();
+        let ladder = ladder(&exercises);
+        let clashes = |ids: &[&str], is_prepared: bool| -> Vec<Vec<usize>> {
+            let all: Vec<_> = ids.iter().map(|id| ladder.position(id).unwrap()).collect();
+            let is_prepared = |_| is_prepared;
+            let clashes = ladder.clashes(&all, &is_prepared);
+            clashes.map(|one| Vec::from_iter(one.unwrap())).collect()
+        };
+        let none: [usize; 0] = [];
+        assert_eq!(clashes(&["create", "create-number"], false), [[1], [0]]);
+        assert_eq!(clashes(&["create", "create-second"], true), [none, none]);
+        // It can be prepared before the other one, unless it has something of its own over it.
+        assert_eq!(clashes(&["create", "allow"], false), [none, none]);
+        assert_eq!(clashes(&["create", "allow"], true), [vec![], vec![0]]);
+        assert_eq!(clashes(&["allow", "forbid"], false), [vec![], vec![0]]);
+        // The user of the last two is made before they begin, so nobody else can make it.
+        assert_eq!(
+            clashes(&["create", "allow", "allow-file"], false),
+            [vec![], vec![2], vec![1]]
+        );
     }
 
     #[test]
@@ -845,7 +1138,7 @@ mod tests {
             let drawn = ladder.draw(&[], &slots, Way::Practice, &rank).unwrap();
             assert!(ladder.order(&[], &drawn).is_some());
         }
-        let practices = ladder.practices(&slots);
+        let practices = ladder.practices(&slots).unwrap();
         assert!((0..600).all(|one| !practices.never_have(one)));
     }
 
@@ -884,7 +1177,7 @@ mod tests {
                 .map(|rank| ladder.draw(&[], &slots, Way::Practice, &rank).unwrap())
                 .map(BTreeSet::from_iter)
                 .collect();
-            let practices = ladder.practices(&slots);
+            let practices = ladder.practices(&slots).unwrap();
             for one in 0..ladder.ids.len() {
                 let never = !draws.iter().any(|drawn| drawn.contains(&one));
                 let place = format!("{} in {accounts}, {files}", ladder.id(one));

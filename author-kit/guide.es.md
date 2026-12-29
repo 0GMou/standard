@@ -328,7 +328,7 @@ providers = ["hyper-v"]
 url = "https://www.microsoft.com/evalcenter/download-windows-server-2025"
 format = "iso"
 instructions = "Elige la ISO en tu idioma, rellena el formulario y descárgala."
-installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (experiencia de escritorio)"], language = "es-ES", disk-gib = 64 }
 
 [license]
 name = "Windows Server"
@@ -338,7 +338,7 @@ online-activation = true
 ```
 
 - **No hay archivo de respuestas.** `editions` tiene aquellas con las que funcionan tus ejercicios, escritas como las tiene la ISO. Se instala la primera que tenga la ISO del alumno. No hace falta la palabra `Evaluation`: para los ejercicios, la completa y la de evaluación son la misma. Para ver las que tiene, abre la ISO en Windows y ejecuta `Get-WindowsImage -ImagePath D:\sources\install.wim`, con su letra.
-- **`language` es el de la ISO**, porque hay una por idioma.
+- **`language` es el de la ISO**, porque hay una por idioma. Cada una llama a sus ediciones a su manera: la inglesa dice `(Desktop Experience)`.
 - **La licencia es cosa de cada alumno.** La aplicación no pide clave ni activa nada. Enlaza solo a la página oficial, y no subas la ISO a ningún sitio.
 - **Varias ediciones son varias imágenes**, con la misma ISO: una con escritorio, otra sin él, otra con el cliente.
 
@@ -433,6 +433,7 @@ checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://loc
 - **El dominio termina en `.test`.** El DNS de Windows Server 2025 no admite una zona que termine en `.example`: el dominio se crea sin ella, no se muestra ningún error y ninguna máquina puede unirse.
 - **El usuario del alumno y el administrador tienen la misma contraseña en todas las máquinas**, y la aplicación la muestra. Al crear el dominio, los de esa máquina pasan a ser sus usuarios.
 - **En una máquina que pertenece al dominio, el alumno entra con el usuario de la máquina.** En el escritorio, o escribiendo el usuario del dominio al conectarse desde un terminal, entra con el otro.
+- **`as-learner` sigue funcionando si el alumno cambia su contraseña**, pero entonces no llega a las carpetas compartidas de otras máquinas ni a lo que Windows cifra para ese usuario. No pidas las dos cosas en el mismo ejercicio.
 - **Cada adaptador se llama como su red**, por ejemplo `lan`.
 - **El escritorio necesita memoria.** Prueba el laboratorio con el mínimo que escribas, y cuenta cuánto suman todas las máquinas.
 
@@ -610,7 +611,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +624,7 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Conviene que `begin` empiece por dejar los permisos, como hace `disable`: así se sabe enseguida si el alumno ha puesto una contraseña que la aplicación no conoce. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Conviene que `begin` empiece por dejar los permisos, como hace `disable`: así se sabe enseguida si el alumno ha puesto una contraseña que la aplicación no conoce. Después, que apague lo que el equipo pueda estar escribiendo por su cuenta, como hace `undebug all`, porque se mezcla con las respuestas. No lo hagas con una orden que se quede en la configuración, como `no logging console`. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
 
 Algunos equipos no tienen lo que UEFI necesita para arrancar, como el CHR de MikroTik. Su imagen lleva entonces `firmware = "bios"`. Si no lo sabes, prueba el disco: con el que no es, la consola no dice nada.
 
@@ -645,7 +646,7 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
@@ -1079,7 +1080,7 @@ Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercis
 
 ## Consejos
 
-- **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.
+- **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta. No sirve en un ejercicio sobre la auditoría del sistema, como `auditd`, `auditpol` o borrar sus registros: es lo que mira la aplicación para saber qué programas se han usado.
 - **Un objetivo, una idea.** El alumno ve cuáles ha fallado. Con `advice` le dices además qué repasar cuando falla.
 - **Guarda tus notas en la propia certificación**, con claves que empiecen por `x-`, como `x-reviewed = "2027-01-15"`. La aplicación no las mira.
 - **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`. Para tener [prácticas distintas](#prácticas-que-cambian-cada-vez), únelos por estados.

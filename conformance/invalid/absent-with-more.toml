@@ -1,0 +1,26 @@
+description = 'What nobody can look at in a file, a user and a group that must not exist.'
+
+[[changes]]
+file = "exercises/delete-user.toml"
+find = 'checks = [{ kind = "user", name = "{{var.user}}", exists = false }]'
+replace = '''
+checks = [
+  { kind = "user", name = "{{var.user}}", exists = false, uid = 1000 },
+  { kind = "group", name = "{{var.user}}", exists = false, gid = 1000 },
+  { kind = "file", path = "{{var.home}}", exists = false, contains = "a" },
+]'''
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/delete-user.toml"
+line = 14
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/delete-user.toml"
+line = 15
+
+[[expected]]
+code = "unknown-key"
+file = "exercises/delete-user.toml"
+line = 16

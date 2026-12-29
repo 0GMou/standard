@@ -1,6 +1,7 @@
 //! Runs the conformance cases against this implementation.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -68,6 +69,21 @@ fn valid_certifications_resolve_to_the_expected_form() {
     }
 }
 
+/// The tools that copy the cases, such as git, could take away what this one tests.
+#[test]
+fn the_case_of_windows_lines_has_them() {
+    let folder = root().join("valid/windows-lines/certification");
+    for file in [
+        "certification.toml",
+        "lessons/only.md",
+        "questions/file.toml",
+    ] {
+        let text = fs::read_to_string(folder.join(file)).unwrap();
+        let lines = text.matches('\n').count();
+        assert!(lines > 0 && text.matches("\r\n").count() == lines, "{file}");
+    }
+}
+
 #[test]
 fn every_case_reports_exactly_the_expected_problems() {
     let folder = workspace("cases");
@@ -115,11 +131,12 @@ fn wrong_cases(folder: &Path, cases: &[Case]) -> Vec<String> {
 
 /// These need a file that a case cannot describe, belong to a catalog, or need a second version of the
 /// standard. Other tests cover them.
-const OUTSIDE_THE_CASES: [&str; 5] = [
+const OUTSIDE_THE_CASES: [&str; 6] = [
     "file-too-large",
     "unreadable-text",
     "folder-mismatch",
     "outdated-index",
+    "empty-catalog",
     "newer-key",
 ];
 
@@ -316,6 +333,21 @@ fn nothing_is_read_or_written_through_a_link() {
     assert_eq!(fs::read(folder.join(catalog::INDEX)).unwrap(), b"{}");
 }
 
+/// A short exercise with some keys of its own.
+fn write_exercise(folder: &Path, id: &str, keys: &str) {
+    let text = format!(
+        "block = \"accounts\"\ntitle = \"One\"\nscenario = \"office\"\nminutes = 5\n\
+         statement = \"One.\"\nsolution = \"One.\"\n{keys}\n\n\
+         [[objectives]]\nid = \"one\"\ntitle = \"One\"\n\
+         checks = [{{ kind = \"file\", path = \"/one\" }}]\n"
+    );
+    fs::write(folder.join(format!("exercises/{id}.toml")), text).unwrap();
+}
+
+fn quoted(names: impl Iterator<Item = String>) -> String {
+    names.map(|name| format!("\"{name}\",")).collect()
+}
+
 /// Each of these took minutes, or all the memory, when nothing had a limit.
 #[test]
 fn what_is_too_much_is_rejected_soon() {
@@ -366,12 +398,146 @@ fn what_is_too_much_is_rejected_soon() {
     add(checks.join("exercises/create-user.toml"), &objective);
     assert!(has(&checks, Code::TooComplex));
 
+    // Each item is inside a key that nobody would write again for all of them.
+    let key = new("key");
+    let list = format!("x-{} = [{}]\n", "a".repeat(20_000), "1,".repeat(90_000));
+    let manifest = key.join("certification.toml");
+    let text = list + &fs::read_to_string(&manifest).unwrap();
+    fs::write(manifest, text).unwrap();
+    assert!(check(&key).certification.is_some());
+
     let line = new("line");
     add(
         line.join("lessons/accounts.md"),
         &"<b>ñ</b>".repeat(100_000),
     );
     assert!(has(&line, Code::HtmlNotAllowed));
+
+    let images = new("images");
+    let nested = [
+        "![".repeat(40_000),
+        "a\n".repeat(120_000),
+        "][card]".repeat(40_000),
+        "\n\n[card]: assets/card.svg\n".to_string(),
+    ];
+    add(images.join("lessons/accounts.md"), &nested.concat());
+    assert!(check(&images).certification.is_some());
+
+    // Nobody can give the first state, and each of the last ones only sees it after trying all the others.
+    let ways = new("ways");
+    let solve = "solve = [{ run = \"true\" }]";
+    let states = quoted((0..60).map(|n| format!("s{n}")));
+    for n in 0..60 {
+        let own = quoted((0..90).map(|other| format!("s{n}-{other}")));
+        let requires = if n == 0 { "requires = [\"p\"]\n" } else { "" };
+        for way in ["a", "b"] {
+            let keys = format!("{requires}gives = [\"s{n}\", {own}]\n{solve}");
+            write_exercise(&ways, &format!("{way}{n}"), &keys);
+        }
+    }
+    write_exercise(&ways, "p", &format!("gives = [\"t\"]\n{solve}"));
+    for n in 0..20 {
+        let keys = format!("requires = [{states}]\ngives = [\"t\"]");
+        write_exercise(&ways, &format!("x{n}"), &keys);
+    }
+    let problems = check(&ways).diagnostics;
+    let late = problems.iter().filter(|one| one.code == Code::TooComplex);
+    assert_eq!(late.count(), 20);
+    assert!(problems.iter().all(|one| one.code != Code::NoPath));
+
+    let shared = new("shared");
+    for n in 0..300 {
+        let own = quoted((0..95).map(|other| format!("s{n}-{other}")));
+        write_exercise(&shared, &format!("e{n}"), &format!("gives = [{own}]"));
+    }
+    let all = quoted((0..300).map(|n| format!("e{n}")));
+    for exam in 0..5 {
+        let text = format!(
+            "title = \"One\"\nduration-minutes = 60\nshared-machines = true\n\
+             pass = {{ score = 70, official = false }}\n\n\
+             [[sections]]\nid = \"one\"\ntitle = \"One\"\nexercises = [{all}]\n"
+        );
+        fs::write(shared.join(format!("exams/exam-{exam}.toml")), text).unwrap();
+    }
+    assert!(!check(&shared).diagnostics.iter().any(Diagnostic::is_error));
+
+    // Each of these translates one title of a set with a thousand questions.
+    let languages = new("languages");
+    let question = |n| {
+        format!(
+            "[[questions]]\nid = \"q{n}\"\nkind = \"text\"\ntext = \"Write {n}.\"\naccepted = [\"{n}\"]\n"
+        )
+    };
+    let questions: String = (0..1000).map(question).collect();
+    let set = format!("block = \"accounts\"\ntitle = \"Many\"\n{questions}");
+    fs::write(languages.join("questions/many.toml"), set).unwrap();
+    for language in ["a", "b", "c"]
+        .iter()
+        .flat_map(|one| ('a'..='z').map(move |two| format!("{one}{two}")))
+    {
+        let folder = languages
+            .join("translations")
+            .join(language)
+            .join("questions");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("many.toml"), "title = \"All\"\n[questions]\n").unwrap();
+    }
+    assert!(
+        !check(&languages)
+            .diagnostics
+            .iter()
+            .any(Diagnostic::is_error)
+    );
+}
+
+/// Nobody reads millions of problems, and an application would keep all of them in its memory.
+#[test]
+fn a_problem_is_told_where_it_is_and_not_wherever_it_is_seen() {
+    let folder = workspace("repeated");
+    let copies = folder.join("copies");
+    template::create(&copies, template::EXAMPLE).unwrap();
+    let names: String = (0..20_000).map(|n| format!("{{{{var.a{n}}}}}")).collect();
+    fs::create_dir_all(copies.join("files")).unwrap();
+    fs::write(copies.join("files/names.txt"), names).unwrap();
+    let step =
+        "\n[[prepare]]\nfile = \"files/names.txt\"\nto = \"/etc/names\"\nsubstitute = true\n";
+    let scenario = copies.join("scenarios/office.toml");
+    let text = fs::read_to_string(&scenario).unwrap() + &step.repeat(5);
+    fs::write(scenario, text).unwrap();
+    let found = check(&copies).diagnostics;
+    let unknown = found.iter().filter(|one| one.code == Code::UnknownVariable);
+    assert_eq!(unknown.count(), 10_000);
+
+    let states = folder.join("states");
+    template::create(&states, template::EXAMPLE).unwrap();
+    let names = quoted((0..30).map(|n| format!("state-{n}")));
+    for n in 0..30 {
+        for (id, key) in [("give", "gives"), ("take", "requires")] {
+            write_exercise(&states, &format!("{id}-{n}"), &format!("{key} = [{names}]"));
+        }
+    }
+    let found = check(&states).diagnostics;
+    let errors = found.iter().filter(|one| one.is_error());
+    let errors: Vec<_> = errors.map(|one| (one.code, one.file.as_str())).collect();
+    assert_eq!(errors, [(Code::MissingSolve, "exercises/take-0.toml"); 30]);
+}
+
+/// Windows and Linux admit names that are not Unicode.
+#[test]
+fn a_folder_can_have_any_name() {
+    #[cfg(windows)]
+    let name: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[u16::from(b'x'), 0xd800]);
+    #[cfg(unix)]
+    let name: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'x', 0xff]);
+    let folder = workspace("any-name").join(name);
+    let run = |command: &str| {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_validator"));
+        let output = program.arg(command).arg(&folder).output().unwrap();
+        output.status.code()
+    };
+    assert_eq!(run("check"), Some(2));
+    assert_eq!(run("catalog"), Some(0));
+    assert_eq!(run("index"), Some(0));
 }
 
 #[test]
@@ -399,15 +565,14 @@ fn catalog_index_follows_its_certifications() {
         diagnostics.iter().map(|found| found.code).collect()
     };
     let write_index = |folder: &Path| {
-        fs::write(
-            folder.join("index.json"),
-            catalog::read(folder).index.unwrap(),
-        )
-        .unwrap();
+        // What is left when the one before was cut halfway.
+        fs::write(folder.join("index.json.new"), "{").unwrap();
+        catalog::write_index(folder, &catalog::read(folder).index.unwrap()).unwrap();
+        assert!(!folder.join("index.json.new").exists());
     };
-    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
+    assert_eq!(codes(&folder), [Code::EmptyCatalog, Code::OutdatedIndex]);
     write_index(&folder);
-    assert_eq!(codes(&folder), []);
+    assert_eq!(codes(&folder), [Code::EmptyCatalog]);
 
     let certification = folder.join("certifications/one");
     template::create(&certification, template::EMPTY).unwrap();
@@ -427,6 +592,12 @@ fn catalog_index_follows_its_certifications() {
 
     fs::rename(&certification, folder.join("certifications/two")).unwrap();
     assert_eq!(codes(&folder), [Code::FolderMismatch]);
+
+    // An empty index would take away from everyone what the catalog offered.
+    fs::rename(folder.join("certifications"), folder.join("other")).unwrap();
+    assert_eq!(codes(&folder), [Code::MissingFile]);
+    fs::create_dir(folder.join("certifications")).unwrap();
+    assert_eq!(codes(&folder), [Code::OutdatedIndex]);
 }
 
 #[test]

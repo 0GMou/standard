@@ -1,32 +1,33 @@
 //! What a certification must meet beyond its structure.
 
 pub use labs::providers;
-#[cfg(test)]
-pub(crate) use questions::choices;
 
+mod domain;
 mod exams;
 mod labs;
+mod networks;
 mod order;
 mod practice;
-mod questions;
+pub(crate) mod questions;
+mod resources;
 mod translations;
-mod values;
+pub(crate) mod values;
 mod variables;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use self::resources::Resources;
 use self::values::{Expressions, Values};
-use crate::certification::{Certification, are_enough, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::certification::{Certification, list, strings};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::{Document, Lines, join};
 use crate::folder::{self, Asset, Kind, Role};
 use crate::structure;
 use crate::text::{self, Placeholder, TextProblem};
 
-pub fn check(certification: &Certification) -> Vec<Diagnostic> {
-    let mut diagnostics = Vec::new();
+pub fn check(certification: &Certification, diagnostics: &mut Diagnostics) {
     let mut used = BTreeSet::new();
     let mut expressions = Expressions::default();
     let manifest = &certification.manifest.value;
@@ -38,8 +39,8 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         headings: Headings::new(certification),
     };
     for (name, _, document) in certification.documents() {
-        if are_enough(&diagnostics) {
-            return diagnostics;
+        if diagnostics.are_enough() {
+            return;
         }
         document_rules(
             &known,
@@ -47,32 +48,37 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
             document,
             &mut used,
             &mut expressions,
-            &mut diagnostics,
+            diagnostics,
         );
     }
-    texts(certification, &known.headings, &mut used, &mut diagnostics);
+    texts(certification, &known.headings, &mut used, diagnostics);
+    if diagnostics.are_enough() {
+        return;
+    }
+    let lengths = variables::lengths(certification);
     // The rest follows references, so it needs all of them to lead somewhere.
-    if !diagnostics
-        .iter()
-        .any(|found| found.code == Code::UnknownReference)
-    {
-        let lengths = variables::lengths(certification);
+    if !diagnostics.has(Code::UnknownReference) {
         for questions in certification.data[&Kind::Questions].values() {
             let values = variables::values(certification, &lengths, questions);
-            questions::check(&values, questions, &mut diagnostics);
+            questions::check(&values, questions, diagnostics);
         }
-        variables::check(certification, &lengths, &mut expressions, &mut diagnostics);
-        labs::check(certification, &lengths, &mut diagnostics);
-        practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
+        variables::check(certification, &lengths, &mut expressions, diagnostics);
+        resources::check(certification, diagnostics);
+        labs::check(certification, &lengths, diagnostics);
+        practice::check(certification, &lengths, &mut expressions, diagnostics);
         let ladder = order::ladder(certification);
-        let has_order = order::check(certification, &ladder, &mut diagnostics);
+        let has_order = order::check(certification, &ladder, diagnostics);
         let ladder = has_order.then_some(&ladder);
-        exams::check(certification, ladder, &mut diagnostics);
+        exams::check(certification, ladder, diagnostics);
     }
-    translations::check(certification, &known.headings, &mut used, &mut diagnostics);
-    content(certification, &used, &mut diagnostics);
-    syllabus(certification, &mut diagnostics);
-    diagnostics
+    let headings = &known.headings;
+    translations::check(certification, &lengths, headings, &mut used, diagnostics);
+    if let Some(limit) = lengths.work.problem() {
+        let manifest = &certification.manifest;
+        diagnostics.push(manifest.diagnostic(Code::TooComplex, "", &[&limit]));
+    }
+    content(certification, &used, diagnostics);
+    syllabus(certification, diagnostics);
 }
 
 /// Identifiers of the tables of a list.
@@ -142,7 +148,7 @@ fn document_rules(
     document: &Document,
     used: &mut BTreeSet<String>,
     expressions: &mut Expressions,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let certification = known.certification;
     let place = Place {
@@ -208,13 +214,17 @@ fn document_rules(
                     .expect("known kind of reference");
                 used.insert(text.to_string());
                 let inside = text.starts_with(&format!("{folder}/"));
-                let is_right = target != "asset" || folder::asset(text) == Asset::Image;
-                let found = inside && is_right && certification.has(text);
+                let found = inside && certification.has(text);
                 (found, format!("{folder}/…"))
             };
             if !found {
                 let arguments = [text, expected.as_str()];
                 diagnostics.push(document.diagnostic(Code::UnknownReference, pointer, &arguments));
+            } else if target == "asset" && folder::asset(text) != Asset::Image {
+                // It is there, but it is a video, a sound or some subtitles.
+                let arguments = [text, "assets/card.svg"].map(|path| format!("`{path}`"));
+                let arguments = arguments.each_ref().map(String::as_str);
+                diagnostics.push(document.diagnostic(Code::InvalidFormat, pointer, &arguments));
             }
         },
     );
@@ -224,7 +234,7 @@ fn duplicate_ids(
     document: &Document,
     pointer: &str,
     items: &[Value],
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut seen = BTreeSet::new();
     for (index, item) in items.iter().enumerate() {
@@ -256,7 +266,16 @@ fn markdown(
         // One in a file of data leads to somewhere of the page in which the application shows it.
         page.is_none_or(|page| place.headings.has(place.language, page, heading))
     };
-    text::check_markdown(text, |path| certification.has(path), has_heading)
+    let mut problems = text::check_markdown(text, |path| certification.has(path), has_heading);
+    // A whole file can still be without content. Any other text is there to be read.
+    if place.file.is_none() && problems.is_empty() && text::readable(text).is_empty() {
+        problems.push(TextProblem {
+            code: Code::NothingShown,
+            offset: 0,
+            detail: String::new(),
+        });
+    }
+    problems
 }
 
 /// Lessons and reference documents.
@@ -264,10 +283,10 @@ fn texts(
     certification: &Certification,
     headings: &Headings,
     used: &mut BTreeSet<String>,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     for (path, text) in all_texts(certification) {
-        if are_enough(diagnostics) {
+        if diagnostics.are_enough() {
             return;
         }
         let (language, file) = match folder::role(&path) {
@@ -291,6 +310,9 @@ fn texts(
         for problem in markdown(certification, text, place, used) {
             report(problem.code, problem.offset, &[&problem.detail]);
         }
+        if let Some(offset) = text.find('\0') {
+            report(Code::NullCharacter, offset, &[]);
+        }
         for (_, written) in text::placeholders(text) {
             let offset = written.as_ptr() as usize - text.as_ptr() as usize;
             report(Code::MisplacedVariable, offset, &[written]);
@@ -299,11 +321,7 @@ fn texts(
 }
 
 /// Files that nothing uses and certifications or blocks that offer nothing.
-fn content(
-    certification: &Certification,
-    used: &BTreeSet<String>,
-    diagnostics: &mut Vec<Diagnostic>,
-) {
+fn content(certification: &Certification, used: &BTreeSet<String>, diagnostics: &mut Diagnostics) {
     for path in &certification.files {
         let needs_use = match folder::role(path) {
             Role::Data(kind, _) => !kind.is_content() && kind != Kind::Exam,
@@ -336,7 +354,7 @@ fn content(
 }
 
 /// Points of the syllabus on which nothing works.
-fn syllabus(certification: &Certification, diagnostics: &mut Vec<Diagnostic>) {
+fn syllabus(certification: &Certification, diagnostics: &mut Diagnostics) {
     let mut covered = BTreeSet::new();
     for kind in Kind::ALL.into_iter().filter(|kind| kind.is_content()) {
         for document in certification.data[&kind].values() {
@@ -361,28 +379,18 @@ fn too_long(size: usize) -> Option<String> {
     (size > 2 * largest).then(|| format!("text <= {} MiB", (2 * largest) >> 20))
 }
 
-/// Whether something is the command of a step. Those of the checks do not say what is in the cloud.
-fn is_command(pointer: &str) -> bool {
-    let parts: Vec<_> = pointer.split('/').collect();
-    matches!(parts[..], ["", "prepare" | "solve", _, "run"])
-}
-
 /// What the texts of a document may refer to.
 #[derive(Default)]
 struct Scope<'a> {
     values: Values<'a>,
     parameters: BTreeSet<&'a str>,
     machines: BTreeSet<&'a str>,
-    resources: BTreeSet<&'a str>,
+    resources: Resources<'a>,
 }
 
 impl Scope<'_> {
-    /// Problem of a placeholder, if it has one.
-    fn problem(&self, placeholder: Placeholder) -> Option<Code> {
-        self.problem_with(placeholder, &self.resources)
-    }
-
-    fn problem_with(&self, placeholder: Placeholder, resources: &BTreeSet<&str>) -> Option<Code> {
+    /// Problem of a placeholder in a place of the document, if it has one.
+    fn problem(&self, placeholder: Placeholder, pointer: &str) -> Option<Code> {
         let (known, any) = match placeholder {
             Placeholder::Malformed => return Some(Code::MalformedVariable),
             Placeholder::Variable(name) => {
@@ -395,7 +403,7 @@ impl Scope<'_> {
             Placeholder::MachineAddress(name) | Placeholder::MachineHardware(name) => {
                 (self.machines.contains(name), !self.machines.is_empty())
             }
-            Placeholder::Resource(name) => (resources.contains(name), !resources.is_empty()),
+            Placeholder::Resource(name) => return self.resources.problem(name, pointer),
         };
         match (known, any) {
             (true, _) => None,
@@ -405,7 +413,7 @@ impl Scope<'_> {
     }
 
     /// Checks every text of a document. The title is shown before the values exist.
-    fn check(&self, name: &str, document: &Document, diagnostics: &mut Vec<Diagnostic>) {
+    fn check(&self, name: &str, document: &Document, diagnostics: &mut Diagnostics) {
         let nothing = Scope::default();
         structure::visit(
             structure::root(name),
@@ -414,15 +422,9 @@ impl Scope<'_> {
                 let Some(text) = value.as_str() else {
                     return;
                 };
-                // What is in the cloud is only known there.
-                let has_resources = pointer.contains("/properties/") || is_command(pointer);
-                let (scope, resources) = match pointer {
-                    "/title" => (&nothing, &nothing.resources),
-                    _ if has_resources => (self, &self.resources),
-                    _ => (self, &nothing.resources),
-                };
+                let scope = if pointer == "/title" { &nothing } else { self };
                 for (placeholder, written) in text::placeholders(text) {
-                    if let Some(code) = scope.problem_with(placeholder, resources) {
+                    if let Some(code) = scope.problem(placeholder, pointer) {
                         diagnostics.push(document.diagnostic(code, pointer, &[written]));
                     }
                 }

@@ -1,0 +1,18 @@
+description = 'A port with values that are numbers, but not whole ones written with digits.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '''
+[port]
+kind = "integer"
+minimum = 8000
+maximum = 8999'''
+replace = '''
+[port]
+kind = "choice"
+values = ["8e3", "80.5"]'''
+
+[[expected]]
+code = "not-a-number"
+file = "exercises/publish-service.toml"
+line = 31

@@ -1,0 +1,11 @@
+description = 'An option with only a sign that Markdown takes to draw a heading.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = '{ id = "one", text = "1" }'
+replace = '{ id = "one", text = "#" }'
+
+[[expected]]
+code = "nothing-shown"
+file = "questions/basics.toml"
+line = 17

@@ -157,6 +157,7 @@ Two groups used together cannot repeat the name of a variable. Lessons, exams, i
 
 - In a command, the value is inserted as it is. Quote it when it can contain spaces.
 - In a regular expression, the value is escaped, so it only matches itself. The expression has to be right with every value that it can have, also when the variable is inside brackets or says how many times something is repeated.
+- Where a whole number goes, as a `port`, a `uid` or a `gid`, every value has to be one inside its limits, written only with digits (`not-a-number`, `out-of-range`). In a `choice` or a `lookup`, without zeros in front. One of random `digits` can have them, and is compared as a number: `0123` is 123.
 - A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
 - In a text with Markdown, the value is plain text: what looks like Markdown in it is shown as it is.

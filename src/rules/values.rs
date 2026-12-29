@@ -484,23 +484,34 @@ pub fn check(
         }
         let range = structure::keyword(nodes, "x-range").and_then(Value::as_array);
         if let Some([lowest, highest]) = range.map(Vec::as_slice)
-            && text::single_variable(text).is_some()
+            && let Some(variable) = text::single_variable(text).and_then(|name| values.get(name))
         {
-            let problem = values.find(text, COMBINATIONS, &str::to_string, |value| {
-                match value.parse().ok().filter(|number: &f64| number.is_finite()) {
-                    None => Some((Code::NotANumber, text.to_string())),
-                    Some(number) => {
-                        let is_right =
-                            lowest.as_f64() <= Some(number) && Some(number) <= highest.as_f64();
-                        (!is_right).then(|| (Code::OutOfRange, format!("{lowest} - {highest}")))
-                    }
-                }
+            // Of what is written, a zero before a number is a mistake. Among random digits there can be one.
+            let is_written = matches!(variable["kind"].as_str(), Some("choice" | "lookup"));
+            let wrong = values.find(text, COMBINATIONS, &str::to_string, |value| {
+                let number = whole_number(value).filter(|_| !is_written || !has_zeros(value));
+                let is_inside = lowest.as_f64() <= number && number <= highest.as_f64();
+                (!is_inside).then_some(number)
             });
-            if let Some((code, detail)) = problem {
-                report(pointer, code, &detail);
+            match wrong {
+                None => {}
+                Some(None) => report(pointer, Code::NotANumber, text),
+                Some(_) => report(pointer, Code::OutOfRange, &format!("{lowest} - {highest}")),
             }
         }
     });
+}
+
+/// A number written only with digits, and its sign if it is negative.
+fn whole_number(text: &str) -> Option<f64> {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    let is_right = !digits.is_empty() && digits.bytes().all(|digit| digit.is_ascii_digit());
+    text.parse().ok().filter(|_| is_right)
+}
+
+/// Whether a whole number has zeros that do not count.
+fn has_zeros(number: &str) -> bool {
+    number != "0" && number.trim_start_matches('-').starts_with('0')
 }
 
 #[cfg(test)]

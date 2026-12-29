@@ -1,12 +1,13 @@
 //! Groups of variables, and where each variable can be used.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
 use super::Scope;
 use super::resources::{Exercises, Resources};
-use super::values::{self, Expressions, Values};
+use super::values::{self, Expressions, Values, Work};
 use crate::certification::{Certification, list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -23,14 +24,19 @@ const DEPTH_LIMIT: usize = 32;
 /// Variables that a document can use.
 const NAMES_LIMIT: usize = 1000;
 
-/// Bytes of the longest value of each variable, by group.
-pub type Lengths<'a> = BTreeMap<&'a str, BTreeMap<&'a str, usize>>;
+/// Bytes of the longest value of each variable, by group, and what has been used to try them.
+pub struct Lengths<'a> {
+    groups: BTreeMap<&'a str, BTreeMap<&'a str, usize>>,
+    pub work: Rc<Work>,
+}
 
 pub fn lengths(certification: &Certification) -> Lengths<'_> {
     let groups = certification.data[&Kind::Variables].iter();
-    groups
-        .map(|(id, group)| (id.as_str(), measure(&group.value).0))
-        .collect()
+    let groups = groups.map(|(id, group)| (id.as_str(), measure(&group.value).0));
+    Lengths {
+        groups: groups.collect(),
+        work: Rc::default(),
+    }
 }
 
 pub fn check<'a>(
@@ -100,11 +106,11 @@ pub fn values<'a>(
             if variables.len() >= NAMES_LIMIT {
                 break;
             }
-            let length = lengths[id].get(name.as_str()).copied();
+            let length = lengths.groups[id].get(name.as_str()).copied();
             variables.insert(name.as_str(), (variable, length.unwrap_or_default()));
         }
     }
-    Values::new(variables)
+    Values::new(variables, Rc::clone(&lengths.work))
 }
 
 /// The groups of variables of several documents.

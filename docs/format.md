@@ -57,6 +57,7 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | A text or a file, once its variables are replaced | Twice the size that its file can have |
 | The checks, once those of `checks/` are in the place of each `use` | 64 MiB |
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
+| What the validator writes to try the values of the variables | 1 GiB |
 | Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
 | Exercises that a practice or an exam draws | 200 |
 

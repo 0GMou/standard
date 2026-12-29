@@ -1,0 +1,23 @@
+description = 'A range whose variable passes through 127, which every computer keeps for itself.'
+base = "limits"
+
+[[changes]]
+file = "variables/values.toml"
+find = '[letter]'
+replace = '''
+[place]
+kind = "integer"
+minimum = 11
+maximum = 200
+
+[letter]'''
+
+[[changes]]
+file = "labs/two.toml"
+find = 'cidr = "{{var.office}}"'
+replace = 'cidr = "{{var.place}}.1.1.0/24"'
+
+[[expected]]
+code = "reserved-network"
+file = "labs/two.toml"
+line = 6

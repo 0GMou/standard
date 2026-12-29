@@ -5,7 +5,7 @@ use std::net::IpAddr;
 
 use serde_json::Value;
 
-use super::values::Values;
+use super::values::{MANY_COMBINATIONS, Values};
 use super::variables::{self, Lengths};
 use crate::certification::{Certification, list, strings};
 use crate::cloud;
@@ -172,16 +172,17 @@ fn ranges(lab: &Document, values: &Values, diagnostics: &mut Vec<Diagnostic>) {
         }
         let cidr = network["cidr"].as_str().unwrap_or_default();
         let connected = cards.iter().filter(|name| network["id"] == **name).count();
-        let problem = values.of(cidr, str::to_string).iter().find_map(|cidr| {
+        let problem = values.find(cidr, MANY_COMBINATIONS, &str::to_string, |cidr| {
+            let written = cidr.to_string();
             let Some(range) = Network::parse(cidr) else {
-                return Some((Code::InvalidNetwork, vec![cidr.clone()]));
+                return Some((Code::InvalidNetwork, vec![written]));
             };
             if range.is_reserved() {
-                return Some((Code::ReservedNetwork, vec![cidr.clone()]));
+                return Some((Code::ReservedNetwork, vec![written]));
             }
             let room = range.last_host();
             (room < connected.max(1) as u128).then(|| {
-                let arguments = vec![cidr.clone(), room.to_string(), connected.to_string()];
+                let arguments = vec![written, room.to_string(), connected.to_string()];
                 (Code::NoRoom, arguments)
             })
         });

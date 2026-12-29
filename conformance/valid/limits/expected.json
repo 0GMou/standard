@@ -86,6 +86,14 @@
               "retry-seconds": 0
             },
             {
+              "exists": true,
+              "kind": "file",
+              "machine": "one",
+              "matches": "^[^{{var.start}}-{{var.end}}]+$",
+              "path": "/tmp/file",
+              "retry-seconds": 0
+            },
+            {
               "kind": "port",
               "machine": "one",
               "open": false,
@@ -345,6 +353,57 @@
       "title": "Questions",
       "together": false,
       "variables": []
+    },
+    "values": {
+      "block": "all",
+      "covers": [],
+      "order": 0,
+      "questions": [
+        {
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "digits",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Write {{var.digits}}.",
+          "tolerance": 0,
+          "value": "{{var.digits}}"
+        },
+        {
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "composed",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Write 80{{var.digits}}.",
+          "tolerance": 0,
+          "value": "{{var.port}}"
+        },
+        {
+          "covers": [],
+          "grading": "all-or-nothing",
+          "id": "looked-up",
+          "kind": "number",
+          "penalty": 0,
+          "points": 1,
+          "revision": 1,
+          "scored": true,
+          "text": "Write {{var.amount}}.",
+          "tolerance": 0,
+          "value": "{{var.amount}}"
+        }
+      ],
+      "title": "Values",
+      "together": false,
+      "variables": [
+        "values"
+      ]
     }
   },
   "reference": {},
@@ -359,11 +418,28 @@
   "standard": "1.0",
   "variables": {
     "values": {
+      "amount": {
+        "from": "letter",
+        "kind": "lookup",
+        "values": {
+          "c": "0.5",
+          "d": 2,
+          "e": "none"
+        }
+      },
       "digits": {
         "characters": "digits",
         "distinct-from": [],
         "kind": "string",
         "length": 2
+      },
+      "end": {
+        "from": "start",
+        "kind": "lookup",
+        "values": {
+          "a": "c",
+          "m": "z"
+        }
       },
       "first": {
         "distinct-from": [
@@ -405,6 +481,14 @@
         "kind": "integer",
         "maximum": 4,
         "minimum": 1
+      },
+      "start": {
+        "distinct-from": [],
+        "kind": "choice",
+        "values": [
+          "a",
+          "m"
+        ]
       },
       "third": {
         "distinct-from": [

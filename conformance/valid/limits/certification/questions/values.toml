@@ -1,0 +1,21 @@
+block = "all"
+title = "Values"
+variables = ["values"]
+
+[[questions]]
+id = "digits"
+kind = "number"
+text = "Write {{var.digits}}."
+value = "{{var.digits}}"
+
+[[questions]]
+id = "composed"
+kind = "number"
+text = "Write 80{{var.digits}}."
+value = "{{var.port}}"
+
+[[questions]]
+id = "looked-up"
+kind = "number"
+text = "Write {{var.amount}}."
+value = "{{var.amount}}"

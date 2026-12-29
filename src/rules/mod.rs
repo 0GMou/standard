@@ -4,6 +4,7 @@ pub use labs::providers;
 #[cfg(test)]
 pub(crate) use questions::choices;
 
+mod domain;
 mod exams;
 mod labs;
 mod order;
@@ -67,6 +68,10 @@ pub fn check(certification: &Certification) -> Vec<Diagnostic> {
         resources::check(certification, &mut diagnostics);
         labs::check(certification, &lengths, &mut diagnostics);
         practice::check(certification, &lengths, &mut expressions, &mut diagnostics);
+        if let Some(limit) = lengths.work.problem() {
+            let manifest = &certification.manifest;
+            diagnostics.push(manifest.diagnostic(Code::TooComplex, "", &[&limit]));
+        }
         let ladder = order::ladder(certification);
         let has_order = order::check(certification, &ladder, &mut diagnostics);
         let ladder = has_order.then_some(&ladder);

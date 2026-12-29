@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::values::Values;
+use super::values::{COMBINATIONS, Values};
 use crate::certification::{list, strings};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::document::Document;
@@ -171,12 +171,15 @@ fn answers(question: &Value, report: &mut Report) {
     }
 }
 
-/// Whether a text is a variable that always has a number.
+/// Whether a text is a variable that always has a number. One that does not exist is told with the rest of
+/// the variables.
 fn is_number(values: &Values, text: &str) -> bool {
-    text::single_variable(text).is_some_and(|name| {
-        // One that does not exist is told with the rest of the variables.
-        values.get(name).is_none() || values.numbers(name).is_some()
-    })
+    let is_wrong = |value: &str| {
+        let number = value.parse().ok().filter(|number: &f64| number.is_finite());
+        number.is_none().then_some(())
+    };
+    let wrong = values.find(text, COMBINATIONS, &str::to_string, is_wrong);
+    text::single_variable(text).is_some() && wrong.is_none()
 }
 
 fn gaps(question: &Value, report: &mut Report) {

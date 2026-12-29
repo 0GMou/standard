@@ -108,7 +108,6 @@
     "regex": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 8192,
       "x-regex": true
     },
     "program": {

@@ -633,7 +633,8 @@ impl<'a> Ladder<'a> {
                 }
             }
         }
-        Ok(tried.into_iter().map(|slot| slot.amount).collect())
+        let most = tried.into_iter().map(|slot| slot.amount).collect();
+        self.patience.check().map(|()| most)
     }
 
     fn fill(&self, search: &Search, found: &mut Found, wanted: usize, closed: &mut Set) -> bool {
@@ -1066,6 +1067,31 @@ mod tests {
         assert_eq!(ladder.most(&[], &slots, Way::Practice), Err(limit));
         assert!(ladder.practices(&slots).is_err());
         assert_eq!(ladder.clashes(&[one], &|_| true).next(), Some(Err(limit)));
+    }
+
+    /// Once it is exceeded nothing else is looked for, so whoever asks has to know it.
+    #[test]
+    fn the_limit_of_all_is_never_exceeded_in_silence() {
+        let exercises = users();
+        for most in 0..300 {
+            let what = "states";
+            let new = || ladder(&exercises).with_limit(Limit { what, most });
+            for one in 0..new().ids.len() {
+                let (among, amount) = (vec![one], 1);
+                let slots = [Slot { among, amount }];
+                for way in [Way::Practice, Way::Whole, Way::Apart, Way::Shared] {
+                    let ladder = new();
+                    let has_told = ladder.most(&[], &slots, way).is_err();
+                    assert_eq!(has_told, !ladder.has_patience(), "{way:?} {one} {most}");
+                }
+                let ladder = new();
+                let has_told = ladder.practices(&slots).is_err();
+                assert_eq!(has_told, !ladder.has_patience(), "{one} {most}");
+                let ladder = new();
+                let has_told = ladder.clashes(&[one], &|_| true).any(|one| one.is_err());
+                assert_eq!(has_told, !ladder.has_patience(), "{one} {most}");
+            }
+        }
     }
 
     #[test]

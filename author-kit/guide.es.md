@@ -1080,7 +1080,7 @@ Descarga la [tabla de firmas](files/signatures.txt) y haz el [ejercicio](exercis
 
 ## Consejos
 
-- **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta.
+- **Comprueba el resultado, no el método.** Usa `procedure` solo si el examen real exige una herramienta concreta. No sirve en un ejercicio sobre la auditoría del sistema, como `auditd`, `auditpol` o borrar sus registros: es lo que mira la aplicación para saber qué programas se han usado.
 - **Un objetivo, una idea.** El alumno ve cuáles ha fallado. Con `advice` le dices además qué repasar cuando falla.
 - **Guarda tus notas en la propia certificación**, con claves que empiecen por `x-`, como `x-reviewed = "2027-01-15"`. La aplicación no las mira.
 - **Encadena los ejercicios** con `requires` cuando uno empieza donde acaba otro. Si uno borra lo que otros necesitan, decláralo con `undoes`. Para tener [prácticas distintas](#prácticas-que-cambian-cada-vez), únelos por estados.

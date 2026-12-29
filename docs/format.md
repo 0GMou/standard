@@ -531,7 +531,7 @@ A value that is only a parameter keeps its type: with `port = 80`, the check rec
 
 ### Record of the procedure
 
-An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords.
+An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords. It can record only the programs that are named there. If the learner has turned off or deleted what the record is made with, nobody knows what was used: the `procedure` check is not achieved, and the application must say why.
 
 Nothing records what is written in the console of a device (`os = "other"`) or of an empty machine. A `procedure` check there is an error (`unsupported-by-system`), and so is `tool-limits` when no machine of the lab, or of the labs of the exam, has a record. If only some have it, the limits are for those.
 

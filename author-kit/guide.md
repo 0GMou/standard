@@ -1080,7 +1080,7 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 
 ## Advice
 
-- **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.
+- **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool. It is not for an exercise about the audit of the system, such as `auditd`, `auditpol` or clearing its logs: that is what the application looks at to know which programs have been used.
 - **One objective, one idea.** The learner sees which ones failed. With `advice` you also tell them what to review when it fails.
 - **Keep your notes in the certification itself**, with keys that start with `x-`, such as `x-reviewed = "2027-01-15"`. The application does not look at them.
 - **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`. To have [different practices](#practices-that-change-each-time), link them by states.

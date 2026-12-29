@@ -42,18 +42,18 @@ impl Place {
         1 + inside.map(Place::len).sum::<usize>()
     }
 
-    /// The place to which a pointer leads, or the closest one that contains it, and whether it is that one.
-    fn find(&self, pointer: &str) -> (&Self, bool) {
+    /// The place to which a pointer leads, or the closest one that contains it.
+    fn find(&self, pointer: &str) -> &Self {
         let mut place = self;
         for part in pointer.split('/').skip(1) {
             let key = part.replace("~1", "/").replace("~0", "~");
             let item = || place.items.get(key.parse::<usize>().ok()?);
             match place.entries.get(&key).or_else(item) {
                 Some(inside) => place = inside,
-                None => return (place, false),
+                None => break,
             }
         }
-        (place, true)
+        place
     }
 }
 
@@ -83,14 +83,9 @@ impl Document {
         self.source.len()
     }
 
-    /// Whether something is written there.
-    pub fn has(&self, pointer: &str) -> bool {
-        self.source.find(pointer).1
-    }
-
     /// Position of a value, or of the closest one that contains it.
     pub fn position(&self, pointer: &str) -> (usize, usize) {
-        self.source.find(pointer).0.position
+        self.source.find(pointer).position
     }
 
     pub fn diagnostic(&self, code: Code, pointer: &str, arguments: &[&str]) -> Diagnostic {
@@ -217,7 +212,7 @@ mod tests {
             ("/b/c~1~01/1/d", (3, 16)),
             ("/e/0/0", (5, 1)),
         ] {
-            assert!(document.has(pointer), "{pointer}");
+            assert!(document.value.pointer(pointer).is_some(), "{pointer}");
             assert_eq!(document.position(pointer), position, "{pointer}");
         }
         for (pointer, position) in [
@@ -226,7 +221,7 @@ mod tests {
             ("/b/c~1~01/2", (3, 1)),
             ("/b/c~1~01/1/e/f", (3, 14)),
         ] {
-            assert!(!document.has(pointer), "{pointer}");
+            assert!(document.value.pointer(pointer).is_none(), "{pointer}");
             assert_eq!(document.position(pointer), position, "{pointer}");
         }
     }

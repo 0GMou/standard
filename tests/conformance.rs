@@ -460,6 +460,34 @@ fn what_is_too_much_is_rejected_soon() {
         fs::write(shared.join(format!("exams/exam-{exam}.toml")), text).unwrap();
     }
     assert!(!check(&shared).diagnostics.iter().any(Diagnostic::is_error));
+
+    // Each of these translates one title of a set with a thousand questions.
+    let languages = new("languages");
+    let question = |n| {
+        format!(
+            "[[questions]]\nid = \"q{n}\"\nkind = \"text\"\ntext = \"Write {n}.\"\naccepted = [\"{n}\"]\n"
+        )
+    };
+    let questions: String = (0..1000).map(question).collect();
+    let set = format!("block = \"accounts\"\ntitle = \"Many\"\n{questions}");
+    fs::write(languages.join("questions/many.toml"), set).unwrap();
+    for language in ["a", "b", "c"]
+        .iter()
+        .flat_map(|one| ('a'..='z').map(move |two| format!("{one}{two}")))
+    {
+        let folder = languages
+            .join("translations")
+            .join(language)
+            .join("questions");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("many.toml"), "title = \"All\"\n[questions]\n").unwrap();
+    }
+    assert!(
+        !check(&languages)
+            .diagnostics
+            .iter()
+            .any(Diagnostic::is_error)
+    );
 }
 
 /// Nobody reads millions of problems, and an application would keep all of them in its memory.

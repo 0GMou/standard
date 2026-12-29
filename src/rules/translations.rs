@@ -70,7 +70,8 @@ pub fn check(
                 diagnostics.push(document.diagnostic(Code::TranslationMismatch, "", &[path]));
                 continue;
             };
-            let mut value = original.value.clone();
+            let own = named(&original.value, &document.value);
+            let mut value = own.clone();
             let root = structure::root(name);
             let mut fits = true;
             let mut mismatch = |code, pointer: &str, detail: &str| {
@@ -86,8 +87,9 @@ pub fn check(
                 let translated = |pointer: &str| structure::by_ids(&value, pointer);
                 for problem in structure::problems(name, &value) {
                     let pointer = translated(&problem.pointer);
-                    // The rest is of the original, which may already have its defaults.
-                    if document.has(&pointer) {
+                    // The rest is of the original, which already has its defaults and lacks some tables.
+                    let text = document.value.pointer(&pointer);
+                    if text.is_some_and(|text| !text.is_object()) {
                         let refs = problem.refs();
                         diagnostics.push(document.diagnostic(problem.code, &pointer, &refs));
                     }
@@ -100,7 +102,7 @@ pub fn check(
                 let values = variables::values(certification, lengths, original);
                 // Those of the original are already known.
                 let mut known = BTreeSet::new();
-                texts(&values, &original.value, &mut |code, pointer, _| {
+                texts(&values, &own, &mut |code, pointer, _| {
                     known.insert((code, pointer.to_string()));
                 });
                 texts(&values, &value, &mut |code, pointer, arguments| {
@@ -131,6 +133,24 @@ pub fn check(
             ));
         }
     }
+}
+
+/// What a translation is compared with: the original without the tables of its lists that the translation
+/// does not name. Many translations of a few texts would look at all the others again and again.
+fn named(original: &Value, translation: &Value) -> Value {
+    let entries = original.as_object().into_iter().flatten();
+    let entries = entries.map(|(key, value)| {
+        let is_named = |item: &&Value| match item["id"].as_str() {
+            Some(id) => translation[key].get(id).is_some(),
+            None => true,
+        };
+        let value = match value {
+            Value::Array(items) => items.iter().filter(is_named).cloned().collect(),
+            value => value.clone(),
+        };
+        (key.clone(), value)
+    });
+    entries.collect()
 }
 
 impl Certification {

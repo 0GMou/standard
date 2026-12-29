@@ -86,7 +86,7 @@
         "empty": { "description": "Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it.", "const": true },
         "cpus": { "description": "Virtual processors.", "$ref": "common.schema.json#/$defs/amount" },
         "memory-mib": { "description": "Memory.", "$ref": "common.schema.json#/$defs/amount" },
-        "disk-gib": { "description": "Largest size of the system disk.", "type": "integer", "minimum": 1, "maximum": 65536 },
+        "disk-gib": { "description": "Largest size of the system disk. If the one of the image is larger, the machine has that one.", "type": "integer", "minimum": 1, "maximum": 65536 },
         "extra-disks": {
           "description": "Additional empty disks. The name that the system gives to each one, such as `/dev/sdb`, can be another one after it restarts: tell them apart by their size.",
           "type": "array",

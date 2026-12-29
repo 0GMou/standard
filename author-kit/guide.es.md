@@ -433,6 +433,7 @@ checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://loc
 - **El dominio termina en `.test`.** El DNS de Windows Server 2025 no admite una zona que termine en `.example`: el dominio se crea sin ella, no se muestra ningún error y ninguna máquina puede unirse.
 - **El usuario del alumno y el administrador tienen la misma contraseña en todas las máquinas**, y la aplicación la muestra. Al crear el dominio, los de esa máquina pasan a ser sus usuarios.
 - **En una máquina que pertenece al dominio, el alumno entra con el usuario de la máquina.** En el escritorio, o escribiendo el usuario del dominio al conectarse desde un terminal, entra con el otro.
+- **`as-learner` sigue funcionando si el alumno cambia su contraseña**, pero entonces no llega a las carpetas compartidas de otras máquinas ni a lo que Windows cifra para ese usuario. No pidas las dos cosas en el mismo ejercicio.
 - **Cada adaptador se llama como su red**, por ejemplo `lan`.
 - **El escritorio necesita memoria.** Prueba el laboratorio con el mínimo que escribas, y cuenta cuánto suman todas las máquinas.
 
@@ -610,7 +611,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +624,7 @@ format = "qcow2"
 instructions = "Entra con tu cuenta y descarga el disco para máquinas virtuales."
 ```
 
-`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Conviene que `begin` empiece por dejar los permisos, como hace `disable`: así se sabe enseguida si el alumno ha puesto una contraseña que la aplicación no conoce. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
+`shell` explica cómo se habla con el equipo por su consola: qué aparece cuando espera una orden, qué se escribe antes que nada y cómo es un error. Conviene que `begin` empiece por dejar los permisos, como hace `disable`: así se sabe enseguida si el alumno ha puesto una contraseña que la aplicación no conoce. Después, que apague lo que el equipo pueda estar escribiendo por su cuenta, como hace `undebug all`, porque se mezcla con las respuestas. No lo hagas con una orden que se quede en la configuración, como `no logging console`. `notice` es para lo que parece un error y solo avisa de algo. Los pasos y las comprobaciones son órdenes, como `run = "show vlan brief"`. `save` guarda la configuración antes de apagar el equipo.
 
 Algunos equipos no tienen lo que UEFI necesita para arrancar, como el CHR de MikroTik. Su imagen lleva entonces `firmware = "bios"`. Si no lo sabes, prueba el disco: con el que no es, la consola no dice nada.
 
@@ -645,7 +646,7 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]

@@ -433,6 +433,7 @@ checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://loc
 - **The domain ends in `.test`.** The DNS of Windows Server 2025 does not admit a zone that ends in `.example`: the domain is created without it, no error is shown, and no machine can join it.
 - **The user of the learner and the administrator have the same password in all the machines**, and the application shows it. When the domain is created, those of that machine become its users.
 - **In a machine that belongs to the domain, the learner enters with the user of the machine.** With the desktop, or writing the user of the domain when connecting from a terminal, they enter with the other one.
+- **`as-learner` goes on working if the learner changes their password**, but then it does not reach the shared folders of other machines nor what Windows encrypts for that user. Do not ask for both things in the same exercise.
 - **Each adapter is named after its network**, as `lan`.
 - **The desktop needs memory.** Try the lab with the minimum that you write, and count how much all the machines add up to.
 
@@ -610,7 +611,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +624,7 @@ format = "qcow2"
 instructions = "Sign in and download the disk for virtual machines."
 ```
 
-`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `begin` should start by giving up the permissions, as `disable` does: this way it is known at once whether the learner has set a password that the application does not know. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `begin` should start by giving up the permissions, as `disable` does: this way it is known at once whether the learner has set a password that the application does not know. Then turn off what the device can be writing by itself, as `undebug all` does, because it gets mixed with the answers. Do not do it with a command that stays in the configuration, such as `no logging console`. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
 
 Some devices do not have what UEFI needs to start, such as the CHR of MikroTik. Then their image also has `firmware = "bios"`. If you do not know, try the disk: without the right one, the console says nothing.
 
@@ -645,7 +646,7 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]

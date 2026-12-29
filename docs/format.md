@@ -325,7 +325,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'                          # it waits for a command
-begin = ["disable", "enable", "terminal length 0"]   # before any other command
+begin = ["disable", "enable", "undebug all", "terminal length 0"]   # before any other command
 error = '^% '                               # the command was wrong
 notice = '^% (Use|Warning)'                 # it looks like an error, and only warns of something
 answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
@@ -336,7 +336,8 @@ saved-configuration = "show startup-config" # what it would have if it was turne
 
 - The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
 - What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
-- `begin` starts wherever the learner has left the console. Give up the permissions before asking for them, as `disable` does here. Otherwise, a password that the learner has changed is not asked for until the device starts again, and only then is it known that nobody else can enter.
+- Before `begin`, the application ends the sessions that the learner has left open in the console, such as one with another device, and enters again if it is asked for a user or a password. Give up the permissions before asking for them, as `disable` does here. Otherwise, a password that the learner has changed is not asked for until the device starts again, and only then is it known that nobody else can enter.
+- What a device writes by itself gets mixed with its answers. Turn off in `begin` what the learner can have left on, as `undebug all` does here, and never with a command that stays in the configuration.
 - A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
 - Only `run` works in the steps, and only `command` in the checks.
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
@@ -408,6 +409,8 @@ An image of a provider can have a larger disk than the one that a machine asks f
 The path of a step or of a check is always whole. In Linux it starts with `/`. In Windows, with a drive, as `C:\Windows`, with another computer, as `\\server\folder`, or with a variable of the system, as `%ProgramData%\site`. It can also start with a variable of the certification.
 
 The administrator always writes a `file`, and the folders that are missing in its path. With `as-learner`, the file then belongs to the learner, unless `owner` says someone else.
+
+In Windows, if the learner has changed their password, what runs with `as-learner` may be left without what needs it: other computers of the network and what the system encrypts for them.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 

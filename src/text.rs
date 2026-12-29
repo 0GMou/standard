@@ -327,8 +327,10 @@ impl Mention {
     /// the files of a text without reading its Markdown would not find it.
     fn disguised_path(&self, text: &str) -> Option<&str> {
         let is_external = !self.is_shown && is_external(&self.target);
-        let path = Some(without_part(&self.target));
-        let path = path.filter(|_| !is_external)?;
+        if is_external {
+            return None;
+        }
+        let path = without_part(&self.target);
         let written = &text[self.written.clone()];
         // It can also be in the description. In a quote, the next line starts with its sign.
         let is_target = |at: &usize| {

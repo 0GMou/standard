@@ -1,0 +1,23 @@
+description = 'Two variables as options that can have the same value, because nothing says that they are different.'
+
+[[changes]]
+file = "variables/people.toml"
+find = '[number]'
+replace = '''
+[guest-team]
+kind = "choice"
+values = ["support", "visitors"]
+
+[number]'''
+
+[[changes]]
+file = "questions/basics.toml"
+find = '{ id = "one", text = "1" }'
+replace = '''
+{ id = "one", text = "{{var.team}}" },
+  { id = "other", text = "{{var.guest-team}}" }'''
+
+[[expected]]
+code = "duplicate-value"
+file = "questions/basics.toml"
+line = 18

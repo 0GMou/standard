@@ -1,0 +1,28 @@
+description = 'An answer of an objective that is only blank in the translation, with one value of its variable.'
+
+[[changes]]
+file = "variables/net.toml"
+find = '[server-ip]'
+replace = '''
+[ending]
+kind = "choice"
+values = ["", "something"]
+
+[server-ip]'''
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''"The desktop of {{var.team}}"'''
+replace = '''"The desktop{{var.ending}}"'''
+
+[[changes]]
+file = "translations/es/exercises/publish-service.toml"
+content = '''
+[objectives.client]
+accepted = ["{{machine.desktop.address}}", "{{var.ending}}"]
+'''
+
+[[expected]]
+code = "invalid-format"
+file = "translations/es/exercises/publish-service.toml"
+line = 2

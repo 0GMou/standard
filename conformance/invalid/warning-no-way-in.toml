@@ -1,0 +1,13 @@
+description = 'An exercise in a lab whose only machine is closed to the learner.'
+
+[[changes]]
+file = "labs/single.toml"
+find = 'disk-gib = 10'
+replace = '''
+disk-gib = 10
+learner-access = false'''
+
+[[expected]]
+code = "no-way-in"
+file = "exercises/create-user.toml"
+line = 3

@@ -1,0 +1,11 @@
+description = 'A path with a sign that Markdown reads and that is not in the name of the file.'
+
+[[changes]]
+file = "lessons/accounts.md"
+find = '![Diagram](assets/diagram.svg)'
+replace = '![Diagram](assets\/diagram.svg)'
+
+[[expected]]
+code = "invalid-link"
+file = "lessons/accounts.md"
+line = 9

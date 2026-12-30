@@ -12,10 +12,11 @@ runs:
     - name: Build the validator
       shell: bash
       working-directory: ${{ github.action_path }}
-      run: cargo build --release --locked
+      # Checking takes a moment, so a faster program would not make up for the time that it takes to make it.
+      run: cargo build --locked
     - name: Check
       shell: bash
       env:
         FOLDER: ${{ inputs.folder }}
-        VALIDATOR: ${{ github.action_path }}/target/release/validator
+        VALIDATOR: ${{ github.action_path }}/target/debug/validator
       run: '"$VALIDATOR" check "$FOLDER"'

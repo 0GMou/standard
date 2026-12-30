@@ -1,0 +1,9 @@
+description = 'A folder of translations with only an image, whose name is not the tag of a language.'
+
+[[changes]]
+file = "translations/spanish/assets/card.svg"
+content = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+
+[[expected]]
+code = "translation-mismatch"
+file = "translations/spanish"

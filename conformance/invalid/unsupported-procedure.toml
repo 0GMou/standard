@@ -1,0 +1,19 @@
+description = 'What the learner writes in the console of a network device is not recorded.'
+
+[[changes]]
+file = "exercises/publish-service.toml"
+find = '''
+kind = "command"
+machine = "router"
+run = "show routes"
+exit-code = 0
+output-contains = "{{var.lan}}"'''
+replace = '''
+kind = "procedure"
+machine = "router"
+used = [{ program = "show" }]'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/publish-service.toml"
+line = 43

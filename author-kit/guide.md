@@ -338,7 +338,7 @@ online-activation = true
 ```
 
 - **There is no file with answers.** `editions` has those with which your exercises work, written as the ISO has them. The first one that the ISO of the learner has is installed. The word `Evaluation` is not needed: the complete one and the one to evaluate it are the same for the exercises. To see those that it has, open the ISO in Windows and run `Get-WindowsImage -ImagePath D:\sources\install.wim`, with its letter.
-- **`language` is the one of the ISO**, because each language has its own.
+- **`language` is the one of the ISO**, because each language has its own. Each one names its editions in its own way: the Spanish one says `(experiencia de escritorio)`.
 - **The license is up to each learner.** The application asks for no key and does not activate anything. Link only to the official page, and do not upload the ISO anywhere.
 - **Several editions are several images**, with the same ISO: one with desktop, another without it, another with the client.
 
@@ -433,6 +433,7 @@ checks = [{ kind = "command", machine = "dc1", run = "[adsi]::Exists('LDAP://loc
 - **The domain ends in `.test`.** The DNS of Windows Server 2025 does not admit a zone that ends in `.example`: the domain is created without it, no error is shown, and no machine can join it.
 - **The user of the learner and the administrator have the same password in all the machines**, and the application shows it. When the domain is created, those of that machine become its users.
 - **In a machine that belongs to the domain, the learner enters with the user of the machine.** With the desktop, or writing the user of the domain when connecting from a terminal, they enter with the other one.
+- **`as-learner` goes on working if the learner changes their password**, but then it does not reach the shared folders of other machines nor what Windows encrypts for that user. Do not ask for both things in the same exercise.
 - **Each adapter is named after its network**, as `lan`.
 - **The desktop needs memory.** Try the lab with the minimum that you write, and count how much all the machines add up to.
 
@@ -610,7 +611,7 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^% '
 save = ["write memory"]
 
@@ -623,7 +624,7 @@ format = "qcow2"
 instructions = "Sign in and download the disk for virtual machines."
 ```
 
-`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `begin` should start by giving up the permissions, as `disable` does: this way it is known at once whether the learner has set a password that the application does not know. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
+`shell` explains how to talk with the device in its console: what appears when it waits for a command, what is written before anything else and what an error looks like. `begin` should start by giving up the permissions, as `disable` does: this way it is known at once whether the learner has set a password that the application does not know. Then turn off what the device can be writing by itself, as `undebug all` does, because it gets mixed with the answers. Do not do it with a command that stays in the configuration, such as `no logging console`. `notice` is for what looks like one and only warns of something. The steps and the checks are commands, as `run = "show vlan brief"`. `save` keeps the configuration before the device is turned off.
 
 Some devices do not have what UEFI needs to start, such as the CHR of MikroTik. Then their image also has `firmware = "bios"`. If you do not know, try the disk: without the right one, the console says nothing.
 
@@ -645,12 +646,13 @@ architecture = "x86-64"
 
 [shell]
 prompt = '^[\w.-]+(\([\w./-]+\))?[>#] ?$'
-begin = ["disable", "enable", "terminal length 0"]
+begin = ["disable", "enable", "undebug all", "terminal length 0"]
 error = '^%( |[A-Z][a-z])'
 notice = '^% ?(Use |Warning|Generating |Applying |Access VLAN does not exist|Only classful)'
 answers = [{ when = '\[yes/no\]: ?$', write = "no" }]
 save = ["write memory"]
 configuration = "show running-config"
+saved-configuration = "show startup-config"
 
 [[sources]]
 kind = "simulator"
@@ -661,8 +663,9 @@ node = "iol-xe"
 - `node` is `iol-xe` for a router and `ioll2-xe` for a switch. Every other device of CML has its own name, in its list of node definitions.
 - All the machines of the lab have to be in CML. A computer can be `alpine`, with its own `shell`.
 - To go back, only what `configuration` writes is kept. Put `vtp mode transparent` in the `prepare` of each switch, so that its VLANs are there.
-- Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack.
+- Use a network with `kind = "link"` between two devices: it is a cable, as in a real rack, so it joins two and no more.
 - The names of the cards are those of the device: the first one of `iol-xe` is `Ethernet0/0`.
+- Nobody records what is written in a device. Check what it has with `command`, because there is no `procedure` for it, nor `tool-limits` if the lab only has devices.
 
 ### Practices that change each time
 
@@ -925,7 +928,7 @@ checks = [
 ]
 ```
 
-When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
+When it is checked, `web1` and `web2` go back to how the exercise gave them, the steps of `apply` run and the result is checked. So it is known that the automation does it, and not that the learner did it by hand. Then the learner gets everything back as they left it. In a container or in a cloud, only `web1` and `web2` go back, and what `apply` does in the others stays. What the learner writes has to be in a machine that is not in `clean`. The `prepare` steps of the scenario leave first what the automation needs: here, Ansible in `control` and its SSH key in the other two.
 
 ### Answering with what is found
 
@@ -1077,7 +1080,7 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 
 ## Advice
 
-- **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool.
+- **Check the result, not the method.** Use `procedure` only if the real exam requires a specific tool. It is not for an exercise about the audit of the system, such as `auditd`, `auditpol` or clearing its logs: that is what the application looks at to know which programs have been used.
 - **One objective, one idea.** The learner sees which ones failed. With `advice` you also tell them what to review when it fails.
 - **Keep your notes in the certification itself**, with keys that start with `x-`, such as `x-reviewed = "2027-01-15"`. The application does not look at them.
 - **Link the exercises** with `requires` when one starts where another ends. If one deletes what others need, declare it with `undoes`. To have [different practices](#practices-that-change-each-time), link them by states.
@@ -1090,7 +1093,7 @@ Download the [table of signatures](files/signatures.txt) and do the [exercise](e
 
 ## Translate it
 
-Repeat the path of the file inside `translations/<language>/` and write only the texts. What is missing is shown in the original language. `validator check` says how many are left.
+Repeat the path of the file inside `translations/<language>/` and write only the texts. What is missing is shown in the original language. `validator check` says how many are left. The name of an image is not counted, because it is usually the same: translate it only if it says more than the system, such as `Debian 13 without a network`.
 
 ## Publish it
 

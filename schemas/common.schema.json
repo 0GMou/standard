@@ -7,6 +7,11 @@
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "x-example": "web-server-2",
       "maxLength": 64
     },
+    "device": {
+      "description": "Names that Windows keeps for its devices, so no file can have them there.",
+      "type": "string",
+      "pattern": "^(con|prn|aux|nul|(com|lpt)[0-9])$", "x-example": "con"
+    },
     "hostId": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "x-example": "web-server-2",
@@ -100,6 +105,11 @@
         }
       }
     },
+    "regex": {
+      "type": "string",
+      "minLength": 1,
+      "x-regex": true
+    },
     "program": {
       "description": "Program name, without path or arguments.",
       "type": "string",
@@ -113,9 +123,7 @@
         "program": { "$ref": "#/$defs/program" },
         "arguments": {
           "description": "Regular expression that the arguments, joined by spaces, must contain a match for.",
-          "type": "string",
-          "minLength": 1,
-          "x-regex": true
+          "$ref": "#/$defs/regex"
         }
       }
     },
@@ -174,10 +182,10 @@
           "maximum": 10080
         },
         "checklist": {
-          "description": "Points that the learner reviews.",
+          "description": "Points that the learner reviews, of one line each.",
           "type": "array",
           "minItems": 1,
-          "x-text": "plain",
+          "x-text": "markdown",
           "items": { "type": "string", "minLength": 1 }
         }
       }
@@ -229,7 +237,7 @@
         "script": { "description": "Script to run, inside scripts/.", "type": "string", "x-ref": "script" },
         "file": { "description": "File to copy to the machine, inside files/.", "type": "string", "x-ref": "file" },
         "to": { "description": "Full destination path of `file`.", "type": "string", "minLength": 1 },
-        "owner": { "description": "Owner of the copied file.", "x-os": "linux", "type": "string", "minLength": 1 },
+        "owner": { "description": "Owner of the copied file. Without it, it is the administrator, or the learner with `as-learner`.", "x-os": "linux", "type": "string", "minLength": 1 },
         "mode": { "description": "Permissions of the copied file, in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$", "x-example": "0640" },
         "substitute": { "description": "Replace the variables inside the copied file.", "type": "boolean" },
         "resource": { "description": "Type of a resource to make in the account of the learner, as the provider calls it. It has to be in `cloud.resources` of the lab.", "type": "string", "minLength": 1 },
@@ -297,7 +305,7 @@
     },
     "checkFile": {
       "title": "Check `file`",
-      "description": "A file, directory or link. Every declared property must match.",
+      "description": "A file, directory or link. Every declared property must match. The `type` and the `target` of a link are its own, and its owner, its permissions and its content are those of what it leads to.",
       "type": "object",
       "required": ["path"],
       "additionalProperties": false,
@@ -305,16 +313,30 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "path": { "description": "Full path.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "type": { "description": "What the path must be.", "enum": ["file", "directory", "link"] },
-        "target": { "description": "Path that the link points to.", "type": "string", "minLength": 1 },
+        "target": { "description": "Path that the link points to. Only of a link.", "type": "string", "minLength": 1 },
         "owner": { "description": "Owner user.", "x-os": "linux", "type": "string", "minLength": 1 },
         "group": { "description": "Owner group.", "x-os": "linux", "type": "string", "minLength": 1 },
         "mode": { "description": "Permissions in octal.", "x-os": "linux", "type": "string", "pattern": "^[0-7]{3,4}$", "x-example": "0640" },
-        "contains": { "description": "Text that must appear in the file.", "type": "string", "minLength": 1 },
-        "matches": { "description": "Regular expression that must match somewhere in the file.", "type": "string", "minLength": 1, "x-regex": true },
+        "contains": { "description": "Text that must appear in the file. A directory has none.", "type": "string", "minLength": 1 },
+        "matches": { "description": "Regular expression that must match somewhere in the file. A directory has none.", "$ref": "#/$defs/regex" },
         "retry-seconds": { "$ref": "#/$defs/retry" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+          "then": { "properties": { "type": false, "target": false, "owner": false, "group": false, "mode": false, "contains": false, "matches": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "file" } } },
+          "then": { "properties": { "target": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "directory" } } },
+          "then": { "properties": { "target": false, "contains": false, "matches": false } }
+        }
+      ]
     },
     "checkUser": {
       "title": "Check `user`",
@@ -326,7 +348,7 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "name": { "description": "User name.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "uid": { "description": "Numeric id.", "x-os": "linux", "$ref": "#/$defs/integerOrTemplate" },
         "group": { "description": "Primary group.", "x-os": "linux", "type": "string", "minLength": 1 },
         "groups": {
@@ -338,7 +360,9 @@
         "home": { "description": "Home directory.", "x-os": "linux", "type": "string", "minLength": 1 },
         "shell": { "description": "Login shell.", "x-os": "linux", "type": "string", "minLength": 1 },
         "password": { "description": "Password with which the user enters. A locked account does not have it.", "x-os": "linux", "type": "string", "minLength": 1 }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "uid": false, "group": false, "groups": false, "home": false, "shell": false, "password": false } }
     },
     "checkGroup": {
       "title": "Check `group`",
@@ -350,9 +374,11 @@
         "kind": true,
         "machine": { "$ref": "#/$defs/machine" },
         "name": { "description": "Group name.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "gid": { "description": "Numeric id.", "x-os": "linux", "$ref": "#/$defs/integerOrTemplate" }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "gid": false } }
     },
     "checkService": {
       "title": "Check `service`",
@@ -397,10 +423,10 @@
         "machine": { "$ref": "#/$defs/machine" },
         "run": { "description": "Command for the shell of the machine.", "type": "string", "minLength": 1 },
         "as-learner": { "$ref": "#/$defs/asLearner" },
-        "exit-code": { "description": "Expected exit code.", "type": "integer", "minimum": -2147483648, "maximum": 4294967295, "default": 0 },
+        "exit-code": { "description": "Expected exit code. A program ended by a signal gives 128 plus its number, as in a shell. In Windows, a code is the same with and without its sign.", "type": "integer", "minimum": -2147483648, "maximum": 4294967295, "default": 0 },
         "output-equals": { "description": "Exact standard output, ignoring space at both ends.", "type": "string" },
         "output-contains": { "description": "Text that must appear in the standard output.", "type": "string", "minLength": 1 },
-        "output-matches": { "description": "Regular expression that must match somewhere in the standard output.", "type": "string", "minLength": 1, "x-regex": true },
+        "output-matches": { "description": "Regular expression that must match somewhere in the standard output.", "$ref": "#/$defs/regex" },
         "timeout-seconds": { "$ref": "#/$defs/timeout" },
         "retry-seconds": { "$ref": "#/$defs/retry" }
       }
@@ -454,15 +480,17 @@
         "kind": true,
         "resource": { "description": "Type of resource, as the provider calls it. With `aws`, the one of CloudFormation, such as `AWS::EC2::VPC`.", "type": "string", "minLength": 1 },
         "name": { "description": "Name of the resource. With `aws`, its identifier, its tag `Name` or a property whose name ends in `Name`.", "type": "string", "minLength": 1 },
-        "exists": { "description": "`false` checks that it is absent.", "type": "boolean", "default": true },
+        "exists": { "description": "`false` checks that it is absent, so nothing else of it can be asked.", "type": "boolean", "default": true },
         "properties": {
           "description": "Properties that must have the given value, as the provider calls them. One inside another is written with a dot.",
           "type": "object",
-          "default": {},
           "additionalProperties": { "type": ["string", "integer", "boolean"] }
         },
         "retry-seconds": { "$ref": "#/$defs/retry" }
-      }
+      },
+      "if": { "required": ["exists"], "properties": { "exists": { "const": false } } },
+      "then": { "properties": { "properties": false } },
+      "else": { "properties": { "properties": { "default": {} } } }
     }
   }
 }

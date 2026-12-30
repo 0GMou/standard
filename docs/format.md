@@ -10,7 +10,7 @@ This document says what a certification means. The keys of each file are in the 
 - Each thing is defined once and reused by its id.
 - Nothing declares which parts of the application are needed. They follow from the content.
 - The keys that start with `x-` belong to the author and their tools, in any table with known keys. Applications ignore them, whatever they have.
-- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML.
+- Data is TOML 1.1 in UTF-8. Texts are CommonMark with tables, without HTML. Neither of them can have the character U+0000 (`null-character`).
 
 ## Folder
 
@@ -35,9 +35,10 @@ This document says what a certification means. The keys of each file are in the 
 
 Only `certification.toml` is mandatory, together with at least one lesson, question set or exercise. Any other file is an error.
 
-- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter.
+- The name of a data file, without extension, is its id: lower case letters, digits and single hyphens, starting with a letter, and up to 64 characters.
 - Names use lower case letters, digits, `-`, `_` and `.`, and avoid the names reserved by Windows. Links are not allowed, nor two names that only differ in their capitals. A path has up to 200 characters.
 - Text files have up to 1 MiB. Those in `assets/`, `scripts/` and `files/` have up to 50 MiB.
+- The TOML and Markdown files can end their lines as Windows does. An application reads each `\r\n` as `\n`, and does the same with a `sh` of `scripts/` before running it, because in Linux it would be part of the commands. A `\r` written as an escape stays, and the files of `files/` are copied as they are.
 - Paths inside the files start at the root of the certification: `assets/network.svg`.
 - Changing an id loses the learner's progress in that item.
 
@@ -57,8 +58,12 @@ Anyone can publish a certification, so there is a limit for everything that coul
 | A text or a file, once its variables are replaced | Twice the size that its file can have |
 | The checks, once those of `checks/` are in the place of each `use` | 64 MiB |
 | Different regular expressions, with the values of their variables | 20,000, and 16 MiB |
+| What the validator writes to try the values of the variables | 1 GiB |
 | Exercises of a certification, when some of them are [alternatives](#order) | 1,000 |
 | Exercises that a practice or an exam draws | 200 |
+| Exercises that a search tries to find what another one requires | 20,000 |
+| Exercises that a search tries to find those of a practice or an exam | 2,000 |
+| States that all those searches look at, together | 2,000,000,000 |
 
 An application that reads a certification without the validator must have limits too.
 
@@ -87,10 +92,12 @@ Three versions are independent: that of the application, that of the standard an
 Texts are Markdown where the reference says so, and plain text elsewhere.
 
 - HTML is an error. Applications must also neutralize it, and must show SVG files as images, never as part of the page.
+- What Markdown takes to draw something, such as `#`, `-` or `* * * * *`, is written between backticks to be read. A text of a TOML file of which nothing can be read is an error (`nothing-shown`), also a choice of a question that is only blank with some value of its variables.
 - Images come from `assets/`. What is between the brackets describes them to whoever does not see them, and the validator warns when it is missing.
 - A video or a sound is written as an image: `![Tour of the office](assets/tour.webm "assets/tour.vtt")`. What is between quotes are its subtitles, in WebVTT, and is optional. Applications must show a player, never start it by themselves, and offer the file when they cannot play it.
-- Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution or an explanation.
-- The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that is repeated is followed by `-1`, `-2` and so on. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
+- Links lead to `https://`, `http://`, a heading of the same page, as `#users-and-groups`, a lesson, as `lessons/<id>.md` or `lessons/<id>.md#users-and-groups`, or a set of questions, an exercise or an exam, as `exercises/<id>.toml`. A link to something of `files/` downloads it. An application must not give a file that no text links to, which can be part of a solution, nor during an exam one that is only linked from a lesson, a hint, a solution, an explanation or an `advice`. That of an `advice` is given with the result.
+- The path of a file of the certification is written as it is, without escaping any of its signs: `files/my_file.txt`, and not `files/my\_file.txt` (`invalid-link`). So an application can look for it without reading the Markdown.
+- The name of a heading comes from its text without format: in lower case, with `-` in place of each space, and without anything else that is not a letter, a digit, `-` or `_`. One that another heading of the page already has is followed by `-1`, `-2` and so on until it is free, so after `Step` and `Step`, a `Step 1` is `step-1-1`. In a translated page they are those of the translation. The validator warns about a link to one that does not exist (`unknown-heading`).
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, alone in its line, is a notice. An application that does not know it shows a normal quote.
 - In a TOML file, a text with several lines goes between `'''`, which leaves `\` as it is.
 
@@ -101,6 +108,7 @@ The certification is written in the language that `language` declares. `translat
 - A Markdown file is translated whole.
 - A TOML file contains only the translated texts, in the same place as in the original. A list of tables with `id` becomes a table whose keys are the ids. A list of texts is replaced whole.
 - A translated text must use the same variables as the original.
+- The `title` of an image is usually only the name of a system, so it can be left as it is and is not counted as missing. One that says more, such as `Debian 13 without a network`, can be translated as the rest.
 - A file of `assets/` or `files/` can have its own translation, such as `translations/es/assets/network.svg`. The texts keep the path of the original, and the learner receives the translated one. The machines always receive the original.
 
 ```toml
@@ -128,16 +136,16 @@ Each table of a file in `variables/` is a variable. The values of a group are ge
 - `network` gives a network that is part of `pool`. `address` gives an address of one of those networks, by position: in `10.1.2.0/24`, position 10 is `10.1.2.10`.
 - `text` composes others.
 - `lookup` gives the value that goes with that of a `choice`, such as the port of each service. It must have one for each possible value.
-- `distinct-from` prevents two variables of the group from having the same value. They need enough values for it (`impossible-range`).
+- `distinct-from` prevents two variables of the group from having the same value, whichever of them says it. They need enough values for it (`impossible-range`): two `network` with the same `pool`, for example, need one in which both fit. None can be different from itself.
 
 ### Where they are used
 
 | Written as | Becomes |
 | --- | --- |
 | `{{var.name}}` | The value of a variable |
-| `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none |
-| `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e` |
-| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps |
+| `{{machine.id.address}}` | The address of a machine in its first network that is not a `link`, or the one the environment gives it when it has none. If the environment gives it no card either, `127.0.0.1` |
+| `{{machine.id.mac}}` | The hardware address of its first card, as `02:1f:3c:00:5a:9e`, or `00:00:00:00:00:00` when it has none |
+| `{{resource.id}}` | What identifies a resource that a step makes in the cloud. Only in the `properties` and in the `run` of the steps that come after it |
 | `{{param.name}}` | A parameter, only in `checks/` |
 
 They are written without spaces. Any other text between `{{` and `}}` is left as it is, so the templates of other tools do not conflict. The replacement happens once: a value that contains `{{var.name}}` is not replaced again. To show that text literally, use a `choice` variable with it as its only value.
@@ -153,8 +161,12 @@ Two groups used together cannot repeat the name of a variable. Lessons, exams, i
 
 - In a command, the value is inserted as it is. Quote it when it can contain spaces.
 - In a regular expression, the value is escaped, so it only matches itself. The expression has to be right with every value that it can have, also when the variable is inside brackets or says how many times something is repeated.
+- Where a whole number goes, as a `port`, a `uid` or a `gid`, every value has to be one inside its limits, written only with digits (`not-a-number`, `out-of-range`). In a `choice` or a `lookup`, without zeros in front. One of random `digits` can have them, and is compared as a number: `0123` is 123.
 - A script does not change. It receives environment variables: `VAR_NAME`, `PARAM_NAME`, `MACHINE_ID_ADDRESS` and `MACHINE_ID_MAC`, in capital letters and with `_` instead of `-`.
 - A copied file changes only with `substitute = true`.
+- In a text with Markdown, the value is plain text: what looks like Markdown in it is shown as it is.
+
+An application can show a statement before its values exist, with a gap in the place of each one.
 
 ### Repeating a scenario
 
@@ -170,9 +182,15 @@ An application must save the generated values, together with the exact version o
 
 Networks are private to the lab. Only those with `internet = true` reach the internet. To do so, the application may add an interface with an address of its own to their machines, so these networks should not use 172.16.0.0/12. The range of a network has to be one with every value of its variables, have an address for each of its machines (`no-room`), and leave alone those that every computer keeps for itself, such as 127.0.0.0/8 or 169.254.0.0/16 (`reserved-network`). It can be one of the internet, to imitate a provider, but an application must not change with it how the computer of the learner reaches the real one. An `interface` without `address` receives one from the application.
 
-A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
+Two cards of a network cannot have the same `address` with any of the values (`duplicate-address`), so two variables with some position in common need `distinct-from`. The ranges of two networks can overlap, as those of two offices that never see each other. As it can also be a mistake, the validator warns of it, and of those that only overlap with some of the values (`shared-range`), unless it is less than once in a million times: `distinct-from` keeps apart two `network` with the same `prefix`. If a machine has a card in both, it needs separate routing tables to know through which one to go (`overlapping-networks`).
+
+A network with `kind = "link"` is only the cable between its machines: it has no range, and the application neither gives addresses nor prepares its cards. Use it when giving the addresses is part of the exercise, or between network devices. It has two ends, as any cable, so a third card in it is an error (`too-many-ends`). With only one card, it is a loose cable. The cards of a machine are in the order of its `interfaces`, and the application must keep it. Only whole computers can have one: neither containers nor the cloud can.
+
+With `learner-access = false`, the learner does not have the way into a machine, which is reached from another one. Every exercise needs a way in: that of some machine, the `console` of one, an empty machine or the account of a `cloud`. The validator warns when there is none (`no-way-in`).
 
 `pages` are the web pages that a machine serves, such as the one of a server that the learner configures or the panel of a tool. The application opens them in the browser of the learner by the same way in which they enter the machine, so they need `learner-access`, and the network of the lab stays private. The page is asked to the machine itself, in `127.0.0.1` and its `port`. An application must open them in an origin that shares neither data nor cookies with its own pages.
+
+Nobody enters a network device by the network, nor a Linux whose image has `initialization = "none"`. Their pages are asked from another machine of their network in which the learner does enter, in the `address` that the lab gives them. If there is none, the application must say so.
 
 ### Empty machines
 
@@ -203,6 +221,7 @@ Some labs need something that only the learner has, as the key of a subscription
 
 - Say which certification asks for it and what for, before asking for it, and do not make the lab without it.
 - Keep it in the key store of the system, never in a file, in a record or in the copies. If it is `secret`, it must hide it in everything that the steps write.
+- Take it without the spaces at its ends, and with at most 1024 bytes.
 - Give it only to the steps `run` and `script` of the labs that ask for it, and of their scenarios and exercises, as the environment variable `LEARNER_ID`, in capital letters and with `_` instead of `-`. It is never written in the text of a command, and the checks do not receive it.
 - Run `release` in the machines before deleting them, also when the lab could not be finished. If a step fails, the machines are deleted anyway, and the learner is told.
 
@@ -254,8 +273,10 @@ installation = { kickstart = "files/system.ks", disk-gib = 20 }
 In Windows there is no file to write, because only the edition changes. The application writes the rest. It installs the first edition of the list that the installer has, and never judges its license:
 
 ```toml
-installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "es-ES", disk-gib = 64 }
+installation = { editions = ["Windows Server 2025 Standard (Desktop Experience)"], language = "en-US", disk-gib = 64 }
 ```
+
+The name of an edition is that of the installer, which has its own in each `language`: in the one in Spanish, `Windows Server 2025 Standard (experiencia de escritorio)`. It is written with letters without accents, digits, spaces and `( ) . , -`.
 
 The application installs it once in a machine of its own, and the disk that results is the image of every lab. What it must do:
 
@@ -269,7 +290,7 @@ A lab can run in the environments that all its machines have in common. An appli
 
 An environment can need another processor than the rest, as a cloud that only has Arm machines. Then the source for it declares its own `architecture`, and the exercises have to work with both.
 
-A container is not a whole computer. It has no services, no extra disks and no record of the programs that the learner uses, so an exercise with any of them needs a disk. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay.
+A container is not a whole computer. It has no services, no extra disks, no `nested-virtualization` and no record of the programs that the learner uses, so an exercise with any of them needs a disk. The validator warns when the lab has no other environment (`needs-computer`), as it does with a `link` that only a container or a cloud could have. An application may also refuse to use containers in a mock exam. What runs in a container is lost when its lab is saved or goes back to a point: only its files stay. To check the `password` of a user, its image needs PAM, Perl or BusyBox, and almost all of them have one.
 
 The application needs a way into each machine. With `cloud-init` or `windows-unattend` it prepares its own user on the first start. With `none` it uses `credentials`, which must be the public ones of the image.
 
@@ -288,7 +309,8 @@ The application needs a way into each machine. With `cloud-init` or `windows-una
 - The adapters are named after their network: that of `lan` is called `lan`.
 - `run` is a command of Windows PowerShell, and `script` is one of its scripts. As in Linux, a `run` ends as its last order does, and the errors of the previous ones do not stop it. With `$ErrorActionPreference = 'Stop'` they do.
 - What needs a restart is a step with `restart = true`, as a new domain. The next step begins when the machine answers, but some services can still be starting.
-- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet.
+- `procedure` and `tool-limits` count both the programs and the cmdlets of PowerShell. An `alias` counts as its cmdlet. What PowerShell runs by itself to complete a name with the Tab key does not count.
+- A file that is checked can have any of the marks that Windows puts at the start of a text. Without one, it is read as UTF-8 or, if it is not, with the code page of the system, which is what `Set-Content` writes.
 - An evaluation ends one day. The application asks the system when, and tells the learner.
 - An evaluation of a client, such as Windows 11, has to be activated from the first day, or it turns
   itself off every hour. Windows does it alone if its machine has `internet`. A server has ten days.
@@ -303,22 +325,25 @@ credentials = { user = "admin", password = "admin" }
 
 [shell]
 prompt = '[>#] ?$'                          # it waits for a command
-begin = ["disable", "enable", "terminal length 0"]   # before any other command
+begin = ["disable", "enable", "undebug all", "terminal length 0"]   # before any other command
 error = '^% '                               # the command was wrong
 notice = '^% (Use|Warning)'                 # it looks like an error, and only warns of something
 answers = [{ when = '\[yes/no\]: $', write = "no" }]   # before it waits for a command
 save = ["write memory"]                     # what it has now is not lost when it is turned off
 configuration = "show running-config"       # all that it needs to be again as it is now
+saved-configuration = "show startup-config" # what it would have if it was turned off now
 ```
 
 - The application waits at most `start-seconds` for `prompt`, and answers with `credentials` if it is asked for a user or a password. If the learner changes them in an exercise, that exercise has to say it in its own `credentials`: the application tries all of them.
 - What a device asks in the middle of a command is accepted as it is proposed, with the key Enter.
-- `begin` starts wherever the learner has left the console. Give up the permissions before asking for them, as `disable` does here. Otherwise, a password that the learner has changed is not asked for until the device starts again, and only then is it known that nobody else can enter.
+- Before `begin`, the application ends the sessions that the learner has left open in the console, such as one with another device, and enters again if it is asked for a user or a password. Give up the permissions before asking for them, as `disable` does here. Otherwise, a password that the learner has changed is not asked for until the device starts again, and only then is it known that nobody else can enter.
+- What a device writes by itself gets mixed with its answers. Turn off in `begin` what the learner can have left on, as `undebug all` does here, and never with a command that stays in the configuration.
 - A step `run` writes each of its lines as a command, and waits for `prompt` after each one. A check `command` does the same: its output is everything written between the commands and the last `prompt`, and its exit code is 1 if a line of the output matches `error` and not `notice`, and 0 if none does.
-- Only `run` works in the steps, and only `command` and `procedure` in the checks.
+- Only `run` works in the steps, and only `command` in the checks.
 - Restarting a device, as with `reboot`, is cutting its power: what the learner has not saved is lost.
+- A device has no environment variables, so its steps do not receive those of the machines (`MACHINE_`) nor those of the learner (`LEARNER_`).
 - The application does not give addresses to its cards. `{{machine.id.address}}` is the one that it should have.
-- An image without `shell` can be in a lab, but no exercise can prepare or check it.
+- An image without `shell` can be in a lab, but no exercise can prepare it or check anything inside it. Another machine can reach it, with `port` and `from`.
 
 #### Simulators
 
@@ -334,12 +359,13 @@ node = "iol-xe"
 - All the machines of the lab have to be in the simulator, also the computers that go with the devices, and all of them are used through their console.
 - A simulator does not keep the memory of a device. To go back to a previous state, the application deletes what the device has and gives it the text that `configuration` wrote then. Only what is in that text comes back. In a Cisco switch, for example, the VLANs are in it with `vtp mode transparent`, and the keys of SSH never are.
 - Before saving a lab or keeping one of its states, the application runs `save`. A device without `save` keeps nothing on its own, so the application gives it back what `configuration` wrote each time it is turned off.
+- In a mock exam with `reboot`, what the learner has not saved has to be lost, and by then the application has already run `save`. That is why it asks for `saved-configuration` first, and starts the device with that text to grade it. Without `saved-configuration`, nothing is lost.
 - The simulator decides the memory and the processors of each device. Those of the lab only tell the application how much has to be free.
 - The free edition of `cml` turns on 5 devices at once, and 5 more computers. A lab for everyone has to fit in that.
 
 ### Cloud
 
-`cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing.
+`cloud` in a lab asks for an isolated space in the learner's own account. The application manages the keys. It must never give them to the certification, to its machines or to its scripts. It must show `permissions` before installing, in the language of the learner if they are translated.
 
 `resources` lists the types of resources that the exercises make. The application only lets the learner make those, and it deletes everything of those types that appears in the space. Whoever writes the certification must list everything that an exercise needs, and only types that can be listed and deleted.
 
@@ -359,7 +385,8 @@ properties = { CidrBlock = "10.20.30.0/24", VpcId = "{{resource.network}}" }
 ```
 
 - `resource` must be in `resources`. The application makes it with `properties` and calls it `name`, and with the same permissions that the learner has in the lab. With `aws`, it adds the tag `Name` if no property has that name.
-- `id` is unique in the scenario. `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise.
+- `{{resource.id}}` is what identifies that resource in the provider, whoever has made it: the application looks for one of its type with its `name`. This way it also works when the learner has done the previous exercise. So in the steps of a lab, of one of its scenarios and of all its exercises, the same `id` always has the same `resource` and `name` (`duplicate-id`).
+- A step can name what is made before it: by the lab, by its scenario, by another exercise of the scenario or by an earlier step of its own (`misplaced-variable`).
 - The types that manage keys or permissions, as `AWS::IAM::Role`, must be refused: with one of them, a certification could do anything in the account.
 - Going back to a previous state of a lab deletes everything in the space, and makes again what the exercise needs.
 
@@ -378,6 +405,12 @@ An image of a provider can have a larger disk than the one that a machine asks f
 ### Steps
 
 `prepare` and `solve` are lists of actions inside a machine: `run` a command, run a `script`, or copy a `file`. In a lab with `cloud`, they can also make a `resource`. They run in order, as administrator unless `as-learner` is true. With `restart`, the machine restarts after that step. If one ends with an exit code other than 0, the preparation has failed: the application must say so and not grade the exercise.
+
+The path of a step or of a check is always whole. In Linux it starts with `/`. In Windows, with a drive, as `C:\Windows`, with another computer, as `\\server\folder`, or with a variable of the system, as `%ProgramData%\site`. It can also start with a variable of the certification.
+
+The administrator always writes a `file`, and the folders that are missing in its path. With `as-learner`, the file then belongs to the learner, unless `owner` says someone else.
+
+In Windows, if the learner has changed their password, what runs with `as-learner` may be left without what needs it: other computers of the network and what the system encrypts for them.
 
 The steps run in this order: `prepare` of the lab, `prepare` of the scenario, and `prepare` of the exercise just before it begins.
 
@@ -420,6 +453,7 @@ timeout-seconds = 600
 - `apply` are steps that run before each check, once those machines are clean. One that fails is a result: no objective is achieved, and the learner sees what it said.
 - With `reboot = true`, the restart goes after `apply`.
 - After the check, the learner gets back every machine as they left it. Their sessions can end, so the application must tell them.
+- Where going back to a point stops what is running, as in a container or in a cloud, only the machines of `clean` go back. The others are not touched, so what `apply` does in them stays: it has to be possible to repeat it.
 
 They cannot be used with `console`, nor in a lab with `cloud`. `clean` and `apply` can be used one without the other.
 
@@ -431,7 +465,7 @@ The exercises of a scenario are linked by states, which are names that the autho
 - `requires`: what must be there when it begins. For each state that the learner has not reached in this scenario, the application runs the `prepare` and the `solve` of an exercise that gives it. That is why whoever gives a required state must have `solve` (`missing-solve`).
 - `undoes`: what it destroys. It goes after the exercises that give it and after every one that requires it.
 
-There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`).
+There must be an order that meets the three keys in every scenario (`dependency-cycle`), and a way of reaching each exercise (`no-path`). With many alternatives, a way can exist and take too long to find. The validator gives up at the [limits](#limits) and says `too-complex`, because an application would not find it either. A lower `order` in the exercises that must be chosen makes it sooner.
 
 Two exercises are **alternatives** when they give the same state, or when both require and undo the same one: they are two ways of taking the same step. An application never draws two together, and never solves one when the other is done. If the learner has already done one and wants the other, or wants one that needs something already undone, the application recreates the scenario with the same values.
 
@@ -469,6 +503,9 @@ An objective needs all its checks to pass. A check must not change the machine.
 
 - A check of the final state looks at how the machine is, without caring how the learner did it. It is every kind except `procedure`.
 - `procedure` looks at which programs were used. An objective can combine both.
+- A program ended by a signal has the exit code 128 plus its number, as in a shell: 137 when the signal is 9.
+- In a check `file` of a link, `type` and `target` are those of the link itself, and its owner, its permissions and its content are those of what it leads to.
+- With `exists = false`, a check says where to look and nothing else, because nothing more can be asked of what is absent. Only a link has `target`, and a directory has neither `contains` nor `matches`.
 - `reboot = true` restarts the machines before checking.
 - `retry-seconds` repeats a check that fails until it passes or the time ends.
 
@@ -494,11 +531,13 @@ A value that is only a parameter keeps its type: with `port = 80`, the check rec
 
 ### Record of the procedure
 
-An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords.
+An application may record the programs used in a lab only when the certification has a `procedure` check or `tool-limits`. It must tell the learner, keep the record on their computer and delete it with the lab, because it can contain passwords. It can record only the programs that are named there. What a session starts by itself when it opens, or a scheduled task, was not used by the learner. If the learner has turned off or deleted what the record is made with, nobody knows what was used: the `procedure` check is not achieved, and the application must say why.
+
+Nothing records what is written in the console of a device (`os = "other"`) or of an empty machine. A `procedure` check there is an error (`unsupported-by-system`), and so is `tool-limits` when no machine of the lab, or of the labs of the exam, has a record. If only some have it, the limits are for those.
 
 ### Regular expressions
 
-They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
+They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax) library, without references or look-around. They match anywhere in the text unless they use `^` or `$`. The last line break of the text does not count, and the lines of Windows are read as if they ended like those of Linux, without `\r`. The escaped characters of a value are ``\ . + * ? ( ) | [ ] { } ^ $ # & - ~``.
 
 ## Questions
 
@@ -517,12 +556,12 @@ They follow the syntax of the [regex](https://docs.rs/regex/latest/regex/#syntax
 - In `single`, a wrong option with `credit` gives that part of the points. It is for the questions that ask for the best answer among several that work.
 - In `single` and `multiple`, each option can have its own `explanation`, which is shown with the one of the question.
 - An `order` has three options or more. With two, whoever sees that the one shown is wrong already knows the answer.
-- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
+- Each gap is once in the text, which can be a sentence, a command or a whole file between code fences. It has to be in what is read: in an address, in the description of an image or in the name of a code block nobody could complete it (`misplaced-gap`). With `decoys` it is chosen from a list, and without them it is written. The translation of the text must have the same gaps.
 - The areas of a `hotspot` are always marked over the image, and can also be chosen with the keyboard by their `title`. If only one is right, only one can be chosen.
 - With `together = true`, an exam takes the whole set and shows it in its order. The set counts as one item for `count`, and cannot have a quota.
 - With `count`, each attempt of practice has that many questions of the set, picked at random. An application should prefer those that have been asked fewer times. An exam does not look at it, and it cannot go with `together`.
-- A right answer has something written, because a blank one is never right.
-- Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too.
+- A right answer has something written, because a blank one is never right. Neither it nor a choice can be left without anything by the values of the variables, in any language.
+- Whoever answers has to be able to tell the choices apart, so two that look the same are an error (`duplicate-value`): two options, two left sides, two areas by their `title`, or one of `decoys` and another choice. What is compared is what can be read, with its capitals: `**A**` and `A` are the same, and `-r` and `-R` are not. Several pairs can share their right side if it is written in the same way, and then it is only one choice. In a gap, `decoys` are compared with `accepted` as an answer is. A translation must meet this too. In `single`, `multiple` and `order`, neither can two options be the same with some of the values: with a `port` that can be 80, `{{var.port}}` cannot go with `80`. Two variables that can share a value need `distinct-from`. This is only looked at in options that are a single variable, or have none.
 
 ## Exams
 
@@ -569,7 +608,7 @@ How an answer is compared:
 - In `text` and `gaps`, the space at both ends does not count, several spaces together are one, and neither do capitals count, unless `case-sensitive` is true. Everything else does. A gap that is chosen from a list is compared in the same way.
 - In `match`, a pair is right when its choice is written as its `right`, so the pairs that share it can exchange theirs.
 - A `number` is written with digits, and can have a sign, decimals after a point or a comma, and an exponent, as `3e-1`. There is no separator of thousands. Anything else is a wrong answer. It is right when it is as far as `tolerance` from `value`, or less.
-- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits 10⁻¹⁵ more than its `tolerance`, or 10⁻¹⁵ × `value` if it is higher than 1, so 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
+- A computer does not keep the decimals exactly, so a difference as small as that does not make anything wrong: a `number` admits a little more than its `tolerance`: 10⁻¹⁵ × the largest of 1, `value`, `tolerance` and the answer, all of them without sign. So 4294967294 is never 4294967296. A score passes if it is below the mark by up to 10⁻⁹ of the scale, and a section, by up to 10⁻⁹ of its result.
 
 The [conformance cases](../conformance/README.md#the-score) have examples of all this.
 
@@ -606,13 +645,14 @@ A catalog is a folder that can be read over HTTPS, such as a public repository:
 | `index.json` | Generated with `validator index` |
 | `certifications/<id>/` | One certification per folder, named after its id |
 
-The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
+The index has everything an application must show before installing: card, version of the standard, machines, memory, disk, internet, downloads, licenses and cloud permissions, and their texts in each language to which they are translated. It also lists every file with its size and its SHA-256. The [reference](reference.md#indexjson) has its keys.
 
 - Its `standard` is only that of `catalog.toml`. What an application can read is decided by the one of each certification, so a catalog can have some for a new version without hiding the others.
+- Without `certifications/` it offers nothing, which is right only in a new one (`empty-catalog`). If its index has certifications, or the folder cannot be read, the validator does not write another index.
 - A later version can add keys to it. An application ignores those that it does not know, and those that start with `x-`.
 
 - To install, the application downloads the files of the index, relative to `folder`, and verifies them. If one does not match, it installs nothing.
-- What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions.
+- What the index says is only a promise of who wrote it. After downloading a certification, and before installing it, the application must check that what it showed is what the certification asks for: its machines, its internet, its licenses and its cloud permissions, also as they are translated.
 - An entry that an application cannot read does not leave the learner without the others.
 - A certification is identified by the address of its catalog and its id. Two catalogs can use the same id.
 

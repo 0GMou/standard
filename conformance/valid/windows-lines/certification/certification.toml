@@ -1,0 +1,12 @@
+standard = "1.0"
+id = "windows-lines"
+version = "1.0.0"
+language = "en"
+title = "Windows lines"
+description = "Its files have the line breaks of Windows."
+image = "assets/card.svg"
+license = "Apache-2.0"
+
+[[blocks]]
+id = "only"
+title = "Only block"

@@ -1,0 +1,9 @@
+description = 'A file name longer than what an id can be, so nothing could refer to it.'
+
+[[changes]]
+file = "labs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.toml"
+content = "x\n"
+
+[[expected]]
+code = "unexpected-file"
+file = "labs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.toml"

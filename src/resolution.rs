@@ -24,7 +24,8 @@ pub fn resolve(certification: &Certification, language: Option<&str>) -> Value {
             .and_then(|language| certification.translations.get(language))
             .and_then(|translation| translation.documents.get(&path));
         if let Some(translated) = translated {
-            translation::apply(structure::root(name), &mut value, &translated.value);
+            let root = structure::root(name);
+            translation::apply(root, &mut value, &translated.value, &mut |_, _, _| {});
         }
         if let Some(language) = language {
             move_files(certification, language, name, &mut value);

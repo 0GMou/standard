@@ -1,0 +1,29 @@
+description = 'The same IPv6 address in two machines, written in two ways.'
+
+[[changes]]
+file = "labs/office.toml"
+find = '''
+[[networks]]
+id = "cable"'''
+replace = '''
+[[networks]]
+id = "six"
+cidr = "fd00:44::/64"
+
+[[networks]]
+id = "cable"'''
+
+[[changes]]
+file = "labs/office.toml"
+find = '{ network = "outside", address = "192.168.50.10" }'
+replace = '{ network = "six", address = "fd00:44::10" }'
+
+[[changes]]
+file = "labs/office.toml"
+find = '{ network = "lan", address = "{{var.client-ip}}" }'
+replace = '{ network = "lan" }, { network = "six", address = "fd00:0044:0::0010" }'
+
+[[expected]]
+code = "duplicate-address"
+file = "labs/office.toml"
+line = 48

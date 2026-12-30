@@ -1,0 +1,11 @@
+description = 'The image of a question that asks to point at it has to be an image.'
+
+[[changes]]
+file = "questions/case.toml"
+find = 'image = "assets/diagram.svg"'
+replace = 'image = "assets/tour.vtt"'
+
+[[expected]]
+code = "invalid-format"
+file = "questions/case.toml"
+line = 40

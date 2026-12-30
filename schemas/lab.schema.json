@@ -21,7 +21,7 @@
         "additionalProperties": false,
         "properties": {
           "id": { "description": "Identifier used by the machines.", "$ref": "common.schema.json#/$defs/hostId" },
-          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
+          "kind": { "description": "`ip`: the application gives an address to each machine. `link`: only the cable, which joins two cards at most, and whoever uses the machines gives the addresses.", "enum": ["ip", "link"], "default": "ip" },
           "cidr": { "description": "Address range, such as `10.20.30.0/24` or a `network` variable. Mandatory with `ip`.", "type": "string", "minLength": 1 },
           "internet": { "description": "Whether its machines can reach the internet. Only with `ip`.", "type": "boolean" }
         },
@@ -49,6 +49,7 @@
           "description": "What the lab needs to manage, shown to the learner before installing.",
           "type": "array",
           "minItems": 1,
+          "x-text": "plain",
           "items": { "type": "string", "minLength": 1 }
         },
         "resources": {
@@ -63,7 +64,7 @@
     "prepare": { "description": "Steps that leave the lab ready for any scenario.", "$ref": "common.schema.json#/$defs/steps" },
     "keep-prepared": { "description": "Keep the machines as `prepare` leaves them, so that the next labs begin from there. For a preparation that takes long.", "type": "boolean", "default": false },
     "learner-data": {
-      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`.",
+      "description": "What the learner has to give before the lab is made. Each `run` and `script` of its steps, and of the steps of its scenarios and exercises, receives it as `LEARNER_ID`, except in a device, which has no environment variables.",
       "type": "array",
       "default": [],
       "uniqueItems": true,
@@ -80,14 +81,14 @@
       "dependentRequired": { "empty": ["interfaces"] },
       "additionalProperties": false,
       "properties": {
-        "id": { "description": "Identifier and host name.", "$ref": "common.schema.json#/$defs/hostId" },
+        "id": { "description": "Identifier and host name. It cannot be `localhost`, which is how every machine calls itself.", "$ref": "common.schema.json#/$defs/hostId", "not": { "const": "localhost" }, "x-example": "web-server-2" },
         "image": { "description": "File name in images/, without extension.", "$ref": "common.schema.json#/$defs/id", "x-ref": "image" },
         "empty": { "description": "Without anything installed. It takes the place of `image`: its disk is empty, and it starts by its networks. The application cannot enter in it.", "const": true },
         "cpus": { "description": "Virtual processors.", "$ref": "common.schema.json#/$defs/amount" },
         "memory-mib": { "description": "Memory.", "$ref": "common.schema.json#/$defs/amount" },
-        "disk-gib": { "description": "Largest size of the system disk.", "type": "integer", "minimum": 1, "maximum": 65536 },
+        "disk-gib": { "description": "Largest size of the system disk. If the one of the image is larger, the machine has that one.", "type": "integer", "minimum": 1, "maximum": 65536 },
         "extra-disks": {
-          "description": "Additional empty disks.",
+          "description": "Additional empty disks. The name that the system gives to each one, such as `/dev/sdb`, can be another one after it restarts: tell them apart by their size.",
           "type": "array",
           "maxItems": 100,
           "default": [],

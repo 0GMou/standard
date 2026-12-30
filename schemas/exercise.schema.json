@@ -78,7 +78,7 @@
       }
     },
     "clean": {
-      "description": "Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check.",
+      "description": "Machines that are checked as this exercise gave them and not as the learner left them, to see what `apply` does by itself. The learner gets them back after the check, in a container and in a cloud without the programs that they had running.",
       "type": "array",
       "uniqueItems": true,
       "default": [],
@@ -104,7 +104,7 @@
         "properties": {
           "id": { "description": "Identifier, unique in the exercise.", "$ref": "common.schema.json#/$defs/id" },
           "title": { "description": "What the learner sees as achieved or failed.", "$ref": "common.schema.json#/$defs/title" },
-          "advice": { "description": "What to review when it is not achieved. It is shown with the reasons, so it can be about the solution.", "$ref": "common.schema.json#/$defs/markdown" },
+          "advice": { "description": "What to review when it is not achieved. It is shown with the reasons, so it can be about the solution. A file that is only linked from here is given with the result, and not during an exam.", "$ref": "common.schema.json#/$defs/markdown" },
           "points": { "description": "Points when it is achieved.", "type": "number", "exclusiveMinimum": 0, "maximum": 1000000, "default": 1 },
           "checks": { "description": "Checks that must all pass.", "$ref": "common.schema.json#/$defs/checks" },
           "accepted": { "description": "What the learner has to find out and write in the application, compared as the answers of a `text` question. With `checks` too, both are needed.", "$ref": "common.schema.json#/$defs/accepted" },

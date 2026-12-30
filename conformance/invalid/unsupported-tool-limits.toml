@@ -1,0 +1,64 @@
+description = 'Limits for the programs of a lab that only has a network device.'
+
+[[changes]]
+file = "labs/cabinet.toml"
+content = '''
+title = "A cabinet"
+
+[[machines]]
+id = "router"
+image = "appliance"
+cpus = { minimum = 1, ideal = 1 }
+memory-mib = { minimum = 256, ideal = 256 }
+disk-gib = 1
+'''
+
+[[changes]]
+file = "scenarios/cabinet.toml"
+content = '''
+title = "The cabinet"
+lab = "cabinet"
+'''
+
+[[changes]]
+file = "exercises/name-router.toml"
+content = '''
+block = "network"
+title = "Name the router"
+scenario = "cabinet"
+statement = "Call it `gate`."
+
+[[tool-limits]]
+program = "reload"
+
+[[objectives]]
+id = "named"
+title = "It is called gate"
+checks = [{ kind = "command", run = "show name", output-contains = "gate" }]
+'''
+
+[[changes]]
+file = "exams/cabinet.toml"
+content = '''
+title = "The cabinet"
+duration-minutes = 10
+pass = { score = 50, official = false }
+
+[[tool-limits]]
+program = "reload"
+
+[[sections]]
+id = "practice"
+title = "Practice"
+exercises = ["name-router"]
+'''
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exercises/name-router.toml"
+line = 6
+
+[[expected]]
+code = "unsupported-by-system"
+file = "exams/cabinet.toml"
+line = 5

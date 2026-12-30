@@ -1,0 +1,11 @@
+description = 'A wrong choice that Markdown reads as a line, as it could be written in a file of cron.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'decoys = ["Logs"]'
+replace = 'decoys = ["* * * * *"]'
+
+[[expected]]
+code = "nothing-shown"
+file = "questions/basics.toml"
+line = 50

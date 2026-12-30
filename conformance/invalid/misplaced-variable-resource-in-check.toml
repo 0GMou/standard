@@ -1,0 +1,11 @@
+description = 'The identifier of a resource in a check, where nothing replaces it.'
+
+[[changes]]
+file = "exercises/create-network.toml"
+find = 'CidrBlock = "10.0.0.0/16"'
+replace = 'Parent = "{{resource.old}}"'
+
+[[expected]]
+code = "misplaced-variable"
+file = "exercises/create-network.toml"
+line = 9

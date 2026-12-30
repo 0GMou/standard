@@ -12,6 +12,7 @@ notice = '^% (Use|Warning)'
 answers = [{ when = '\[yes/no\]: $', write = "no" }]
 save = ["write memory"]
 configuration = "show running-config"
+saved-configuration = "show startup-config"
 
 [[sources]]
 kind = "disk"

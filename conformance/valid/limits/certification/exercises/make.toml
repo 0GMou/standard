@@ -13,6 +13,7 @@ title = "It is written"
 checks = [
   { kind = "file", machine = "one", path = "/tmp/file", matches = "^[0-9]{{{var.first}}}$" },
   { kind = "file", machine = "one", path = "/tmp/file", matches = "^[^b-{{var.letter}}]+$" },
+  { kind = "file", machine = "one", path = "/tmp/file", matches = "^[^{{var.start}}-{{var.end}}]+$" },
   { kind = "port", machine = "one", port = "{{var.port}}", open = false },
   { kind = "command", machine = "one", run = "exit 255", exit-code = 255 },
 ]

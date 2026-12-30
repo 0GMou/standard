@@ -1,0 +1,11 @@
+description = 'An id that no folder can have in Windows.'
+
+[[changes]]
+file = "certification.toml"
+find = 'id = "complete"'
+replace = 'id = "con"'
+
+[[expected]]
+code = "invalid-format"
+file = "certification.toml"
+line = 2

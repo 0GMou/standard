@@ -1,0 +1,28 @@
+description = 'Two options that are only the same in the translation, with one value of the variable.'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'text = "None"'
+replace = 'text = "None of {{var.team}}"'
+
+[[changes]]
+file = "questions/basics.toml"
+find = 'text = "`{{var.user}}`"'
+replace = 'text = "Sales"'
+
+[[changes]]
+file = "translations/es/questions/basics.toml"
+find = '''
+[questions.several.options.third]
+text = "Ninguna"'''
+replace = '''
+[questions.several.options.first]
+text = "sales"
+
+[questions.several.options.third]
+text = "{{var.team}}"'''
+
+[[expected]]
+code = "duplicate-value"
+file = "translations/es/questions/basics.toml"
+line = 10

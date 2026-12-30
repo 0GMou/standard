@@ -6,8 +6,8 @@
   "required": ["title", "os", "architecture", "sources"],
   "additionalProperties": false,
   "properties": {
-    "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120 },
-    "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` and `procedure` checks.", "enum": ["linux", "windows", "other"] },
+    "title": { "description": "Visible name.", "type": "string", "minLength": 1, "maxLength": 120, "x-text": "name" },
+    "os": { "description": "Family of the system. `other` covers network devices and anything else, and only admits `command` checks.", "enum": ["linux", "windows", "other"] },
     "architecture": { "description": "Processor architecture. A source can have another one.", "$ref": "#/$defs/architecture" },
     "cpu-level": { "description": "Lowest x86-64 processor level that can start it.", "enum": ["x86-64-v1", "x86-64-v2", "x86-64-v3", "x86-64-v4"] },
     "firmware": { "description": "How its disk starts. `bios` is for the systems that do not have what UEFI needs, as some network devices and old systems.", "enum": ["uefi", "bios"], "default": "uefi" },
@@ -32,10 +32,10 @@
       "required": ["prompt"],
       "additionalProperties": false,
       "properties": {
-        "prompt": { "description": "Regular expression of what it writes when it waits for a command, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
+        "prompt": { "description": "Regular expression of what it writes when it waits for a command, in its last line.", "$ref": "common.schema.json#/$defs/regex" },
         "begin": { "description": "Commands before the others each time that the application enters, such as the one that gives all the permissions.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
-        "error": { "description": "Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise.", "type": "string", "minLength": 1, "x-regex": true },
-        "notice": { "description": "Regular expression of the lines that look like `error` and only warn of something.", "type": "string", "minLength": 1, "x-regex": true },
+        "error": { "description": "Regular expression of what it writes when a command is wrong. Then its exit code is 1, and 0 otherwise.", "$ref": "common.schema.json#/$defs/regex" },
+        "notice": { "description": "Regular expression of the lines that look like `error` and only warn of something.", "$ref": "common.schema.json#/$defs/regex" },
         "answers": {
           "description": "What it can ask before it waits for a command, such as whether to follow an assistant in its first start.",
           "type": "array",
@@ -45,13 +45,14 @@
             "required": ["when", "write"],
             "additionalProperties": false,
             "properties": {
-              "when": { "description": "Regular expression of the question, in its last line.", "type": "string", "minLength": 1, "x-regex": true },
+              "when": { "description": "Regular expression of the question, in its last line.", "$ref": "common.schema.json#/$defs/regex" },
               "write": { "description": "What is answered. Empty is only the key Enter.", "type": "string" }
             }
           }
         },
         "save": { "description": "Commands that keep its configuration when it is turned off.", "type": "array", "default": [], "items": { "type": "string", "minLength": 1 } },
         "configuration": { "description": "Command that writes its whole configuration, as it would read it in its first start. A simulator needs it to go back to a previous state.", "type": "string", "minLength": 1 },
+        "saved-configuration": { "description": "Command that writes the configuration with which it would start now, which is what the learner has saved. A simulator needs it to know in a mock exam what would be lost by turning it off.", "type": "string", "minLength": 1 },
         "start-seconds": { "description": "Longest time that it takes to start.", "type": "integer", "minimum": 1, "maximum": 86400, "default": 600 }
       }
     },
@@ -154,7 +155,7 @@
           "additionalProperties": false,
           "properties": {
             "kickstart": { "description": "Answers for the installer of the systems of the Red Hat family, inside files/.", "type": "string", "x-ref": "file" },
-            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$", "x-example": "Windows Server 2025 Standard (Desktop Experience)" } },
+            "editions": { "description": "Editions of Windows with which the exercises work, as the installer calls them, such as `Windows Server 2025 Standard (Desktop Experience)`. The first one that it has is installed, whether it is complete or an evaluation. They are written with letters without accents, digits, spaces and `( ) . , -`. It needs `disk-gib`.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9 ().,-]+$", "x-example": "Windows Server 2025 Standard (Desktop Experience)" } },
             "language": { "description": "Language of that installer. `en-US` when it is omitted.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z]{4})?-[A-Z]{2}$", "x-example": "es-ES" },
             "disk-gib": { "description": "Size of the disk in which it is installed. A machine can have a larger one.", "type": "integer", "minimum": 1, "maximum": 2048, "default": 20 }
           }

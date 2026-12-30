@@ -1,0 +1,18 @@
+description = 'The identifier of a resource in a file that is copied to a machine.'
+
+[[changes]]
+file = "files/far.txt"
+content = "network = {{resource.far}}\n"
+
+[[changes]]
+file = "scenarios/bridge.toml"
+find = 'run = "echo {{resource.far}} > /etc/far"'
+replace = '''
+file = "files/far.txt"
+to = "/etc/far"
+substitute = true'''
+
+[[expected]]
+code = "misplaced-variable"
+file = "scenarios/bridge.toml"
+line = 11

@@ -865,6 +865,7 @@
         "save": [
           "write memory"
         ],
+        "saved-configuration": "show startup-config",
         "start-seconds": 600
       },
       "sources": [
@@ -989,14 +990,14 @@
           "url": "https://example.com/evaluation"
         }
       ],
-      "title": "Example Windows"
+      "title": "Windows de ejemplo"
     }
   },
   "labs": {
     "account": {
       "cloud": {
         "permissions": [
-          "Create and delete networks"
+          "Crear y borrar redes"
         ],
         "resources": [
           "AWS::EC2::VPC"
@@ -1012,13 +1013,13 @@
         "cloud:aws"
       ],
       "release": [],
-      "title": "Cloud account",
+      "title": "Cuenta de la nube",
       "variables": []
     },
     "bridge": {
       "cloud": {
         "permissions": [
-          "Create and delete networks"
+          "Crear y borrar redes"
         ],
         "resources": [
           "AWS::EC2::VPC"
@@ -1059,7 +1060,7 @@
         "proxmox"
       ],
       "release": [],
-      "title": "One server and the cloud",
+      "title": "Un servidor y la nube",
       "variables": []
     },
     "office": {

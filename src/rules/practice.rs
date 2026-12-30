@@ -4,11 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use super::labs::{EMPTY, MUTE};
+use super::questions::{Report, blank_answers};
 use super::values::{self, Expressions, Values};
 use super::variables::{self, Lengths};
-use super::{labs, questions, too_long};
+use super::{labs, too_long};
 use crate::certification::{Certification, list, strings};
-use crate::diagnostic::{Code, Diagnostic};
+use crate::diagnostic::{Code, Diagnostics};
 use crate::document::Document;
 use crate::expansion;
 use crate::folder::Kind;
@@ -20,7 +22,7 @@ pub fn check<'a>(
     certification: &'a Certification,
     lengths: &Lengths<'a>,
     expressions: &mut Expressions,
-    diagnostics: &mut Vec<Diagnostic>,
+    diagnostics: &mut Diagnostics,
 ) {
     let mut sizes = Sizes::new(certification);
     for (id, lab) in &certification.data[&Kind::Lab] {
@@ -43,8 +45,44 @@ pub fn check<'a>(
             place.objectives(&values, expressions, diagnostics);
         }
         place.consoles(lab, diagnostics);
+        place.way_in(diagnostics);
+        tool_limits(certification, exercise, [lab], diagnostics);
         place.credentials(diagnostics);
         place.clean(diagnostics);
+    }
+}
+
+/// What the texts of an exercise must meet in every language, with any value of their variables.
+pub fn texts(values: &Values, exercise: &Value, report: &mut Report) {
+    for (index, objective) in list(&exercise["objectives"]).iter().enumerate() {
+        blank_answers(values, objective, &format!("/objectives/{index}"), report);
+    }
+}
+
+/// A limit for the programs of some labs in which it can never be known whether they are used.
+pub fn tool_limits<'a>(
+    certification: &Certification,
+    document: &Document,
+    labs: impl IntoIterator<Item = &'a str>,
+    diagnostics: &mut Diagnostics,
+) {
+    let labs: Vec<_> = labs.into_iter().collect();
+    if list(&document.value["tool-limits"]).is_empty() || labs.is_empty() {
+        return;
+    }
+    let mut report = |code, arguments: &[&str]| {
+        diagnostics.push(document.diagnostic(code, "/tool-limits", arguments));
+    };
+    let systems = labs
+        .iter()
+        .map(|lab| labs::without_record(certification, lab));
+    let systems: Option<Vec<_>> = systems.collect();
+    if let Some([system, ..]) = systems.as_deref() {
+        report(Code::UnsupportedBySystem, &["tool-limits", system]);
+    }
+    let mut labs = labs.iter();
+    if labs.all(|lab| labs::only_in_containers(certification, lab)) {
+        report(Code::NeedsComputer, &["tool-limits"]);
     }
 }
 
@@ -77,7 +115,7 @@ impl<'a> Sizes<'a> {
     }
 
     /// Adds the checks of an exercise. Returns whether they can still be looked at.
-    fn admit(&mut self, exercise: &Document, diagnostics: &mut Vec<Diagnostic>) -> bool {
+    fn admit(&mut self, exercise: &Document, diagnostics: &mut Diagnostics) -> bool {
         let limit = EXPANDED_LIMIT_MIB << 20;
         let was_right = self.total <= limit;
         let objectives = list(&exercise.value["objectives"]).iter();
@@ -101,15 +139,13 @@ impl<'a> Sizes<'a> {
     }
 }
 
-/// What takes the place of the system in a machine that has none.
-pub const EMPTY: &str = "empty";
-
 /// A document whose steps or checks act on the machines of a lab.
 struct Place<'a> {
     certification: &'a Certification,
     document: &'a Document,
     machines: &'a [Value],
     cloud: Option<&'a Value>,
+    only_in_containers: bool,
 }
 
 impl<'a> Place<'a> {
@@ -121,6 +157,15 @@ impl<'a> Place<'a> {
             cloud: certification
                 .get(Kind::Lab, lab)
                 .and_then(|lab| lab.value.get("cloud")),
+            only_in_containers: labs::only_in_containers(certification, lab),
+        }
+    }
+
+    /// The machine in which something acts, if it says which one or there is only one.
+    fn machine(&self, action: &Value) -> Option<&'a Value> {
+        match action["machine"].as_str() {
+            Some(id) => self.machines.iter().find(|machine| machine["id"] == id),
+            None => resolution::only_system(self.machines),
         }
     }
 
@@ -129,41 +174,18 @@ impl<'a> Place<'a> {
         &self,
         action: &Value,
         pointer: &str,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) -> Option<&'a str> {
-        let machine = match action["machine"].as_str() {
-            Some(id) => {
-                let found = self.machines.iter().find(|machine| machine["id"] == id);
-                if found.is_none() {
-                    let arguments = [id, "[[machines]]"];
-                    diagnostics.push(self.document.diagnostic(
-                        Code::UnknownReference,
-                        pointer,
-                        &arguments,
-                    ));
-                }
-                found?
-            }
-            None => match resolution::only_system(self.machines) {
-                Some(only) => only,
-                None => {
-                    let amount = self.machines.len().to_string();
-                    diagnostics.push(self.document.diagnostic(
-                        Code::MachineNeeded,
-                        pointer,
-                        &[&amount],
-                    ));
-                    return None;
-                }
-            },
-        };
-        if machine["empty"] == true {
-            return Some(EMPTY);
+        if let Some(machine) = self.machine(action) {
+            return labs::system(self.certification, machine);
         }
-        let image = self
-            .certification
-            .get(Kind::Image, machine["image"].as_str()?)?;
-        image.value["os"].as_str()
+        let amount = self.machines.len().to_string();
+        let (code, arguments) = match action["machine"].as_str() {
+            Some(id) => (Code::UnknownReference, vec![id, "[[machines]]"]),
+            None => (Code::MachineNeeded, vec![amount.as_str()]),
+        };
+        diagnostics.push(self.document.diagnostic(code, pointer, &arguments));
+        None
     }
 
     /// Keys and scripts that the system of the machine does not support.
@@ -173,7 +195,7 @@ impl<'a> Place<'a> {
         action: &Value,
         system: &str,
         pointer: &str,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) {
         let mut report = |what: &str| {
             diagnostics.push(self.document.diagnostic(
@@ -182,7 +204,7 @@ impl<'a> Place<'a> {
                 &[what, system],
             ));
         };
-        if system == EMPTY {
+        if system == EMPTY || system == MUTE {
             // Nothing can be asked inside it, but others can reach it.
             let is_reached = action["kind"] == "port" && action.get("from").is_some();
             let mut steps = ["run", "script", "file"].into_iter();
@@ -210,14 +232,54 @@ impl<'a> Place<'a> {
                 report("restart");
             }
             if let Some(kind) = action["kind"].as_str()
-                && !matches!(kind, "command" | "procedure")
+                && kind != "command"
             {
                 report(kind);
             }
         }
     }
 
-    fn steps(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+    /// A path that depends on the folder in which it is looked for, which nobody has chosen.
+    fn full_path(
+        &self,
+        action: &Value,
+        system: &str,
+        pointer: &str,
+        diagnostics: &mut Diagnostics,
+    ) {
+        let key = if action["kind"] == "file" {
+            "path"
+        } else {
+            "to"
+        };
+        let Some(path) = action[key].as_str() else {
+            return;
+        };
+        let starts = |starts: &[&str]| starts.iter().any(|start| path.starts_with(start));
+        let (is_full, example) = match system {
+            "linux" => (starts(&["/"]), "`/etc/hosts`"),
+            // It can also be of another computer, or start with a variable of the system.
+            "windows" => {
+                let drive = path.strip_prefix(|c: char| c.is_ascii_alphabetic());
+                let inside = drive.and_then(|path| path.strip_prefix(':'));
+                let is_in_drive = inside.is_some_and(|path| path.starts_with(['\\', '/']));
+                let is_full = is_in_drive || starts(&[r"\\", "//", "%"]);
+                (is_full, r"`C:\Windows\win.ini`")
+            }
+            _ => return,
+        };
+        // What a variable of the certification has is only known in the lab.
+        if !is_full && !starts(&["{{"]) {
+            let (pointer, path) = (format!("{pointer}/{key}"), format!("`{path}`"));
+            let problem = Code::InvalidFormat;
+            diagnostics.push(
+                self.document
+                    .diagnostic(problem, &pointer, &[&path, example]),
+            );
+        }
+    }
+
+    fn steps(&self, key: &str, diagnostics: &mut Diagnostics) {
         let node = structure::root("common").resolve("#/$defs/step");
         for (index, step) in list(&self.document.value[key]).iter().enumerate() {
             let pointer = format!("/{key}/{index}");
@@ -235,12 +297,13 @@ impl<'a> Place<'a> {
             }
             if let Some(system) = self.system(step, &pointer, diagnostics) {
                 self.support(node, step, system, &pointer, diagnostics);
+                self.full_path(step, system, &pointer, diagnostics);
             }
         }
     }
 
     /// Only what is reached by its console can ask the application for a password.
-    fn credentials(&self, diagnostics: &mut Vec<Diagnostic>) {
+    fn credentials(&self, diagnostics: &mut Diagnostics) {
         for (index, own) in list(&self.document.value["credentials"]).iter().enumerate() {
             let pointer = format!("/credentials/{index}");
             if let Some(system) = self.system(own, &pointer, diagnostics)
@@ -254,7 +317,7 @@ impl<'a> Place<'a> {
     }
 
     /// Something that is made in the account of the learner.
-    fn resource(&self, step: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn resource(&self, step: &Value, pointer: &str, diagnostics: &mut Diagnostics) {
         let mut report = |code, arguments: &[&str]| {
             diagnostics.push(self.document.diagnostic(code, pointer, arguments));
         };
@@ -276,14 +339,13 @@ impl<'a> Place<'a> {
     }
 
     /// The machines that are only used through their console.
-    fn consoles(&self, lab: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn consoles(&self, lab: &str, diagnostics: &mut Diagnostics) {
         self.known("console", diagnostics);
         for (index, id) in strings(&self.document.value["console"]).enumerate() {
             let machine = self.machines.iter().find(|machine| machine["id"] == id);
-            let image = machine.and_then(|machine| machine["image"].as_str());
-            let image = image.and_then(|image| self.certification.get(Kind::Image, image));
-            let system = image.and_then(|image| image.value["os"].as_str());
-            if let Some(system) = system.filter(|system| *system != "linux") {
+            let system = machine.and_then(|machine| labs::system(self.certification, machine));
+            // That an empty one has nothing to start is already known.
+            if let Some(system) = system.filter(|system| !["linux", EMPTY].contains(system)) {
                 let pointer = format!("/console/{index}");
                 diagnostics.push(self.document.diagnostic(
                     Code::UnsupportedBySystem,
@@ -294,15 +356,30 @@ impl<'a> Place<'a> {
         }
         let has_consoles = !list(&self.document.value["console"]).is_empty();
         let providers = labs::providers(self.certification, lab);
-        let lacks_it = |name: &String| name == "container" || name.starts_with("cloud:");
-        if has_consoles && !providers.is_empty() && providers.iter().all(lacks_it) {
+        let mut names = providers.iter();
+        if has_consoles && !providers.is_empty() && names.all(|name| labs::is_partial(name)) {
             diagnostics.push(self.document.diagnostic(Code::NoConsole, "/console", &[]));
+        }
+    }
+
+    /// That the learner can work in some machine. The console of one is a way in too.
+    fn way_in(&self, diagnostics: &mut Diagnostics) {
+        let is_closed =
+            |machine: &Value| machine["empty"] != true && machine["learner-access"] == false;
+        let has_console = !list(&self.document.value["console"]).is_empty();
+        if !self.machines.is_empty()
+            && self.machines.iter().all(is_closed)
+            && self.cloud.is_none()
+            && !has_console
+        {
+            let problem = Code::NoWayIn;
+            diagnostics.push(self.document.diagnostic(problem, "/scenario", &[]));
         }
     }
 
     /// Whether the machines of a list exist, and have a system. An empty one is always used through its
     /// console, and there is nothing in it to come back to.
-    fn known(&self, key: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn known(&self, key: &str, diagnostics: &mut Diagnostics) {
         for (index, id) in strings(&self.document.value[key]).enumerate() {
             let found = self.machines.iter().find(|machine| machine["id"] == id);
             let (code, arguments) = match found {
@@ -318,7 +395,7 @@ impl<'a> Place<'a> {
     }
 
     /// What is checked as it was at the beginning, after applying what the learner has made.
-    fn clean(&self, diagnostics: &mut Vec<Diagnostic>) {
+    fn clean(&self, diagnostics: &mut Diagnostics) {
         self.known("clean", diagnostics);
         let value = &self.document.value;
         let clean: BTreeSet<_> = strings(&value["clean"]).collect();
@@ -351,9 +428,10 @@ impl<'a> Place<'a> {
     }
 
     /// What the learner used is only known in the machines that they left.
-    fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn unknown_uses(&self, check: &Value, pointer: &str, diagnostics: &mut Diagnostics) {
         let mut clean = strings(&self.document.value["clean"]);
-        if check["kind"] == "procedure" && clean.any(|id| check["machine"] == id) {
+        let machine = self.machine(check).map(|machine| &machine["id"]);
+        if check["kind"] == "procedure" && clean.any(|id| machine.is_some_and(|own| own == id)) {
             let keys = ["`clean`, `procedure`"];
             diagnostics.push(
                 self.document
@@ -366,20 +444,18 @@ impl<'a> Place<'a> {
         &self,
         values: &Values,
         expressions: &mut Expressions,
-        diagnostics: &mut Vec<Diagnostic>,
+        diagnostics: &mut Diagnostics,
     ) {
+        texts(
+            values,
+            &self.document.value,
+            &mut |code, pointer, arguments| {
+                diagnostics.push(self.document.diagnostic(code, pointer, arguments));
+            },
+        );
         for (index, objective) in list(&self.document.value["objectives"]).iter().enumerate() {
             let checks = list(&objective["checks"]);
             let pointer_of = |check: usize| format!("/objectives/{index}/checks/{check}");
-            questions::blank_answers(values, &objective["accepted"], &mut |position, answer| {
-                let pointer = format!("/objectives/{index}/accepted/{position}");
-                let arguments = [answer, "`useradd`"];
-                diagnostics.push(self.document.diagnostic(
-                    Code::InvalidFormat,
-                    &pointer,
-                    &arguments,
-                ));
-            });
             let mut wrong = BTreeSet::new();
             for (position, check) in checks.iter().enumerate() {
                 let names = expansion::mismatched_parameters(self.certification, check);
@@ -411,7 +487,7 @@ impl<'a> Place<'a> {
         }
     }
 
-    fn check(&self, check: &Value, reused: bool, pointer: &str, diagnostics: &mut Vec<Diagnostic>) {
+    fn check(&self, check: &Value, reused: bool, pointer: &str, diagnostics: &mut Diagnostics) {
         if reused {
             // The parameters can put a value of the wrong type in a check that was right.
             let mut plain = check.clone();
@@ -437,14 +513,23 @@ impl<'a> Place<'a> {
             return;
         };
         self.support(structure::check(), check, system, pointer, diagnostics);
+        self.full_path(check, system, pointer, diagnostics);
+        if let Some(kind @ ("service" | "procedure")) = check["kind"].as_str()
+            && self.only_in_containers
+        {
+            let problem = Code::NeedsComputer;
+            diagnostics.push(self.document.diagnostic(problem, pointer, &[kind]));
+        }
         if let Some(from) = check["from"].as_str() {
             let found = self.machines.iter().find(|machine| machine["id"] == from);
-            let problem = match found {
-                None => Some((Code::UnknownReference, [from, "[[machines]]"])),
-                Some(machine) if machine["empty"] == true => {
-                    Some((Code::UnsupportedBySystem, ["from", EMPTY]))
+            let system = found.and_then(|found| labs::system(self.certification, found));
+            let problem = match (found, system) {
+                (None, _) => Some((Code::UnknownReference, [from, "[[machines]]"])),
+                // It is the one that is asked.
+                (_, Some(system @ (EMPTY | MUTE | "other"))) => {
+                    Some((Code::UnsupportedBySystem, ["from", system]))
                 }
-                Some(_) => None,
+                _ => None,
             };
             if let Some((code, arguments)) = problem {
                 diagnostics.push(self.document.diagnostic(code, pointer, &arguments));

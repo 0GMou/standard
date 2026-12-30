@@ -1,14 +1,14 @@
 //! A repository with several certifications and the index that describes them.
 
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::certification::{self, Certification, list, unsupported_standard};
-use crate::diagnostic::{Code, Diagnostic, has_errors, sort};
+use crate::diagnostic::{Code, Diagnostic, Diagnostics};
 use crate::document::Document;
 use crate::folder::{self, MANIFEST};
 use crate::resolution;
@@ -24,9 +24,9 @@ pub struct Report {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Checks a catalog and all its certifications, without looking at the existing index.
+/// Checks a catalog and all its certifications. The existing index is only looked at when there are none.
 pub fn read(root: &Path) -> Report {
-    let mut diagnostics = Vec::new();
+    let mut diagnostics = Diagnostics::default();
     let manifest =
         folder::read_text(root, CATALOG).and_then(|text| Document::parse(CATALOG, &text));
     let manifest = match manifest {
@@ -40,17 +40,20 @@ pub fn read(root: &Path) -> Report {
     };
     match unsupported_standard(&manifest) {
         Some(problem) => diagnostics.push(problem),
-        None => diagnostics.extend(structure::validate("catalog", &manifest)),
+        None => structure::validate("catalog", &manifest, &mut diagnostics),
     }
 
     let mut entries = Vec::new();
-    for name in folders(&root.join(CERTIFICATIONS), &mut diagnostics) {
+    for name in folders(root, &mut diagnostics) {
+        if diagnostics.are_enough() {
+            break;
+        }
         let folder = format!("{CERTIFICATIONS}/{name}");
         let report = certification::check(&root.join(&folder));
-        diagnostics.extend(report.diagnostics.into_iter().map(|found| Diagnostic {
-            file: format!("{folder}/{}", found.file),
-            ..found
-        }));
+        for found in report.diagnostics {
+            let file = format!("{folder}/{}", found.file);
+            diagnostics.push(Diagnostic { file, ..found });
+        }
         if let Some(certification) = report.certification {
             let id = certification.manifest.value["id"]
                 .as_str()
@@ -73,8 +76,7 @@ pub fn read(root: &Path) -> Report {
             }
         }
     }
-    sort(&mut diagnostics);
-    let index = (!has_errors(&diagnostics)).then(|| {
+    let index = (!diagnostics.have_errors()).then(|| {
         let index = json!({
             "standard": manifest.value["standard"],
             "language": manifest.value["language"],
@@ -84,7 +86,10 @@ pub fn read(root: &Path) -> Report {
         });
         serde_json::to_string_pretty(&index).expect("plain JSON") + "\n"
     });
-    Report { index, diagnostics }
+    Report {
+        index,
+        diagnostics: diagnostics.sorted(),
+    }
 }
 
 /// Checks a catalog and that its index is up to date.
@@ -94,48 +99,87 @@ pub fn check(root: &Path) -> Vec<Diagnostic> {
         mut diagnostics,
     } = read(root);
     if let Some(index) = index
-        && !(is_own_index(root)
-            && fs::read(root.join(INDEX)).is_ok_and(|own| own == index.as_bytes()))
+        && own_index(root).is_none_or(|own| own != index.as_bytes())
     {
         diagnostics.push(Diagnostic::of_file(Code::OutdatedIndex, INDEX, &[]));
     }
     diagnostics
 }
 
-/// Whether the index is a file of the catalog, and not a link to another place.
-fn is_own_index(root: &Path) -> bool {
-    fs::symlink_metadata(root.join(INDEX)).is_ok_and(|data| data.is_file())
-}
-
-/// Writes the index. A link in its place is replaced, and what it leads to stays as it is.
-pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
+/// The index that the catalog has, if it is a file of its own and not a link to another place.
+fn own_index(root: &Path) -> Option<Vec<u8>> {
     let path = root.join(INDEX);
-    if fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink()) {
-        fs::remove_file(&path)?;
-    }
-    fs::write(path, index)
+    let is_own = fs::symlink_metadata(&path).is_ok_and(|data| data.is_file());
+    is_own.then(|| fs::read(path).ok())?
 }
 
-/// Names of the folders with certifications. A link could lead outside the catalog.
-fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
+/// Writes the index next to its place and then moves it there, so nobody finds half of it. A link in its
+/// place is replaced, and what it leads to stays as it is.
+pub fn write_index(root: &Path, index: &str) -> io::Result<()> {
+    let new = root.join(format!("{INDEX}.new"));
+    match fs::remove_file(&new) {
+        Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    let mut file = File::create_new(&new)?;
+    let written = file
+        .write_all(index.as_bytes())
+        .and_then(|()| file.sync_all());
+    drop(file);
+    let moved = written.and_then(|()| fs::rename(&new, root.join(INDEX)));
+    if moved.is_err() {
+        let _ = fs::remove_file(new);
+    }
+    moved
+}
+
+/// Names of the folders with certifications. A link could lead outside the catalog. One that cannot be
+/// read is not empty: its certifications would disappear from the index without a word.
+fn folders(root: &Path, diagnostics: &mut Diagnostics) -> Vec<String> {
     let mut names = Vec::new();
-    if fs::symlink_metadata(root).is_ok_and(|data| !data.is_dir()) {
+    let folder = root.join(CERTIFICATIONS);
+    if fs::symlink_metadata(&folder).is_ok_and(|data| !data.is_dir()) {
         diagnostics.push(Diagnostic::of_file(Code::UnsafePath, CERTIFICATIONS, &[]));
         return names;
     }
-    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
+    let problem = |code| {
+        let folder = format!("{CERTIFICATIONS}/");
+        Diagnostic::of_file(code, CERTIFICATIONS, &[&folder])
+    };
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) => {
+            // Git does not keep an empty folder, as that of a new catalog.
+            let is_new = error.kind() == ErrorKind::NotFound && !had_certifications(root);
+            diagnostics.push(problem(match is_new {
+                true => Code::EmptyCatalog,
+                false => Code::MissingFile,
+            }));
+            return names;
+        }
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            diagnostics.push(problem(Code::MissingFile));
+            break;
+        };
         let name = entry.file_name().to_string_lossy().into_owned();
+        let path = format!("{CERTIFICATIONS}/{name}");
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => names.push(name),
             Ok(kind) if kind.is_file() => {}
-            _ => {
-                let path = format!("{CERTIFICATIONS}/{name}");
-                diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[]));
-            }
+            Ok(kind) if kind.is_dir() && folder::is_portable(&path, &name) => names.push(name),
+            _ => diagnostics.push(Diagnostic::of_file(Code::UnsafePath, path, &[])),
         }
     }
     names.sort();
     names
+}
+
+/// Whether the index that the catalog has offers something.
+fn had_certifications(root: &Path) -> bool {
+    let index = own_index(root).unwrap_or_default();
+    let index: Value = serde_json::from_slice(&index).unwrap_or_default();
+    !list(&index["certifications"]).is_empty()
 }
 
 /// What an application shows, and downloads, before installing a certification. It fails with the path of
@@ -143,16 +187,6 @@ fn folders(root: &Path, diagnostics: &mut Vec<Diagnostic>) -> Vec<String> {
 fn entry(certification: &Certification, folder: &str) -> Result<Value, String> {
     let resolved = resolution::resolve(certification, None);
     let manifest = &resolved["certification"];
-    let translations: Map<_, _> = certification
-        .translations
-        .keys()
-        .map(|language| {
-            let translated = resolution::resolve(certification, Some(language));
-            let card = &translated["certification"];
-            let texts = json!({ "title": card["title"], "description": card["description"] });
-            (language.clone(), texts)
-        })
-        .collect();
     let needs = needs(&resolved);
     Ok(json!({
         "id": manifest["id"],
@@ -164,12 +198,55 @@ fn entry(certification: &Certification, folder: &str) -> Result<Value, String> {
         "description": manifest["description"],
         "image": manifest["image"],
         "license": manifest["license"],
-        "translations": translations,
+        "translations": translations(certification),
         "modules": resolved["modules"],
         "labs": needs["labs"],
         "images": needs["images"],
         "files": files(certification)?,
     }))
+}
+
+/// The texts that the index has in each language to which a certification is translated. As with what it
+/// asks for, an application can know with them whether the index told the truth.
+pub fn translations(certification: &Certification) -> Value {
+    let original = resolution::resolve(certification, None);
+    let languages = certification.translations.keys();
+    let translations: Map<_, _> = languages
+        .map(|language| {
+            let translated = resolution::resolve(certification, Some(language));
+            let card = &translated["certification"];
+            let texts = json!({
+                "title": card["title"],
+                "description": card["description"],
+                "labs": changed(&original["labs"], &translated["labs"], &LAB_TEXTS),
+                "images": changed(&original["images"], &translated["images"], &IMAGE_TEXTS),
+            });
+            (language.clone(), texts)
+        })
+        .collect();
+    translations.into()
+}
+
+/// What is shown of a lab before installing it, by its name in the index and its place in the lab.
+const LAB_TEXTS: [(&str, &str); 2] = [("title", "/title"), ("permissions", "/cloud/permissions")];
+/// The same of an image.
+const IMAGE_TEXTS: [(&str, &str); 2] = [("title", "/title"), ("notice", "/license/notice")];
+
+/// The texts that say something else in another language, by the id of what has them.
+fn changed(original: &Value, translated: &Value, texts: &[(&str, &str)]) -> Value {
+    let mut all = Map::new();
+    for (id, translated) in translated.as_object().into_iter().flatten() {
+        let changed = texts.iter().filter_map(|(name, place)| {
+            let text = translated.pointer(place)?;
+            let is_same = original[id].pointer(place) == Some(text);
+            (!is_same).then(|| (name.to_string(), text.clone()))
+        });
+        let changed: Map<_, _> = changed.collect();
+        if !changed.is_empty() {
+            all.insert(id.clone(), changed.into());
+        }
+    }
+    all.into()
 }
 
 /// What the labs and the images of a resolved certification ask for, as the index says it. After
@@ -269,6 +346,12 @@ mod tests {
         let index: Value = serde_json::from_str(&index).unwrap();
         let entry = &index["certifications"][0];
         assert!(entry["labs"].as_array().is_some_and(|labs| labs.len() > 1));
+        let translated = &entry["translations"]["es"];
+        let permissions = json!(["Crear y borrar redes"]);
+        assert_eq!(translated["labs"]["bridge"]["permissions"], permissions);
+        assert_eq!(translated["labs"].get("office"), None);
+        let notice = &translated["images"]["windows"]["notice"];
+        assert_eq!(notice, "Deja de funcionar a los 180 días.");
 
         assert!(structure::problems("index", &index).is_empty());
         let mut unknown = Vec::new();
@@ -279,6 +362,20 @@ mod tests {
             }
         });
         assert_eq!(unknown, Vec::<String>::new());
+    }
+
+    /// Nobody could download it in Windows, and the application would not do it either.
+    #[test]
+    fn a_folder_has_a_name_that_every_system_admits() {
+        let folder = std::env::temp_dir().join(format!("names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        template::create_catalog(&folder).unwrap();
+        fs::create_dir_all(folder.join(CERTIFICATIONS).join("Linux")).unwrap();
+        let report = read(&folder);
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(report.index.is_none());
+        let expected = Diagnostic::of_file(Code::UnsafePath, "certifications/Linux", &[]);
+        assert_eq!(report.diagnostics, [expected]);
     }
 
     fn copy(from: &Path, to: &Path) {
